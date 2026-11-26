@@ -26,166 +26,137 @@ import '../../workspace/services/campus_card_service.dart';
 import '../../dormitory/screens/dormitory_screen.dart';
 import '../../exam/screens/exam_screen.dart';
 
-/// 小组件快捷入口路由：与首页快捷功能同款跳转逻辑，供桌面小组件点击复用。
+/// 小组件快捷入口路由：与首页快捷功能同款跳转逻辑，供首页与桌面小组件点击复用。
 Future<void> openFunctionById(
   BuildContext context,
   WidgetRef ref,
-  String id,
-) async {
+  String id, {
+  void Function(Widget screen, String id)? onNavigate,
+}) async {
   final authState = ref.read(authStateProvider);
   final isLoggedIn = authState.status == AuthStatus.authenticated;
 
+  void navigate(Widget screen) {
+    if (onNavigate != null) {
+      onNavigate(screen, id);
+    } else {
+      Navigator.push(context, createSlideHorizontalRoute(screen));
+    }
+  }
+
+  void requireLogin(Widget Function() buildScreen) {
+    if (isLoggedIn) {
+      navigate(buildScreen());
+    } else {
+      _showLoginDialog(context, ref);
+    }
+  }
+
   switch (id) {
     case 'payment_code':
-      isLoggedIn
-          ? Navigator.push(
-              context, createSlideHorizontalRoute(const PaymentCodeScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const PaymentCodeScreen());
       break;
     case 'recharge':
-      isLoggedIn
-          ? Navigator.push(context,
-              createSlideHorizontalRoute(const CampusCardRechargeScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const CampusCardRechargeScreen());
       break;
     case 'ele_recharge':
-      isLoggedIn
-          ? Navigator.push(context,
-              createSlideHorizontalRoute(const ElectricityRechargeScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const ElectricityRechargeScreen());
       break;
     case 'library':
-      isLoggedIn
-          ? Navigator.push(
-              context, createSlideHorizontalRoute(const LibraryHomeScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const LibraryHomeScreen());
       break;
     case 'empty_classroom':
-      isLoggedIn
-          ? Navigator.push(context,
-              createSlideHorizontalRoute(const ClassroomInquiryScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const ClassroomInquiryScreen());
       break;
     case 'xgxt':
-      isLoggedIn
-          ? Navigator.push(
-              context,
-              createSlideHorizontalRoute(WebViewDetailScreen(
-                title: context.l10n.funcXgxt,
-                url: AppConstants.xgxtWapUrl,
-                showAppBar: false,
-                showWebBack: false,
-                appBarColor: const Color(0xFF3C8DBC),
-              )))
-          : _showLoginDialog(context, ref);
+      requireLogin(
+        () => WebViewDetailScreen(
+          title: context.l10n.funcXgxt,
+          url: AppConstants.xgxtWapUrl,
+          showAppBar: false,
+          showWebBack: false,
+          appBarColor: const Color(0xFF3C8DBC),
+        ),
+      );
       break;
     case 'sunshine':
-      isLoggedIn
-          ? Navigator.push(
-              context, createSlideHorizontalRoute(const SunshineScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const SunshineScreen());
       break;
     case 'questionnaire':
-      isLoggedIn
-          ? Navigator.push(context,
-              createSlideHorizontalRoute(const QuestionnaireListScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const QuestionnaireListScreen());
       break;
     case 'leave':
-      isLoggedIn
-          ? Navigator.push(
-              context, createSlideHorizontalRoute(const LeaveListScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const LeaveListScreen());
       break;
     case 'repairs':
-      isLoggedIn
-          ? Navigator.push(
-              context, createSlideHorizontalRoute(const RepairScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const RepairScreen());
       break;
     case 'dormitory':
-      isLoggedIn
-          ? Navigator.push(
-              context, createSlideHorizontalRoute(const DormitoryScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const DormitoryScreen());
       break;
     case 'ehall':
-      isLoggedIn
-          ? Navigator.push(
-              context,
-              createSlideHorizontalRoute(WebViewDetailScreen(
-                title: context.l10n.funcEhall,
-                url: AppConstants.ehallUrl,
-                userAgent: AppConstants.ehallUA,
-                showAppBar: false,
-                showWebBack: false,
-                appBarColor: const Color(0xFF1E88E5),
-              )))
-          : _showLoginDialog(context, ref);
+      requireLogin(
+        () => WebViewDetailScreen(
+          title: context.l10n.funcEhall,
+          url: AppConstants.ehallUrl,
+          userAgent: AppConstants.ehallUA,
+          showAppBar: false,
+          showWebBack: false,
+          appBarColor: const Color(0xFF1E88E5),
+        ),
+      );
       break;
     case 'info_portal':
-      isLoggedIn
-          ? Navigator.push(
-              context,
-              createSlideHorizontalRoute(WebViewDetailScreen(
-                title: context.l10n.funcInfoPortal,
-                url: AppConstants.infoPortalUrl,
-                homeUrl: AppConstants.infoPortalUrl,
-                userAgent: AppConstants.infoPortalUA,
-                showAppBar: false,
-                showWebBack: false,
-                appBarColor: Colors.white,
-                allowExternalLinks: true,
-              )))
-          : _showLoginDialog(context, ref);
+      requireLogin(
+        () => WebViewDetailScreen(
+          title: context.l10n.funcInfoPortal,
+          url: AppConstants.infoPortalUrl,
+          homeUrl: AppConstants.infoPortalUrl,
+          userAgent: AppConstants.infoPortalUA,
+          showAppBar: false,
+          showWebBack: false,
+          appBarColor: Colors.white,
+          allowExternalLinks: true,
+        ),
+      );
       break;
     case 'gym':
-      isLoggedIn
-          ? Navigator.push(
-              context,
-              createSlideHorizontalRoute(WebViewDetailScreen(
-                title: context.l10n.funcGym,
-                url: AppConstants.gymReservationUrl,
-                showWebBack: true,
-              )))
-          : _showLoginDialog(context, ref);
+      requireLogin(
+        () => WebViewDetailScreen(
+          title: context.l10n.funcGym,
+          url: AppConstants.gymReservationUrl,
+          showWebBack: true,
+        ),
+      );
       break;
     case 'physical_test':
-      isLoggedIn
-          ? Navigator.push(
-              context,
-              createSlideHorizontalRoute(WebViewDetailScreen(
-                title: context.l10n.funcPhysicalTest,
-                url: AppConstants.physicalTestReservationUrl,
-                showWebBack: true,
-              )))
-          : _showLoginDialog(context, ref);
+      requireLogin(
+        () => WebViewDetailScreen(
+          title: context.l10n.funcPhysicalTest,
+          url: AppConstants.physicalTestReservationUrl,
+          showWebBack: true,
+        ),
+      );
       break;
     case 'teaching_eval':
-      isLoggedIn
-          ? Navigator.push(
-              context,
-              createSlideHorizontalRoute(WebViewDetailScreen(
-                title: context.l10n.funcTeachingEval,
-                url: AppConstants.teachingEvalUrl,
-                showAppBar: false,
-                showWebBack: false,
-                appBarColor: Colors.white,
-              )))
-          : _showLoginDialog(context, ref);
+      requireLogin(
+        () => WebViewDetailScreen(
+          title: context.l10n.funcTeachingEval,
+          url: AppConstants.teachingEvalUrl,
+          showAppBar: false,
+          showWebBack: false,
+          appBarColor: Colors.white,
+        ),
+      );
       break;
     case 'score':
-      isLoggedIn
-          ? Navigator.push(
-              context, createSlideHorizontalRoute(const ScoreScreen()))
-          : _showLoginDialog(context, ref);
+      requireLogin(() => const ScoreScreen());
       break;
     case 'exam':
-      Navigator.push(context, createSlideHorizontalRoute(const ExamScreen()));
+      navigate(const ExamScreen());
       break;
     case 'vpn':
-      Navigator.push(
-          context, createSlideHorizontalRoute(const VpnConverterScreen()));
+      navigate(const VpnConverterScreen());
       break;
     case 'campus_card':
       if (isLoggedIn) {
@@ -195,45 +166,39 @@ Future<void> openFunctionById(
         final url = service.getCampusCardHomeUrl();
 
         if (!context.mounted) return;
-        Navigator.push(
-            context,
-            createSlideHorizontalRoute(
-              WebViewDetailScreen(
-                title: context.l10n.funcCampusCard,
-                url: url,
-                userAgent: AppConstants.campusCardUA,
-                showWebBack: false,
-                showAppBar: false,
-                appBarColor: const Color(0xFF008268),
-              ),
-            ));
+        navigate(
+          WebViewDetailScreen(
+            title: context.l10n.funcCampusCard,
+            url: url,
+            userAgent: AppConstants.campusCardUA,
+            showWebBack: false,
+            showAppBar: false,
+            appBarColor: const Color(0xFF008268),
+          ),
+        );
       } else {
         _showLoginDialog(context, ref);
       }
       break;
     case 'bus':
-      Navigator.push(
-          context, createSlideHorizontalRoute(const BusTrackingScreen()));
+      navigate(const BusTrackingScreen());
       break;
     case 'campus_bus_route':
-      Navigator.push(
-          context, createSlideHorizontalRoute(const CampusBusMapScreen()));
+      navigate(const CampusBusMapScreen());
       break;
     case 'cs_bus':
       final hasPermission = await LocationHelper.requestPermission();
       if (hasPermission) {
         if (!context.mounted) return;
-        Navigator.push(
-            context,
-            createSlideHorizontalRoute(
-              WebViewDetailScreen(
-                title: context.l10n.funcCsBus,
-                url: AppConstants.changshaBusUrl,
-                showWebBack: true,
-                showAppBar: true,
-                appBarColor: const Color(0xFFF4F4F4),
-              ),
-            ));
+        navigate(
+          WebViewDetailScreen(
+            title: context.l10n.funcCsBus,
+            url: AppConstants.changshaBusUrl,
+            showWebBack: true,
+            showAppBar: true,
+            appBarColor: const Color(0xFFF4F4F4),
+          ),
+        );
       } else {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
