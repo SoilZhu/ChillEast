@@ -1,40 +1,17 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../features/auth/providers/auth_provider.dart';
-import '../../features/profile/providers/settings_provider.dart';
-import '../../features/cloudisk/screens/cloud_sync_prompt_screen.dart';
-import '../../features/cloudisk/services/cloud_backup_manager.dart';
-import '../../features/profile/services/backup_provider_refresh.dart';
-import '../../features/library/services/library_storage.dart';
-import '../../features/workspace/services/electricity_service.dart';
-import '../utils/secure_storage_helper.dart';
-import '../network/cookie_manager.dart';
-import '../services/webview_cache_service.dart';
-import '../../features/homework/providers/homework_provider.dart';
-import '../../features/notice/providers/notice_provider.dart';
-import '../../features/timetable/services/timetable_storage.dart';
-import '../../features/timetable/services/timetable_service.dart';
-import '../../features/workspace/services/campus_card_service.dart';
-import '../../features/workspace/providers/campus_card_cache_provider.dart';
-import '../../features/workspace/providers/electricity_cache_provider.dart';
-import '../../features/library/providers/library_provider.dart';
-import '../../features/questionnaire/providers/questionnaire_cache_provider.dart';
-import '../../features/leave/providers/leave_cache_provider.dart';
-import '../../features/repairs/providers/repair_cache_provider.dart';
-import '../../features/exam/providers/exam_provider.dart';
-import '../../features/exam/services/exam_storage.dart';
-import '../../features/timetable/services/timetable_subscription_service.dart';
-import '../../features/timetable/providers/timetable_status_provider.dart';
-import '../ai/services/ai_memory_storage.dart';
-import '../services/ydjwxt_auth_service.dart';
-import '../services/home_widget_service.dart';
-import '../constants/app_constants.dart';
-import 'package:logger/logger.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logger/logger.dart';
+import 'package:path_provider/path_provider.dart';
+import '../ai/services/ai_memory_storage.dart';
+import '../network/cookie_manager.dart';
+import '../services/home_widget_service.dart';
+import '../services/webview_cache_service.dart';
+import '../services/ydjwxt_auth_service.dart';
+import '../utils/secure_storage_helper.dart';
+import 'session_lifecycle_registry.dart';
 
 /// 认证状态枚举
 enum AuthStatus {
@@ -169,6 +146,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Timer? _splashTimeoutTimer;
 
+  SessionLifecycleHooks get _hooks => _ref.read(sessionLifecycleHooksProvider);
+  SessionAuthGateway get _authGateway => _hooks.resolveAuthGateway(_ref);
+
   AuthNotifier(this._ref) : super(const AuthState.authenticating()) {
     // 5 秒超时保底，防止极端异常或底层平台通道死锁导致闪屏卡住
     _splashTimeoutTimer = Timer(const Duration(seconds: 5), () {
@@ -224,65 +204,69 @@ class AuthNotifier extends StateNotifier<AuthState> {
         return;
       }
 
-    // 🚀 优化：先读取资料完成初始化，展示 UI，不要在白屏等登录结果
-    state = AuthState.authenticated(
-      username: username,
-      realName: profile['realName'],
-      uid: profile['uid'],
-      avatarUrl: profile['avatarUrl'],
-    ).copyWith(isInitialized: true, status: AuthStatus.authenticating);
-    _logger.i('📱 Profile restored, marked as initialized');
-    FlutterNativeSplash.remove();
+      // 🚀 优化：先读取资料完成初始化，展示 UI，不要在白屏等登录结果
+      state = AuthState.authenticated(
+        username: username,
+        realName: profile['realName'],
+        uid: profile['uid'],
+        avatarUrl: profile['avatarUrl'],
+      ).copyWith(isInitialized: true, status: AuthStatus.authenticating);
+      _logger.i('📱 Profile restored, marked as initialized');
+      FlutterNativeSplash.remove();
 
-    // 启动只做轻量会话探测：持久化 Cookie 仍然有效就直接复用，
-    // 跳过整套登录链；只有探测到失效才走完整静默登录（会先清旧 Cookie 再重登）。
-    try {
-      if (await _ref.read(authServiceProvider).hasValidPersistedSession()) {
-        _logger.i('✅ Persisted session valid, reusing cookies');
+      // 启动只做轻量会话探测：持久化 Cookie 仍然有效就直接复用，
+      // 跳过整套登录链；只有探测到失效才走完整静默登录（会先清旧 Cookie 再重登）。
+      try {
+        if (await _authGateway.hasValidPersistedSession()) {
+          _logger.i('✅ Persisted session valid, reusing cookies');
+          if (!mounted) return;
+          state = state.copyWith(status: AuthStatus.authenticated);
+          _schedulePostLoginWork(username, includeLibrary: false);
+          return;
+        }
+        _logger.i('⚠️ Persisted session expired, silent re-login...');
+      } catch (e) {
+        _logger.w('⚠️ Session probe failed ($e), falling back to silent login');
+      }
+
+      // 3. 异步尝试自动登录 (不影响/阻塞初始化状态)
+      try {
+        if (!mounted) return;
+        state = state.copyWith(status: AuthStatus.authenticating);
+        await _authGateway.silentLogin(
+          username: snapshot.username,
+          password: snapshot.password,
+        );
+
+        _logger.i('✅ Auto-login success, refreshing info...');
+        if (!mounted) return;
         state = state.copyWith(status: AuthStatus.authenticated);
+
+        // 首帧之后再启动非认证业务，避免和登录网络抢首屏资源。
         _schedulePostLoginWork(username, includeLibrary: false);
-        return;
+      } catch (e) {
+        _logger.e('❌ Auto-login failed: $e');
+        if (!mounted) return;
+
+        // 4. 失败处理 - 保持已有资料，仅更新状态和错误信息
+        String errorMsg = '登录异常: $e';
+        if (e.toString().contains('AuthException') ||
+            e.toString().contains('Unauthorized') ||
+            e.toString().contains('密码错误')) {
+          _logger.w('Credentials invalid, clearing storage');
+          errorMsg = '凭据已失效，请重新登录';
+        } else if (e.toString().contains('TimeoutException') ||
+            e.toString().contains('timeout')) {
+          _logger.w('Auto-login timeout');
+          errorMsg = '登录超时(网速慢)，请尝试手动刷新';
+        }
+
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          errorMessage: errorMsg,
+          isInitialized: true,
+        );
       }
-      _logger.i('⚠️ Persisted session expired, silent re-login...');
-    } catch (e) {
-      _logger.w('⚠️ Session probe failed ($e), falling back to silent login');
-    }
-
-    // 3. 异步尝试自动登录 (不影响/阻塞初始化状态)
-    try {
-      state = state.copyWith(status: AuthStatus.authenticating);
-      await _ref.read(authServiceProvider).silentLogin(
-            username: snapshot.username,
-            password: snapshot.password,
-          );
-
-      _logger.i('✅ Auto-login success, refreshing info...');
-      state = state.copyWith(status: AuthStatus.authenticated);
-
-      // 首帧之后再启动非认证业务，避免和登录网络抢首屏资源。
-      _schedulePostLoginWork(username, includeLibrary: false);
-    } catch (e) {
-      _logger.e('❌ Auto-login failed: $e');
-
-      // 4. 失败处理 - 保持已有资料，仅更新状态和错误信息
-      String errorMsg = '登录异常: $e';
-      if (e.toString().contains('AuthException') ||
-          e.toString().contains('Unauthorized') ||
-          e.toString().contains('密码错误')) {
-        _logger.w('Credentials invalid, clearing storage');
-        errorMsg = '凭据已失效，请重新登录';
-      } else if (e.toString().contains('TimeoutException') ||
-          e.toString().contains('timeout')) {
-        _logger.w('Auto-login timeout');
-        errorMsg = '登录超时(网速慢)，请尝试手动刷新';
-      }
-
-      state = state.copyWith(
-        status: AuthStatus.unauthenticated,
-        errorMessage: errorMsg,
-        isInitialized: true,
-      );
-    }
     } catch (e) {
       _logger.e('Error during checkAuthStatus: $e');
       if (mounted) {
@@ -307,25 +291,25 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await _pullCloudBackupSilently();
 
     if (!mounted || state.status != AuthStatus.authenticated) return;
-    if (username != null) {
-      unawaited(_ref.read(homeworkProvider.notifier).refresh(username));
-      unawaited(_ref.read(noticeProvider.notifier).refresh());
-    }
-    if (includeLibrary) {
-      unawaited(_ref.read(cachedLibraryReserveProvider.notifier).refresh());
-    }
+    _hooks.refreshFeatureDataOnLogin?.call(
+      _ref,
+      username: username,
+      includeLibrary: includeLibrary,
+    );
     unawaited(_refreshUserInfo());
-    unawaited(_ref.read(campusCardServiceProvider).authenticate());
-    unawaited(_pullTimetableSilently());
+    final syncTimetable = _hooks.syncTimetableSilently;
+    if (syncTimetable != null) {
+      unawaited(syncTimetable(_ref));
+    }
   }
 
   /// 静默拉取云端最新备份并应用到本地
   Future<void> _pullCloudBackupSilently() async {
+    final pullHook = _hooks.pullAndApplyCloudBackup;
+    if (pullHook == null) return;
     try {
-      final backup =
-          await CloudBackupManager.instance.pullLatestOnStartup();
-      if (backup != null && mounted) {
-        await BackupProviderRefresh.refreshAfterRestore(_ref, backup);
+      final applied = await pullHook(_ref, () => mounted);
+      if (applied && mounted) {
         _logger.i('☁️ Startup cloud backup pull completed and applied');
       }
     } catch (e) {
@@ -336,8 +320,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// 刷新用户资料
   Future<void> _refreshUserInfo() async {
     try {
-      final info = await _ref.read(authServiceProvider).fetchFullUserInfo();
+      final info = await _authGateway.fetchFullUserInfo();
       if (info.isNotEmpty) {
+        if (!mounted) return;
         final realName = info['realName'];
         final username = info['username'];
         final uid = info['uid'];
@@ -369,41 +354,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> logout() async {
     try {
       try {
-        await _ref.read(authServiceProvider).logout();
+        await _authGateway.logout();
       } catch (e) {
         _logger.w('⚠️ authServiceProvider.logout failed: $e');
       }
 
-      try {
-        _ref.read(noticeProvider.notifier).clear();
-      } catch (_) {}
-
-      // 退出登录时删除本地课表数据 (ICS, 元数据, 原始课程列表, 规则以及课程列表 JSON)
-      try {
-        final storage = TimetableStorage();
-        await storage.deleteTimetable();
-        await storage.deleteMetadata();
-        await storage.deleteCourseList();
-        await storage.deleteRawCourseList();
-        await storage.deleteRules();
-        await _ref.read(timetableStatusProvider.notifier).refresh();
-      } catch (e) {
-        _logger.w('⚠️ delete timetable data failed: $e');
-      }
-
-      // 退出登录时删除本地作业数据
-      try {
-        await _ref.read(homeworkProvider.notifier).clearAll();
-      } catch (e) {
-        _logger.w('⚠️ clear homework failed: $e');
-      }
-
-      // 退出登录时删除本地考试日程
-      try {
-        await ExamStorage().deleteExamList();
-        await _ref.read(examProvider.notifier).refresh();
-      } catch (e) {
-        _logger.w('⚠️ delete exam list failed: $e');
+      for (final task in _hooks.logoutCleanupTasks) {
+        try {
+          await task.run(_ref);
+        } catch (e) {
+          _logger.w('⚠️ ${task.name} failed: $e');
+        }
       }
 
       // 退出登录时清空 AI 记忆
@@ -427,60 +388,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
         _logger.w('⚠️ clear Ydjwxt token failed: $e');
       }
 
-      // 退出登录时清理日历订阅配置与 UUID
-      try {
-        await TimetableSubscriptionService().clearSubscriptionOnLogout();
-      } catch (e) {
-        _logger.w('⚠️ clear subscription failed: $e');
-      }
-
-      // 退出登录时清空问卷缓存
-      try {
-        await _ref.read(questionnaireCacheProvider.notifier).clear();
-      } catch (_) {}
-
-      // 退出登录时清空请假和报修缓存
-      try {
-        await _ref.read(leaveCacheProvider.notifier).clear();
-        await _ref.read(repairCacheProvider.notifier).clear();
-      } catch (_) {}
-
-      // 退出登录时清空校园卡与宿舍电费缓存及持久化
-      try {
-        _ref.read(campusCardCacheProvider.notifier).clear();
-        await _ref.read(campusCardServiceProvider).clearSession();
-      } catch (e) {
-        _logger.w('⚠️ clear campus card session failed: $e');
-      }
-
-      try {
-        _ref.read(electricityCacheProvider.notifier).clear();
-        await _ref.read(electricityServiceProvider).clearAllSavedRooms();
-      } catch (e) {
-        _logger.w('⚠️ Clear saved electricity rooms on logout failed: $e');
-      }
-
-      // 退出登录时清空图书馆预约
-      try {
-        await LibraryStorage.clearReserves();
-      } catch (_) {}
-
-      // 退出登录时重置云备份状态（待同步任务、槽位定位、开关）
-      try {
-        await CloudBackupManager.instance.resetOnLogout();
-      } catch (e) {
-        _logger.w('⚠️ resetOnLogout failed: $e');
-      }
-
-      try {
-        await _ref.read(settingsProvider.notifier).reload();
-      } catch (e) {
-        _logger.w('⚠️ Reload settings after logout failed: $e');
-      }
-
       // 退出登录时深度清理 WebView 缓存与 WebStorage 数据
       try {
-        await WebViewCacheService.clearCache(includeDiskFiles: true, clearStorage: true);
+        await WebViewCacheService.clearCache(
+          includeDiskFiles: true,
+          clearStorage: true,
+        );
       } catch (e) {
         _logger.w('⚠️ Clear WebView cache on logout failed: $e');
       }
@@ -492,7 +405,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
         _logger.w('⚠️ Delete avatars failed: $e');
       }
     } finally {
-      state = const AuthState.initial();
+      if (mounted) {
+        state = const AuthState.initial();
+      }
     }
   }
 
@@ -524,7 +439,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> login(String username, String password) async {
     try {
       state = state.copyWith(status: AuthStatus.authenticating);
-      await _ref.read(authServiceProvider).login(username, password);
+      await _authGateway.login(username, password);
 
       // 标记为已登录
       state = AuthState.authenticated(username: username).copyWith(
@@ -533,12 +448,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       // 手动登录成功且未看过当前版本引导时，推一屏推荐向导
       try {
-        final prefs = await SharedPreferences.getInstance();
-        final lastSeen =
-            prefs.getInt(CloudSyncPromptScreen.kLastSeenGuideVersionKey) ?? 0;
-        if (lastSeen < CloudSyncPromptScreen.kCurrentOnboardingGuideVersion) {
-          _ref.read(cloudSyncPromptPendingProvider.notifier).state = true;
-        }
+        await _hooks.onManualLoginSuccess?.call(_ref);
       } catch (_) {}
 
       // 首帧之后再启动非认证业务，登录页可以立即关闭。
@@ -571,46 +481,5 @@ class AuthNotifier extends StateNotifier<AuthState> {
   /// 进入访客模式 (跳过登录)
   void enterGuestMode() {
     state = state.copyWith(isGuestMode: true);
-  }
-
-  /// 登录后自动同步课表（本地有课表也会全量同步，保证最新）。
-  /// 仅受设置里的自动同步开关控制，关闭则直接跳过。
-  Future<void> _pullTimetableSilently() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final autoSync =
-          prefs.getBool(SettingsNotifier.timetableAutoSyncKey) ?? true;
-      if (!autoSync) {
-        _logger.i('📅 Timetable auto-sync disabled, skipping.');
-        return;
-      }
-
-      _ref.read(timetableSyncInProgressProvider.notifier).state = true;
-      _logger.i('📅 Starting background timetable sync...');
-
-      await TimetableService().downloadAndSaveTimetable(
-        semester: AppConstants.defaultSemester,
-        firstWeekMonday: null,
-      );
-
-      // 同步后重排上课提醒，避免新课表与旧提醒不一致
-      try {
-        await _ref.read(settingsProvider.notifier).rescheduleNotifications();
-      } catch (e) {
-        _logger.w('⚠️ Reschedule after timetable sync failed: $e');
-      }
-
-      _logger.i('✅ Background timetable sync success');
-    } catch (e) {
-      _logger.w('⚠️ Background timetable sync failed: $e');
-    } finally {
-      _ref.read(timetableSyncInProgressProvider.notifier).state = false;
-      // 无论后台同步成功或失败完成，均显式调用 refresh 广播课表状态变更，退出转圈
-      try {
-        await _ref.read(timetableStatusProvider.notifier).refresh();
-      } catch (e) {
-        _logger.w('⚠️ Refresh timetableStatusProvider failed: $e');
-      }
-    }
   }
 }

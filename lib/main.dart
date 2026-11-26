@@ -9,6 +9,7 @@ import 'core/network/dio_client.dart';
 import 'features/home/screens/main_scaffold.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
 import 'core/state/auth_state.dart';
+import 'app/session_lifecycle_bootstrap.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/analytics_service.dart';
 import 'core/services/app_navigator.dart';
@@ -50,6 +51,7 @@ void main() async {
     debugPrint('⚠️ Network initialization failed: $e');
   }
 
+  bootstrapSessionLifecycle();
   runApp(const ProviderScope(child: LiveHunauApp()));
 
   // These plugins are not required to render or authenticate. Initializing

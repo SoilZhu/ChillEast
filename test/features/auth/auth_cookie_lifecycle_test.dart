@@ -9,10 +9,12 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ChillEast/app/session_lifecycle_bootstrap.dart';
 import 'package:ChillEast/core/exceptions/app_exceptions.dart';
 import 'package:ChillEast/core/network/cookie_manager.dart';
 import 'package:ChillEast/core/network/dio_client.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
+import 'package:ChillEast/core/state/session_lifecycle_registry.dart';
 import 'package:ChillEast/core/utils/secure_storage_helper.dart';
 import 'package:ChillEast/features/auth/providers/auth_provider.dart';
 import 'package:ChillEast/features/auth/services/http_login_service.dart';
@@ -40,6 +42,7 @@ void main() {
     webview.InAppWebViewPlatform.instance = _BrowserPlatform(browserCookies);
     await manager.initialize();
     await DioClient().initialize();
+    bootstrapSessionLifecycle();
   });
 
   setUp(() async {
@@ -55,6 +58,7 @@ void main() {
   });
 
   tearDownAll(() async {
+    SessionLifecycleRegistry.instance.reset();
     await manager.clearAllCookies();
     await directory.delete(recursive: true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

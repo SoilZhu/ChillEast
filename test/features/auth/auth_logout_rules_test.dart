@@ -5,7 +5,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
+import 'package:ChillEast/app/session_lifecycle_bootstrap.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
+import 'package:ChillEast/core/state/session_lifecycle_registry.dart';
 import 'package:ChillEast/core/network/cookie_manager.dart';
 import 'package:ChillEast/features/auth/providers/auth_provider.dart';
 import 'package:ChillEast/features/timetable/models/timetable_rule_model.dart';
@@ -51,10 +53,12 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     webview.InAppWebViewPlatform.instance = _FakeBrowserPlatform();
     await AppCookieManager().initialize();
+    bootstrapSessionLifecycle();
     storage = TimetableStorage();
   });
 
   tearDownAll(() async {
+    SessionLifecycleRegistry.instance.reset();
     await tempDir.delete(recursive: true);
   });
 
