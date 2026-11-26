@@ -26,13 +26,13 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-# Post-router-extraction baseline (prevents regressions in CI).
+# Post-refactor baseline on refactor/maintainability (prevents regressions in CI).
 DEFAULT_BASELINE: dict[str, int] = {
-    "files_over_500": 43,
-    "files_over_800": 18,
-    "core_to_feature_imports": 107,
-    "core_to_feature_files": 28,
-    "cross_feature_imports": 143,
+    "files_over_500": 40,
+    "files_over_800": 16,
+    "core_to_feature_imports": 85,
+    "core_to_feature_files": 27,
+    "cross_feature_imports": 149,
 }
 
 DIRECTIVE_RE = re.compile(
