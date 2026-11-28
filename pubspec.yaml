@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  chilleast_core:
+    path: packages/chilleast_core
   
   # UI & Icons
   cupertino_icons: ^1.0.6
