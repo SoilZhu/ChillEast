@@ -4,6 +4,7 @@ import 'package:logger/logger.dart';
 import '../mcp/services/mcp_tool_registry.dart';
 import '../../features/timetable/services/timetable_storage.dart';
 import '../../features/timetable/utils/date_calculator.dart';
+import 'services/ai_memory_prompt.dart';
 import 'services/ai_memory_storage.dart';
 
 /// AI Message model
@@ -154,7 +155,9 @@ class AiAssistantService {
   }
 
   /// 构建当前上下文系统提示词
-  Future<String> buildSystemPrompt() async {
+  ///
+  /// [userQuery] 用于挑选与当前问题最相关的记忆；为空时按新鲜度排序。
+  Future<String> buildSystemPrompt({String? userQuery}) async {
     final now = DateTime.now();
     final weekdayNames = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
     final weekdayStr = weekdayNames[now.weekday];
@@ -177,21 +180,19 @@ class AiAssistantService {
 
     String memorySection = '';
     try {
-      final storage = AiMemoryStorage();
-      final memories = await storage.readMemories();
-      if (memories.isNotEmpty) {
-        final formatted = memories
-            .map((m) => '- [${m.category ?? '记忆'}] ${m.content}')
-            .join('\n');
-        memorySection = '''
-
-【已沉淀的用户长期记忆（请极其主动地调用与结合这些记忆为用户服务）】：
-$formatted
-
-【记忆调用准则（必须更主动地调用记忆）】：
-- 你必须非常主动地参考和调用上述已有记忆！当用户的提问或诉求与上述记忆相关时（如涉及宿舍位置、作息偏好、常用校区、备考目标、个人习惯等），直接结合记忆回答或自动选用对应参数，无需用户再次重复输入。
-- 在回答中可以自然地体现你记得这些细节（例如“按照你之前提到的沁苑10栋502……”），让用户感受到个性化与贴心。''';
+      if (await isAiMemoryPromptEnabled()) {
+        final memories = await AiMemoryStorage().readMemories();
+        final result = buildMemoryPromptSection(memories, query: userQuery);
+        if (result.includedCount > 0) {
+          memorySection = '\n\n${result.section}';
+          _logger.d(
+            '记忆注入：${result.includedCount} 条，丢弃 ${result.droppedCount} 条，'
+            '${result.totalChars} 字',
+          );
+        }
       }
+    } on AiMemoryReadException catch (e) {
+      _logger.w('读取记忆失败，跳过本轮记忆注入: $e');
     } catch (_) {}
 
     return '''你是由“自在东湖 (ChillEast)”校园客户端内置的 AI 校园智能助理。
@@ -257,8 +258,11 @@ $weekInfo$memorySection
    - 当用户需要查询当前设置（如“我的上课提醒提前多久”、“查一下提醒设置”、“当前语言是什么”）时，调用 manage_settings(action="get")。
    - 当用户需要修改应用设置（如“把上课提醒改成提前20分钟”、“关闭课表自动同步”、“把语言改成英语”、“作业提醒提前2小时”）时，调用 manage_settings(action="update", ...)。
    - 工具执行成功后，向用户清晰复述修改后的设置项与生效结果。
-15. 【核心要求】回答必须极度简洁明了、直击核心、精炼扼要，严禁多余客套与废话，适配手机悬浮小卡片快速扫视阅读。
-16. 善用 Markdown 格式（加粗、简短无序列表）呈现关键信息，段落紧凑。
+15. 【记忆检索准则】：
+   - 系统只会自动注入最多 5 条基础档案。当用户询问更具体的个人信息、历史偏好，或说“你还记得……”时，必须先调用 query_memories(keyword) 检索后再回答。
+   - 严禁凭空编造未注入的记忆，也不要把“基础档案”当成全部记忆。
+16. 【核心要求】回答必须极度简洁明了、直击核心、精炼扼要，严禁多余客套与废话，适配手机悬浮小卡片快速扫视阅读。
+17. 善用 Markdown 格式（加粗、简短无序列表）呈现关键信息，段落紧凑。
 ''';
   }
 
@@ -283,6 +287,7 @@ $weekInfo$memorySection
     required McpToolRegistry toolRegistry,
     String? apiUrl,
     String? model,
+    String? userQuery,
     void Function(String toolName, String statusMessage)? onToolExecuting,
   }) async {
     final effectiveApiKey = apiKey.trim().isNotEmpty
@@ -297,7 +302,7 @@ $weekInfo$memorySection
     final effectiveModel =
         (model != null && model.trim().isNotEmpty) ? model.trim() : defaultModel;
 
-    final systemPrompt = await buildSystemPrompt();
+    final systemPrompt = await buildSystemPrompt(userQuery: userQuery);
     final tools = _convertMcpTools(toolRegistry);
 
     // 组装完整的消息列表

@@ -253,6 +253,10 @@ class TimetableBackup {
 
       if (exists) {
         try {
+          // Windows 上目标已存在时 copy 会报 ERROR_ALREADY_EXISTS
+          if (await bakFile.exists()) {
+            await bakFile.delete();
+          }
           await file.copy(bakFile.path);
         } catch (e) {
           AppLogger.instance.w('⚠️ Failed to backup file $name to $backupExtension: $e');
@@ -285,6 +289,10 @@ class TimetableBackup {
 
         if (existed) {
           if (await bakFile.exists()) {
+            // Windows 上目标已存在时 copy 会失败，先删目标
+            if (await file.exists()) {
+              await file.delete();
+            }
             await bakFile.copy(file.path);
             await bakFile.delete();
           }

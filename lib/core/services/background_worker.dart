@@ -193,6 +193,7 @@ class BackgroundWorker {
   }
 
   static Future<void> cancelAll() async {
+    if (!Platform.isAndroid) return;
     try {
       await Workmanager().cancelByUniqueName(kRescheduleTaskUnique);
     } catch (_) {}

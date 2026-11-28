@@ -561,6 +561,8 @@ AuthException _loginNetworkFailure(DioException error, String stage) {
         reason = '无法建立网络连接';
       case DioExceptionType.badCertificate:
         reason = 'TLS 证书校验失败';
+      case DioExceptionType.transformTimeout:
+        reason = '响应数据转换超时';
       case DioExceptionType.unknown:
         reason = '网络客户端发生未分类异常';
     }

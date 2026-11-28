@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:android_package_installer/android_package_installer.dart';
 import 'package:logger/logger.dart';
+import '../platform/platform_support.dart';
 import '../../../core/utils/route_utils.dart';
 import '../utils/l10n_extension.dart';
 import '../widgets/update_screen.dart';
@@ -23,6 +24,7 @@ class UpdateService {
 
   /// 自动扫描并清理历史下载的 APK 安装包以释放手机存储空间
   static Future<void> cleanHistoricalApks({String? excludePath}) async {
+    if (!PlatformSupport.supportsApkInstall) return;
     try {
       final dirs = <Directory>[];
 
@@ -58,6 +60,25 @@ class UpdateService {
 
   /// 检查更新
   Future<void> checkUpdate(BuildContext context, {bool showNoUpdate = false}) async {
+    if (PlatformSupport.isWindows) {
+      // 启动时自动检查更新：静默跳过；只有用户手动点“检查更新”才提示。
+      if (showNoUpdate && context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Windows 版更新'),
+            content: const Text('Windows 版暂不支持应用内更新。\n请到项目的 GitHub Releases 或官网下载最新版本。'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('知道了'),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
     try {
       // 1. 获取当前版本
       final packageInfo = await PackageInfo.fromPlatform();
@@ -229,6 +250,7 @@ class UpdateService {
   }
 
   Future<void> _installApk(String path) async {
+    if (!PlatformSupport.supportsApkInstall) return;
     try {
       final statusCode = await AndroidPackageInstaller.installApk(apkFilePath: path);
       if (statusCode != null) {

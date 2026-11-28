@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +16,7 @@ import 'core/services/background_worker.dart';
 import 'core/services/live_scheduler.dart';
 import 'core/services/update_service.dart';
 import 'core/services/webview_cache_service.dart';
+import 'core/services/windows_notification_scheduler.dart';
 import 'core/state/locale_provider.dart';
 import 'core/utils/l10n_extension.dart';
 import 'core/utils/fallback_localizations_delegate.dart';
@@ -24,6 +25,20 @@ import 'l10n/app_localizations.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 void main() async {
+  // Windows 后台通知守护：计划任务以无窗口方式调用，检查一次到期提醒后退出。
+  if (Platform.isWindows &&
+      Platform.environment['CHILLEAST_NOTIFY_DAEMON'] == '1') {
+    WidgetsFlutterBinding.ensureInitialized();
+    try {
+      await WindowsNotificationScheduler.instance
+          .runDaemonOnce()
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {}
+    // 直接结束进程，避开 Flutter 引擎退出时 dcomp.dll 的 fail-fast。
+    Process.killPid(pid);
+    exit(0);
+  }
+
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
@@ -58,6 +73,7 @@ void main() async {
 }
 
 Future<void> _initializeAfterFirstFrame() async {
+
   await Future.wait([
     _initializeBackgroundWorker(),
     _initializeNotifications(),

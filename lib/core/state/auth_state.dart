@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
@@ -13,6 +14,7 @@ import '../../features/library/services/library_storage.dart';
 import '../../features/workspace/services/electricity_service.dart';
 import '../utils/secure_storage_helper.dart';
 import '../network/cookie_manager.dart';
+import '../services/avatar_service.dart';
 import '../services/webview_cache_service.dart';
 import '../../features/homework/providers/homework_provider.dart';
 import '../../features/notice/providers/notice_provider.dart';
@@ -234,6 +236,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
     _logger.i('📱 Profile restored, marked as initialized');
     FlutterNativeSplash.remove();
 
+    // 本地自定义头像优先于远端/缓存头像（只在本地保存，不上传）。
+    final restoredUid = profile['uid'];
+    if (restoredUid is String && restoredUid.isNotEmpty) {
+      try {
+        final custom = await AvatarService().customPathFor(restoredUid);
+        if (custom != null) {
+          state = state.copyWith(avatarUrl: custom);
+        }
+      } catch (_) {}
+    }
+
     // 启动只做轻量会话探测：持久化 Cookie 仍然有效就直接复用，
     // 跳过整套登录链；只有探测到失效才走完整静默登录（会先清旧 Cookie 再重登）。
     try {
@@ -315,7 +328,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
       unawaited(_ref.read(cachedLibraryReserveProvider.notifier).refresh());
     }
     unawaited(_refreshUserInfo());
-    unawaited(_ref.read(campusCardServiceProvider).authenticate());
+    unawaited(
+      _ref
+          .read(campusCardServiceProvider)
+          .authenticate()
+          .then((_) async {
+        // 校园卡登录会缓存姓名/学号；若门户解析失败，这里补一次。
+        if (!mounted) return;
+        if (state.realName == null || state.realName!.isEmpty) {
+          await _refreshUserInfo();
+        }
+      }),
+    );
     unawaited(_pullTimetableSilently());
   }
 
@@ -337,31 +361,102 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> _refreshUserInfo() async {
     try {
       final info = await _ref.read(authServiceProvider).fetchFullUserInfo();
-      if (info.isNotEmpty) {
-        final realName = info['realName'];
-        final username = info['username'];
-        final uid = info['uid'];
-        final avatarUrl = info['avatarUrl'];
 
-        // 更新状态
-        state = state.copyWith(
-          username: username,
-          realName: realName,
-          uid: uid,
-          avatarUrl: avatarUrl,
-        );
+      var realName = info['realName'];
+      var username = info['username'];
+      final remoteAvatarUrl = info['avatarUrl'];
+      final uid = info['uid'] ?? state.uid;
+      final String? resolvedUid =
+          (uid is String && uid.isNotEmpty) ? uid : null;
 
-        // 持久化到本地
-        if (realName != null && uid != null) {
-          await SecureStorageHelper().saveProfileInfo(
-            realName: realName,
-            uid: uid,
-            avatarUrl: avatarUrl,
-          );
+      // 门户/fusion 拿不到姓名时，用校园卡缓存补全（登录后会自动缓存）。
+      if (realName == null ||
+          realName.isEmpty ||
+          username == null ||
+          username.isEmpty) {
+        final cached = await _readCampusCardIdentity();
+        if (realName == null || realName.isEmpty) {
+          realName = cached?['name'];
         }
+        if (username == null || username.isEmpty) {
+          username = cached?['id'];
+        }
+      }
+
+      if (realName == null &&
+          username == null &&
+          remoteAvatarUrl == null &&
+          resolvedUid == null) {
+        return;
+      }
+
+      // 本地自定义头像优先
+      String? effectiveAvatarUrl =
+          remoteAvatarUrl is String ? remoteAvatarUrl : null;
+      if (resolvedUid != null) {
+        try {
+          final custom = await AvatarService().customPathFor(resolvedUid);
+          if (custom != null) effectiveAvatarUrl = custom;
+        } catch (_) {}
+      }
+
+      state = state.copyWith(
+        username: username,
+        realName: realName,
+        uid: resolvedUid,
+        avatarUrl: effectiveAvatarUrl,
+      );
+      _logger.d(
+        '👤 资料更新: realName=[${realName ?? "null"}], '
+        'username=[${username ?? "null"}], uid=[${resolvedUid ?? "null"}]',
+      );
+
+      if (realName != null && realName.isNotEmpty && resolvedUid != null) {
+        await SecureStorageHelper().saveProfileInfo(
+          realName: realName,
+          uid: resolvedUid,
+          avatarUrl: effectiveAvatarUrl,
+        );
       }
     } catch (e) {
       _logger.w('⚠️ Refresh user info failed: $e');
+    }
+  }
+
+  /// 从校园卡缓存里补姓名/学号（门户解析失败时的兜底）。
+  Future<Map<String, String>?> _readCampusCardIdentity() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('cached_campus_card_info');
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final name = decoded['name']?.toString() ?? '';
+        final id = decoded['idserial']?.toString() ?? '';
+        _logger.d(
+          '校园卡缓存: len=${raw.length} name=[$name] id=[$id]',
+        );
+        if (name.isNotEmpty || id.isNotEmpty) {
+          return {'name': name, 'id': id};
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// 头像变更后刷新：优先本地自定义头像，否则回退到远端/缓存头像。
+  Future<void> reloadAvatar() async {
+    final uid = state.uid;
+    if (uid == null || uid.isEmpty) return;
+    try {
+      final custom = await AvatarService().customPathFor(uid);
+      if (custom != null) {
+        state = state.copyWith(avatarUrl: custom);
+        return;
+      }
+      await _refreshUserInfo();
+    } catch (e) {
+      _logger.w('⚠️ reloadAvatar failed: $e');
     }
   }
 
@@ -504,7 +599,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         final name = entity.path.split(Platform.pathSeparator).last;
         if (entity is File &&
             name.startsWith('avatar_') &&
-            name.endsWith('.png')) {
+            name.endsWith('.png') &&
+            !name.startsWith('avatar_custom_')) {
           try {
             await entity.delete();
           } catch (_) {}

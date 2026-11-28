@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 class ScannerScreen extends StatefulWidget {
@@ -11,9 +12,60 @@ class ScannerScreen extends StatefulWidget {
 
 class _ScannerScreenState extends State<ScannerScreen> {
   bool _isFinished = false;
+  final TextEditingController _manualController = TextEditingController();
+
+  @override
+  void dispose() {
+    _manualController.dispose();
+    super.dispose();
+  }
+
+  /// Windows 没有摄像头扫码插件，退化为“手动粘贴二维码内容”。
+  Widget _buildManualInput(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(context.l10n.scanQrCode)),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.qr_code_2, size: 72, color: Colors.grey),
+            const SizedBox(height: 16),
+            const Text(
+              'Windows 版暂不支持摄像头扫码。\n请把二维码里的内容（链接或文本）粘贴到下面：',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: _manualController,
+              minLines: 1,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: '二维码内容 / 链接',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () {
+                final value = _manualController.text.trim();
+                if (value.isNotEmpty) {
+                  Navigator.pop(context, value);
+                }
+              },
+              child: const Text('确定'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformSupport.isWindows) {
+      return _buildManualInput(context);
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.scanQrCode),

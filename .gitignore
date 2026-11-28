@@ -91,3 +91,11 @@ worker/.dev.vars
 worker/.wrangler/
 worker/worker-configuration.d.ts
 worker
+
+# 本机/隐私文件，禁止提交
+/PROGRESS.md
+/run-screenshot.png
+/setup-toolchain.*
+/.vscode/
+/*.zip
+/*.apk

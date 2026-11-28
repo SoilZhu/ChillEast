@@ -1,7 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/services/avatar_service.dart';
+import '../../../core/widgets/avatar_initial.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/utils/route_utils.dart';
 import '../../auth/screens/login_screen.dart';
 import 'settings_screen.dart';
@@ -35,7 +39,7 @@ class ProfileScreen extends ConsumerWidget {
         child: Column(
           children: [
             // 用户信息区域
-            _buildUserInfo(context, authState),
+            _buildUserInfo(context, ref, authState),
             
             const SizedBox(height: 20),
             
@@ -107,7 +111,11 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildUserInfo(BuildContext context, AuthState authState) {
+  Widget _buildUserInfo(
+    BuildContext context,
+    WidgetRef ref,
+    AuthState authState,
+  ) {
     final isUnauthenticated = authState.status == AuthStatus.unauthenticated;
     final isAuthenticating = authState.status == AuthStatus.authenticating;
     
@@ -123,6 +131,8 @@ class ProfileScreen extends ConsumerWidget {
       }
     }
 
+    final initial = avatarInitial(authState.realName);
+
     return InkWell(
       onTap: isUnauthenticated ? () => _showLoginDialog(context) : null,
       child: Container(
@@ -130,16 +140,73 @@ class ProfileScreen extends ConsumerWidget {
         width: double.infinity,
         child: Row(
           children: [
-            // 头像
-            CircleAvatar(
-              radius: 36,
-              backgroundColor: const Color(0xFFF5F5F5),
-              backgroundImage: avatarImage,
-              child: avatarImage == null ? const Icon(
-                Icons.person_rounded,
-                size: 36,
-                color: Color(0xFFBDBDBD),
-              ) : null,
+            // 头像（登录后可点击更换，仅保存在本机）
+            GestureDetector(
+              onTap: isUnauthenticated
+                  ? null
+                  : () => _showAvatarSheet(context, ref, authState),
+              // 桌面端习惯：右键/长按头像也能打开更换菜单
+              onSecondaryTap: isUnauthenticated
+                  ? null
+                  : () => _showAvatarSheet(context, ref, authState),
+              onLongPress: isUnauthenticated
+                  ? null
+                  : () => _showAvatarSheet(context, ref, authState),
+              child: MouseRegion(
+                cursor: isUnauthenticated
+                    ? SystemMouseCursors.basic
+                    : SystemMouseCursors.click,
+                child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleAvatar(
+                    radius: 36,
+                    backgroundColor: avatarImage == null && initial != null
+                        ? avatarGreen
+                        : const Color(0xFFF5F5F5),
+                    backgroundImage: avatarImage,
+                    child: avatarImage == null
+                        ? (initial != null
+                            ? Text(
+                                initial,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.person_rounded,
+                                size: 36,
+                                color: Color(0xFFBDBDBD),
+                              ))
+                        : null,
+                  ),
+                  if (!isUnauthenticated)
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF09C489),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Theme.of(context).scaffoldBackgroundColor,
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.edit_rounded,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                ],
+                ),
+              ),
             ),
             const SizedBox(width: 20),
             // 姓名与学号
@@ -173,6 +240,100 @@ class ProfileScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _showAvatarSheet(
+    BuildContext context,
+    WidgetRef ref,
+    AuthState authState,
+  ) async {
+    final uid = authState.uid;
+    if (uid == null || uid.isEmpty) return;
+
+    final hasCustom = await AvatarService().customPathFor(uid) != null;
+    if (!context.mounted) return;
+
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Theme.of(context).cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('从相册选择'),
+              onTap: () => Navigator.pop(sheetContext, 'gallery'),
+            ),
+            if (PlatformSupport.isMobile)
+              ListTile(
+                leading: const Icon(Icons.photo_camera_rounded),
+                title: const Text('拍照'),
+                onTap: () => Navigator.pop(sheetContext, 'camera'),
+              ),
+            if (hasCustom)
+              ListTile(
+                leading: const Icon(Icons.restart_alt_rounded),
+                title: const Text('恢复系统头像'),
+                onTap: () => Navigator.pop(sheetContext, 'reset'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null) return;
+
+    try {
+      if (choice == 'reset') {
+        await AvatarService().removeCustomAvatar(uid);
+        await ref.read(authStateProvider.notifier).reloadAvatar();
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('已恢复系统头像'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final source =
+          choice == 'camera' ? ImageSource.camera : ImageSource.gallery;
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 90,
+      );
+      if (picked == null) return;
+
+      await AvatarService().saveCustomAvatar(
+        uid: uid,
+        sourcePath: picked.path,
+      );
+      await ref.read(authStateProvider.notifier).reloadAvatar();
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('头像已更新，仅保存在本机'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('头像更新失败：$e'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _buildListTile(
