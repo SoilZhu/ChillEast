@@ -19,6 +19,8 @@ class WebViewCacheService {
     bool includeDiskFiles = true,
     bool clearStorage = false,
   }) async {
+    // Linux 没有 flutter_inappwebview 实现，避免去删系统临时目录。
+    if (Platform.isLinux) return;
     try {
       // 1. 清理 WebView 内存与磁盘网络缓存
       await InAppWebViewController.clearAllCache(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/ai_memory_item.dart';
 import '../services/ai_memory_storage.dart';
@@ -12,8 +13,15 @@ class AiMemoryNotifier extends StateNotifier<List<AiMemoryItem>> {
   }
 
   Future<void> loadMemories() async {
-    final list = await _storage.readMemories();
-    state = list;
+    try {
+      final list = await _storage.readMemories();
+      state = list;
+    } on AiMemoryReadException catch (e) {
+      // 读失败时保留旧状态，绝不把 [] 当成“真的没有记忆”。
+      debugPrint('⚠️ 读取记忆失败，保留上一次状态: $e');
+    } catch (e) {
+      debugPrint('⚠️ 读取记忆失败，保留上一次状态: $e');
+    }
   }
 
   Future<void> reloadFromStorage() async {

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/ai/ai_provider.dart';
 import '../../../core/ai/ai_service.dart';
+import '../../../core/ai/services/ai_memory_prompt.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/route_utils.dart';
 import 'ai_memory_screen.dart';
@@ -22,6 +23,7 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
   bool _isSaving = false;
   bool _isFetchingModels = false;
   bool _isTestingConnection = false;
+  bool _memoryEnabled = true;
   List<String> _availableModels = [];
 
   @override
@@ -34,6 +36,14 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
     _apiUrlController.addListener(_onFieldChanged);
     _modelController.addListener(_onFieldChanged);
     _apiKeyController.addListener(_onFieldChanged);
+    _loadMemorySwitch();
+  }
+
+  Future<void> _loadMemorySwitch() async {
+    final enabled = await isAiMemoryPromptEnabled();
+    if (mounted) {
+      setState(() => _memoryEnabled = enabled);
+    }
   }
 
   void _onFieldChanged() {
@@ -583,6 +593,51 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
               ),
               const SizedBox(height: 12),
             ],
+
+            // 长期记忆注入开关
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withOpacity(0.12)
+                      : Colors.grey.withOpacity(0.3),
+                ),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: SwitchListTile.adaptive(
+                value: _memoryEnabled,
+                onChanged: (value) async {
+                  setState(() => _memoryEnabled = value);
+                  await setAiMemoryPromptEnabled(value);
+                },
+                secondary: Icon(
+                  Icons.psychology_alt_rounded,
+                  size: 20,
+                  color: isDark ? Colors.white60 : Colors.grey[600],
+                ),
+                title: Text(
+                  '允许 AI 读取长期记忆',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : const Color(0xFF202124),
+                  ),
+                ),
+                subtitle: Text(
+                  _memoryEnabled
+                      ? '记忆会作为“只读资料”注入，并受条数与长度限制'
+                      : '已关闭：记忆不会进入提示词，也不会随对话发送',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.white54 : Colors.grey[600],
+                  ),
+                ),
+                activeColor: primaryColor,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+              ),
+            ),
+            const SizedBox(height: 12),
 
             // 保存按钮
             SizedBox(

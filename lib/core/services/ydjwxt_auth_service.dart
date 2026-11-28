@@ -1,8 +1,11 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../constants/app_constants.dart';
 import '../network/cookie_manager.dart';
+import '../network/dio_client.dart';
+import '../platform/platform_support.dart';
 import '../utils/app_logger.dart';
 
 class YdjwxtAuthService {
@@ -100,6 +103,34 @@ class YdjwxtAuthService {
 
   /// 通过 HeadlessInAppWebView 完成超星 OAuth 认证并提取 Token
   Future<String?> _authenticate() async {
+    // 桌面端（Windows/Linux）没有可用的 Headless WebView，改用纯 HTTP 复刻 OAuth 链：
+    // 带现有 Chaoxing Cookie 请求 authorize，最终 302 到
+    // /hnnydx/#/casLogin?token=... ，token 直接在最终 URL 里。
+    if (!PlatformSupport.isMobile) {
+      try {
+        final dio = DioClient().dio;
+        final response = await dio.getUri(
+          Uri.parse(AppConstants.ydjwxtOAuthUrl),
+          options: Options(
+            followRedirects: true,
+            responseType: ResponseType.plain,
+            validateStatus: (s) => s != null && s < 500,
+            headers: {'User-Agent': AppConstants.ydjwxtUA},
+          ),
+        );
+        final finalUrl = response.realUri.toString();
+        _logger.i('🔑 YDJWXT OAuth final: ${finalUrl.split("?").first}');
+        final match = RegExp(r'token=([A-Za-z0-9_\-\.]+)').firstMatch(finalUrl);
+        if (match != null && match.group(1)!.length > 20) {
+          _logger.i('✅ YDJWXT token acquired via pure HTTP OAuth');
+          return match.group(1);
+        }
+        _logger.w('⚠️ YDJWXT OAuth final URL has no token');
+      } catch (e) {
+        _logger.e('YDJWXT pure HTTP OAuth failed: $e');
+      }
+      return null;
+    }
     final completer = Completer<String?>();
     HeadlessInAppWebView? webView;
     Timer? timeoutTimer;

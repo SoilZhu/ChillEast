@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/cookie_manager.dart';
+import '../../../core/platform/platform_support.dart';
+import '../../../core/widgets/windows_webview_fallback.dart';
 import '../../../core/utils/secure_storage_helper.dart';
 import 'package:logger/logger.dart';
 import 'dart:async';
@@ -184,6 +186,9 @@ class _WebViewDetailScreenState extends State<WebViewDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformSupport.isWindows) {
+      return WindowsWebViewFallback(title: widget.title, url: widget.url);
+    }
     final bgColor = widget.appBarColor ?? Colors.white;
     // 判断亮度，决定图标颜色
     final isDarkBackground = bgColor.computeLuminance() < 0.5;

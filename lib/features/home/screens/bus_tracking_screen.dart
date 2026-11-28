@@ -3,6 +3,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:async';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/location_helper.dart';
 
@@ -105,6 +106,20 @@ class _BusTrackingScreenState extends State<BusTrackingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (PlatformSupport.isWindows) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('实时校车')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Windows 版暂不支持实时校车地图。\n请使用手机端查看。',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(

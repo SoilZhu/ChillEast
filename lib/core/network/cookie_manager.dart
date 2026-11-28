@@ -1,6 +1,7 @@
-import 'dart:io' as io;
+﻿import 'dart:io' as io;
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
+import '../platform/platform_support.dart';
 import 'package:path_provider/path_provider.dart';
 import '../constants/app_constants.dart';
 import '../exceptions/app_exceptions.dart';
@@ -20,7 +21,7 @@ class AppCookieManager {
   late PersistCookieJar _dioCookieJar;
   
   // InAppWebView 的 CookieManager
-  late webview.CookieManager _webViewCookieManager;
+  webview.CookieManager? _webViewCookieManager;
   
   bool _initialized = false;
   Future<void>? _initFuture;
@@ -49,8 +50,10 @@ class AppCookieManager {
         storage: FileStorage(cookiePath),
       );
       
-      // 初始化 WebView CookieManager
-      _webViewCookieManager = webview.CookieManager.instance();
+      // 初始化 WebView CookieManager（Windows/Linux 没有实现，跳过）
+      if (PlatformSupport.isMobile) {
+        _webViewCookieManager = webview.CookieManager.instance();
+      }
       
       _initialized = true;
       _logger.i('AppCookieManager initialized successfully at: $cookiePath');
@@ -90,8 +93,10 @@ class AppCookieManager {
         await _dioCookieJar.delete(Uri.parse(domain), true);
       }
 
-      // 清除 WebView 中的所有 Cookie
-      await _webViewCookieManager.deleteAllCookies();
+      // 清除 WebView 中的所有 Cookie（Windows 没有可用的 WebView CookieManager）
+      if (PlatformSupport.isMobile) {
+        await _webViewCookieManager!.deleteAllCookies();
+      }
 
       _logger.i('✅ SSO and Portal cookies cleared successfully');
     } catch (e) {
@@ -158,7 +163,8 @@ class AppCookieManager {
   }
 
   Future<void> _saveWebViewLoginCookie(Uri uri, io.Cookie cookie) async {
-    final saved = await _webViewCookieManager.setCookie(
+    if (!PlatformSupport.isMobile) return;
+    final saved = await _webViewCookieManager!.setCookie(
       url: webview.WebUri(uri.toString()),
       name: cookie.name,
       value: cookie.value,
@@ -185,8 +191,10 @@ class AppCookieManager {
       await _dioCookieJar.deleteAll();
       _logger.d('Dio cookies cleared');
       
-      // 清除 WebView 中的所有 Cookie
-      await _webViewCookieManager.deleteAllCookies();
+      // 清除 WebView 中的所有 Cookie（Windows 跳过）
+      if (PlatformSupport.isMobile) {
+        await _webViewCookieManager!.deleteAllCookies();
+      }
       _logger.d('WebView cookies cleared');
       
       _logger.i('✅ All cookies cleared successfully');
@@ -199,8 +207,9 @@ class AppCookieManager {
   /// 仅同步单个 URL 的 WebView Cookie 到 Dio（付款码授权等轻量场景用，
   /// 避免全量 20+ 域名串行扫描）。
   Future<int> syncCookiesFromWebViewUrl(String url) async {
+    if (!PlatformSupport.isMobile) return 0;
     if (!_initialized) await initialize();
-    final cookies = await _webViewCookieManager.getCookies(
+    final cookies = await _webViewCookieManager!.getCookies(
       url: webview.WebUri(url),
     );
     for (final cookie in cookies) {
@@ -218,6 +227,7 @@ class AppCookieManager {
   /// 从 WebView 同步多个域名的 Cookie 到 Dio
   /// [currentUrl] 可选，传入当前正在访问的 URL 以确保捕获特定路径下的 Cookie (如 /relax/)
   Future<void> syncMultiDomainCookiesFromWebView([String? currentUrl]) async {
+    if (!PlatformSupport.isMobile) return;
     if (!_initialized) await initialize();
 
     try {
@@ -262,7 +272,7 @@ class AppCookieManager {
       final readResults = await Future.wait(
         domains.map((domain) async {
           try {
-            final cookies = await _webViewCookieManager.getCookies(
+            final cookies = await _webViewCookieManager!.getCookies(
               url: webview.WebUri(domain),
             );
             return MapEntry(domain, cookies);
@@ -338,6 +348,7 @@ class AppCookieManager {
   
   /// ✨ 新增：从 Dio 同步 Cookie 到 WebView (回流)
   Future<void> syncCookiesToWebView(String url) async {
+    if (!PlatformSupport.isMobile) return;
     if (!_initialized) await initialize();
     try {
       final uri = Uri.parse(url);
@@ -347,7 +358,7 @@ class AppCookieManager {
         // 根据 cookie 自身的 domain 或请求的 host 来决定注入的域名作用域
         String targetDomain = cookie.domain ?? uri.host;
         
-        await _webViewCookieManager.setCookie(
+        await _webViewCookieManager!.setCookie(
           url: webview.WebUri(url),
           name: cookie.name,
           value: cookie.value,
@@ -366,6 +377,7 @@ class AppCookieManager {
   /// ✨ 新增：全域注入超星系 Cookie
   /// 解决详情页内部 JS 跨域请求（如请求 mooc1 或 passport2）时的权限问题
   Future<void> injectAllChaoxingCookies() async {
+    if (!PlatformSupport.isMobile) return;
     if (!_initialized) await initialize();
     final domains = [
       'https://auth.chaoxing.com',
@@ -400,13 +412,14 @@ class AppCookieManager {
   
   /// 设置 Cookie 到 WebView (默认设置为 portal 域名)
   Future<void> setCookieToWebView(String name, String value, {String? domain, String? path}) async {
+    if (!PlatformSupport.isMobile) return;
     if (!_initialized) await initialize();
     
     try {
       final targetDomain = domain ?? 'portal.hunau.edu.cn';
       final targetUrl = 'https://$targetDomain';
       
-      await _webViewCookieManager.setCookie(
+      await _webViewCookieManager!.setCookie(
         url: webview.WebUri(targetUrl),
         name: name,
         value: value,
@@ -439,14 +452,16 @@ class AppCookieManager {
       ioCookie.path = path ?? '/';
       await _dioCookieJar.saveFromResponse(dioUri, [ioCookie]);
 
-      // 2. 设置到 WebView
-      await _webViewCookieManager.setCookie(
-        url: webview.WebUri(url),
-        name: name,
-        value: value,
-        domain: domain ?? ioCookie.domain,
-        path: path ?? '/',
-      );
+      // 2. 设置到 WebView（Windows 跳过）
+      if (PlatformSupport.isMobile) {
+        await _webViewCookieManager!.setCookie(
+          url: webview.WebUri(url),
+          name: name,
+          value: value,
+          domain: domain ?? ioCookie.domain,
+          path: path ?? '/',
+        );
+      }
 
       _logger.d('✅ Cookie $name synced to both Dio and WebView');
     } catch (e) {
@@ -477,7 +492,9 @@ class AppCookieManager {
     try {
       if (_initialized) {
         await _dioCookieJar.deleteAll();
-        await _webViewCookieManager.deleteAllCookies();
+        if (PlatformSupport.isMobile) {
+          await _webViewCookieManager!.deleteAllCookies();
+        }
       }
       _initialized = false;
       _initFuture = null;

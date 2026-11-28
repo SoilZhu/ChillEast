@@ -23,6 +23,7 @@ import '../../../core/ai/ai_provider.dart';
 import '../../profile/providers/settings_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../widgets/quick_action_router.dart';
+import '../../../core/widgets/avatar_initial.dart';
 import '../../cloudisk/services/cloud_backup_manager.dart';
 
 /// 自定义顶部滑动指示器，圆角朝下
@@ -1280,6 +1281,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   /// 头像（含登录状态圆环）， plain 顶栏与卡片顶栏共用
   Widget _buildAvatar(BuildContext context, AuthState authState, bool isDark,
       {Key? key}) {
+    final avatarImage = _getAvatarImage(authState);
+    final initial = avatarInitial(authState.realName);
     final statusText = authState.status == AuthStatus.authenticated
         ? context.l10n.loginStatusLoggedIn
         : (authState.status == AuthStatus.authenticating
@@ -1331,11 +1334,22 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                     ),
                   CircleAvatar(
                     radius: 16,
-                    backgroundColor:
-                        isDark ? Colors.white10 : const Color(0xFFEEEEEE),
-                    backgroundImage: _getAvatarImage(authState),
-                    child: _getAvatarImage(authState) == null
-                        ? const Icon(Icons.person, size: 20, color: Colors.grey)
+                    backgroundColor: avatarImage == null && initial != null
+                        ? avatarGreen
+                        : (isDark ? Colors.white10 : const Color(0xFFEEEEEE)),
+                    backgroundImage: avatarImage,
+                    child: avatarImage == null
+                        ? (initial != null
+                            ? Text(
+                                initial,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              )
+                            : const Icon(Icons.person,
+                                size: 20, color: Colors.grey))
                         : null,
                   ),
                   // 登录失败/身份过期显示感叹号

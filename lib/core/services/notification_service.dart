@@ -15,6 +15,8 @@ import '../../features/homework/models/homework_model.dart';
 import '../../features/library/models/library_models.dart';
 import '../../features/exam/models/exam_schedule_model.dart';
 import 'package:logger/logger.dart';
+import '../platform/platform_support.dart';
+import 'windows_notification_scheduler.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -24,6 +26,9 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
   final _logger = Logger();
+
+  /// Windows 上没有本地通知实现，统一降级为“不提醒”。
+  bool get _isSupported => PlatformSupport.supportsLocalNotifications;
 
   Future<AppLocalizations> _getL10n() async {
     try {
@@ -42,6 +47,11 @@ class NotificationService {
   }
 
   Future<void> init() async {
+    if (!_isSupported) return;
+    if (PlatformSupport.isWindows) {
+      await WindowsNotificationScheduler.instance.init();
+      return;
+    }
     // 1. 初始化时区数据
     tz.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('Asia/Shanghai'));
@@ -80,6 +90,7 @@ class NotificationService {
 
   /// 检查通知总开关是否开启 (Android 侧)
   Future<bool> areNotificationsEnabled() async {
+    if (!_isSupported) return false;
     if (kIsWeb) return true;
     if (Platform.isAndroid) {
       try {
@@ -99,6 +110,7 @@ class NotificationService {
   /// 检查是否可调度精确闹钟 (Android 12+)
   /// 返回 true 表示已授权可使用 exactAllowWhileIdle，false 表示需降级或引导用户
   Future<bool> canScheduleExactAlarms() async {
+    if (!_isSupported) return false;
     if (kIsWeb) return true;
     if (!Platform.isAndroid) return true;
     try {
@@ -118,6 +130,7 @@ class NotificationService {
   /// 请求精确闹钟权限，跳转到系统“闹钟与提醒”设置页
   /// 返回 true 表示已发起请求（不代表用户已同意，需再次 canScheduleExactAlarms 检查）
   Future<bool> requestExactAlarmsPermission() async {
+    if (!_isSupported) return false;
     if (kIsWeb || !Platform.isAndroid) return true;
     try {
       final android =
@@ -133,6 +146,7 @@ class NotificationService {
 
   /// 请求通知权限 (Android 13+)
   Future<bool> requestNotificationsPermission() async {
+    if (!_isSupported) return false;
     if (kIsWeb || !Platform.isAndroid) return true;
     try {
       final android =
@@ -164,6 +178,16 @@ class NotificationService {
     required NotificationDetails notificationDetails,
     required String payload,
   }) async {
+    if (PlatformSupport.isWindows) {
+      await WindowsNotificationScheduler.instance.schedule(
+        id: id,
+        when: scheduledDate.toLocal(),
+        title: title,
+        body: body,
+        payload: payload,
+      );
+      return;
+    }
     final mode = await _resolveScheduleMode();
     try {
       await _notificationsPlugin.zonedSchedule(
@@ -209,8 +233,28 @@ class NotificationService {
     }
   }
 
+  /// 立即显示一条通知（Windows 走 local_notifier）。
+  Future<void> _showOrWindows(
+    int id,
+    String title,
+    String body,
+    NotificationDetails details, {
+    String? payload,
+  }) async {
+    if (PlatformSupport.isWindows) {
+      await WindowsNotificationScheduler.instance
+          .showNow(id: id, title: title, body: body);
+      return;
+    }
+    await _notificationsPlugin.show(id, title, body, details, payload: payload);
+  }
+
   /// 获取待处理通知数量 (用于调试/体检页)
   Future<int> getPendingCount() async {
+    if (!_isSupported) return 0;
+    if (PlatformSupport.isWindows) {
+      return WindowsNotificationScheduler.instance.pendingCount;
+    }
     try {
       final pending = await _notificationsPlugin.pendingNotificationRequests();
       return pending.length;
@@ -222,6 +266,11 @@ class NotificationService {
 
   /// 取消所有已安排的通知
   Future<void> cancelAll() async {
+    if (!_isSupported) return;
+    if (PlatformSupport.isWindows) {
+      await WindowsNotificationScheduler.instance.cancelAll();
+      return;
+    }
     await _notificationsPlugin.cancelAll();
     _logger.i('✅ All scheduled notifications cancelled');
   }
@@ -232,6 +281,7 @@ class NotificationService {
   /// [reminderMinutes]: 全局默认提前多少分钟提醒（<= 0 表示全局不提醒，但单课自定义规则仍生效）
   Future<void> scheduleCourseReminders(List<CourseModel> courses,
       DateTime firstWeekMonday, int reminderMinutes) async {
+    if (!_isSupported) return;
     final customRules = await CourseReminderStorage().readRules();
     // 如果全局不提醒且没有针对任何课程的自定义提醒规则，直接返回
     if (reminderMinutes <= 0 && customRules.isEmpty) return;
@@ -328,7 +378,7 @@ class NotificationService {
                 bodyText = bodyText.isNotEmpty ? '[$prefix] $bodyText' : '[$prefix]';
               }
 
-              await _notificationsPlugin.show(
+              await _showOrWindows(
                 makeupId,
                 '$timeStr ${course.name}',
                 bodyText,
@@ -426,6 +476,7 @@ class NotificationService {
     int repeatIntervalMinutes = 60,
     bool remindAfterDue = false,
   }) async {
+    if (!_isSupported) return;
     if (advanceHours <= 0) return;
 
     final l10n = await _getL10n();
@@ -491,7 +542,7 @@ class NotificationService {
               body = l10n.homeworkDueInLessThan(timeLabel);
             }
 
-            await _notificationsPlugin.show(
+            await _showOrWindows(
               makeupId,
               '${hw.title} ${hw.courseName}',
               body,
@@ -562,8 +613,14 @@ class NotificationService {
 
   /// 取消单条作业的所有排程通知
   Future<void> cancelHomeworkReminders(String homeworkId) async {
+    if (!_isSupported) return;
     final int baseOffset = (homeworkId.hashCode.abs() % 4000000) * 20;
     for (int i = 0; i < 20; i++) {
+      if (PlatformSupport.isWindows) {
+        await WindowsNotificationScheduler.instance
+            .cancel(200000000 + baseOffset + i);
+        continue;
+      }
       try {
         await _notificationsPlugin.cancel(200000000 + baseOffset + i);
       } catch (_) {}
@@ -577,6 +634,7 @@ class NotificationService {
     List<LibraryReserveModel> reserves,
     int reminderMinutes,
   ) async {
+    if (!_isSupported) return;
     if (reminderMinutes <= 0 || reserves.isEmpty) return;
 
     final l10n = await _getL10n();
@@ -607,7 +665,7 @@ class NotificationService {
                         .abs() %
                     10000000);
 
-            await _notificationsPlugin.show(
+            await _showOrWindows(
               makeupId,
               title,
               body,
@@ -669,6 +727,7 @@ class NotificationService {
     List<ExamScheduleModel> exams,
     int reminderMinutes,
   ) async {
+    if (!_isSupported) return;
     if (reminderMinutes <= 0 || exams.isEmpty) return;
 
     final l10n = await _getL10n();
@@ -704,7 +763,7 @@ class NotificationService {
                 ((exam.id.hashCode ^ startTime.millisecondsSinceEpoch).abs() %
                     10000000);
 
-            await _notificationsPlugin.show(
+            await _showOrWindows(
               makeupId,
               title,
               body,

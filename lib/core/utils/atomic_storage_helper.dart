@@ -26,13 +26,40 @@ class AtomicStorageHelper {
     try {
       await tmpFile.writeAsString(content, flush: true);
 
-      // 在替换前，如果原文件存在且非空，先备份至 .bak
+      // 在替换前，如果原文件存在且非空，先备份至 .bak。
+      // 但对 JSON 文件要先确认当前文件可解析：损坏的文件不能覆盖掉
+      // 上一份“已知良好”的 .bak，否则就失去了最后的恢复副本。
       if (await file.exists()) {
         try {
           final length = await file.length();
           if (length > 0) {
-            final bakFile = File('${file.path}.bak');
-            await file.copy(bakFile.path);
+            var canBackup = true;
+            if (file.path.toLowerCase().endsWith('.json')) {
+              try {
+                final current = await file.readAsString();
+                if (current.trim().isEmpty) {
+                  canBackup = false;
+                } else {
+                  jsonDecode(current);
+                }
+              } catch (_) {
+                canBackup = false;
+              }
+            }
+            if (!canBackup) {
+              _logger.w(
+                'Skip .bak for ${file.path}: current file is corrupt/empty, '
+                'keeping the last known-good backup.',
+              );
+            } else {
+              final bakFile = File('${file.path}.bak');
+              // Windows 的 File.copy 在目标已存在时会报 ERROR_ALREADY_EXISTS，
+              // 先删掉旧备份再复制。
+              if (await bakFile.exists()) {
+                await bakFile.delete();
+              }
+              await file.copy(bakFile.path);
+            }
           }
         } catch (e) {
           _logger.w('Failed to create backup (.bak) for ${file.path}: $e');
@@ -131,6 +158,9 @@ class AtomicStorageHelper {
         if (bakContent.trim().isNotEmpty) {
           final decoded = jsonDecode(bakContent);
           try {
+            if (await file.exists()) {
+              await file.delete();
+            }
             await bakFile.copy(file.path);
           } catch (_) {}
           _logger.i('[$logTag] Successfully recovered ${file.path} from .bak');

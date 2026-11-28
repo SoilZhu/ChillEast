@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/utils/l10n_extension.dart';
+import '../../../core/widgets/windows_webview_fallback.dart';
 import 'package:logger/logger.dart';
 
 class WorkspaceScreen extends StatefulWidget {
@@ -19,6 +21,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   
   @override
   Widget build(BuildContext context) {
+    if (PlatformSupport.isWindows) {
+      return WindowsWebViewFallback(
+        title: context.l10n.workspace,
+        url: AppConstants.fusionWorkspaceUrl,
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.workspace),

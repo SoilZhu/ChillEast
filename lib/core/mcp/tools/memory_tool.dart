@@ -1,3 +1,5 @@
+import '../../ai/models/ai_memory_item.dart';
+import '../../ai/services/ai_memory_prompt.dart';
 import '../../ai/services/ai_memory_storage.dart';
 import '../models/mcp_tool.dart';
 
@@ -39,7 +41,19 @@ class MemoryAddTool {
         }
 
         final category = arguments['category'] as String?;
-        final saved = await memoryStorage.addMemory(content.trim(), category: category?.trim());
+        final AiMemoryItem saved;
+        try {
+          saved = await memoryStorage.addMemory(
+            content.trim(),
+            category: category?.trim(),
+          );
+        } on AiMemoryReadException catch (e) {
+          return McpToolResult.error(
+            '读取本地记忆失败，已中止写入以避免覆盖已有记忆：$e',
+          );
+        } catch (e) {
+          return McpToolResult.error('保存记忆失败：$e');
+        }
 
         if (onChanged != null) {
           await onChanged();
@@ -67,32 +81,51 @@ class MemoryQueryTool {
 
     return McpTool(
       name: toolName,
-      description: '查询当前关于用户已保存的长期记忆列表，支持按关键词筛选。',
+      description:
+          '按关键词检索用户的长期记忆。系统提示词里只会自动注入最多 5 条基础档案；'
+          '当用户询问更具体的个人信息、历史偏好，或说“你还记得……”时，先调用本工具检索，'
+          '再结合返回结果回答。结果按相关度排序，最多返回 8 条。',
       inputSchema: {
         'type': 'object',
         'properties': {
           'keyword': {
             'type': 'string',
-            'description': '筛选记忆关键词（可选，留空则返回全部记忆）。',
+            'description': '检索关键词（如“宿舍”“电费”“复习计划”）；留空则按新鲜度返回最近 8 条。',
           },
         },
       },
       handler: (arguments) async {
+        if (!await isAiMemoryPromptEnabled()) {
+          return McpToolResult.error('用户已关闭长期记忆功能，无法检索');
+        }
         final keyword = arguments['keyword'] as String?;
-        var list = await memoryStorage.readMemories();
+        List<AiMemoryItem> list;
+        try {
+          list = await memoryStorage.readMemories();
+        } on AiMemoryReadException catch (e) {
+          return McpToolResult.error('读取记忆失败：$e');
+        } catch (e) {
+          return McpToolResult.error('读取记忆失败：$e');
+        }
 
-        if (keyword != null && keyword.trim().isNotEmpty) {
-          final kw = keyword.trim().toLowerCase();
+        final total = list.length;
+        final trimmedKeyword = keyword?.trim() ?? '';
+        if (trimmedKeyword.isNotEmpty) {
+          final kw = trimmedKeyword.toLowerCase();
           list = list
               .where((m) =>
                   m.content.toLowerCase().contains(kw) ||
-                  (m.category != null && m.category!.toLowerCase().contains(kw)))
+                  (m.category?.toLowerCase().contains(kw) ?? false))
               .toList();
         }
 
+        final ranked = rankMemories(list, query: trimmedKeyword, limit: 8);
         return McpToolResult.json({
-          'count': list.length,
-          'memories': list.map((m) => m.toJson()).toList(),
+          'count': ranked.length,
+          'total': total,
+          'returned': ranked.length,
+          'memories': ranked.map((m) => m.toJson()).toList(),
+          'note': '已按与查询词的相关度排序，最多返回 8 条',
         });
       },
     );
@@ -134,7 +167,14 @@ class MemoryDeleteTool {
           return McpToolResult.error('必须提供 id 或 keyword 来指定要删除的记忆');
         }
 
-        final list = await memoryStorage.readMemories();
+        final List<AiMemoryItem> list;
+        try {
+          list = await memoryStorage.readMemories();
+        } on AiMemoryReadException catch (e) {
+          return McpToolResult.error('读取记忆失败，已中止删除：$e');
+        } catch (e) {
+          return McpToolResult.error('读取记忆失败，已中止删除：$e');
+        }
         String? targetId = id;
 
         if (targetId == null || targetId.isEmpty) {
@@ -146,7 +186,14 @@ class MemoryDeleteTool {
           targetId = match.id;
         }
 
-        final success = await memoryStorage.deleteMemory(targetId);
+        final bool success;
+        try {
+          success = await memoryStorage.deleteMemory(targetId);
+        } on AiMemoryReadException catch (e) {
+          return McpToolResult.error('删除记忆失败：$e');
+        } catch (e) {
+          return McpToolResult.error('删除记忆失败：$e');
+        }
         if (success && onChanged != null) {
           await onChanged();
         }

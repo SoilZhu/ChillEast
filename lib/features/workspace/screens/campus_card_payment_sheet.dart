@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/campus_card_service.dart';
+import '../../../core/platform/platform_support.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -76,6 +77,14 @@ class _CampusCardPaymentSheetState extends ConsumerState<CampusCardPaymentSheet>
   }
 
   Future<void> _startPayment() async {
+    if (PlatformSupport.isWindows) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Windows 版暂不支持应用内支付，请使用手机端完成充值。')),
+        );
+      }
+      return;
+    }
     setState(() {
       _isConfirming = false;
       _isPaying = true;
@@ -523,8 +532,8 @@ window.onload = function() {
             ],
           ),
 
-          // 隐藏的 WebView 用来跑支付宝表单或微信兜底页面
-          if (!_isSuccess && (_htmlForm != null || _needsWeChatWebViewFallback))
+          // 隐藏的 WebView 用来跑支付宝表单或微信兜底页面（Windows 跳过）
+          if (!PlatformSupport.isWindows && !_isSuccess && (_htmlForm != null || _needsWeChatWebViewFallback))
             SizedBox(
               width: 1,
               height: 1,

@@ -2,6 +2,28 @@
 
 # 自在东湖（ChillEast）
 
+> **衍生版说明 / Derivative Notice**
+>
+> 本仓库是 [SoilZhu/ChillEast](https://github.com/SoilZhu/ChillEast) 的第三方修改版，
+> 主要增加 Windows / Linux 桌面端适配。原项目版权归原作者所有；
+> 原仓库未声明开源许可证，本仓库仅用于学习与技术交流，不构成再授权。
+> 如需分发或商用，请先联系原作者：soilzhu80@gmail.com / Telegram @mintrainy。
+>
+> This is a third-party derivative of SoilZhu/ChillEast for learning purposes.
+> All original rights belong to the original author. The upstream repository
+> does not declare a license; this repository grants no additional rights.
+>
+> 本项目非湖南农业大学官方应用，与学校无关。
+
+## 本分支改动
+
+- Windows 桌面端构建与平台降级（WebView / 支付 / 扫码 / 更新）
+- Windows 本地通知（含后台计划任务）
+- Linux 纯 HTTP 课表同步
+- 本地自定义头像（仅保存在本机）
+- 记忆注入预算、按需检索、MCP 工具别名瘦身
+- 文件原子写与损坏恢复修复
+
 访问网页：[chilleast.soilzhu.su](https://chilleast.soilzhu.su)
 
 使用 Flutter 编写的湖南农业大学第三方客户端，主力服务于本科生的日常生活。

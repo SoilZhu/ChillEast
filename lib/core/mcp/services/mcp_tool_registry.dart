@@ -107,9 +107,9 @@ final mcpToolRegistryProvider = Provider<McpToolRegistry>((ref) {
   // 7. 校园卡余额查询
   registry.register(CampusCardTool.create(service: campusCardService));
 
-  // 8. 电费充值与查询 (同时注册 recharge_electricity 与 query_electricity 别名以提高模型兼容度)
+  // 8. 电费充值与查询（query_electricity 作为别名，不重复暴露给模型）
   registry.register(ElectricityTool.create(service: electricityService));
-  registry.register(ElectricityTool.create(service: electricityService, toolName: 'query_electricity'));
+  registry.registerAlias('query_electricity', ElectricityTool.toolName);
 
   // 9. 通知查询
   registry.register(NoticeTool.create());
@@ -120,17 +120,17 @@ final mcpToolRegistryProvider = Provider<McpToolRegistry>((ref) {
   // 11. 图书馆座位预约（支持默认上次座位与强制确认）
   registry.register(LibraryReserveTool.create(service: libraryService));
 
-  // 11.0 图书馆快速预约 (智能匹配空闲座位，同时注册 quick_reserve 别名)
+  // 11.0 图书馆快速预约（quick_reserve 作为别名）
   registry.register(LibraryQuickReserveTool.create(service: libraryService));
-  registry.register(LibraryQuickReserveTool.create(service: libraryService, toolName: 'quick_reserve'));
+  registry.registerAlias('quick_reserve', LibraryQuickReserveTool.toolName);
 
-  // 11.1 图书馆图书检索 (同时注册 search_library_books 与 query_books 别名)
+  // 11.1 图书馆图书检索（query_books 作为别名）
   registry.register(LibraryBookSearchTool.create(service: libraryBookService));
-  registry.register(LibraryBookSearchTool.create(service: libraryBookService, toolName: 'query_books'));
+  registry.registerAlias('query_books', LibraryBookSearchTool.toolName);
 
-  // 11.2 图书馆图书详情与馆藏查询 (同时注册 query_library_book_detail 与 query_book_detail 别名)
+  // 11.2 图书馆图书详情与馆藏查询（query_book_detail 作为别名）
   registry.register(LibraryBookDetailTool.create(service: libraryBookService));
-  registry.register(LibraryBookDetailTool.create(service: libraryBookService, toolName: 'query_book_detail'));
+  registry.registerAlias('query_book_detail', LibraryBookDetailTool.toolName);
 
   // 12. 阳光服务受理部门查询
   registry.register(SunshineDepartmentsQueryTool.create(service: sunshineService));
@@ -156,13 +156,13 @@ final mcpToolRegistryProvider = Provider<McpToolRegistry>((ref) {
   // 19. 请假代提交（需用户确认）
   registry.register(LeaveSubmitTool.create(service: leaveService));
 
-  // 20. 校园卡账单查询 (同时注册 query_card_transactions 与 query_bill 别名)
+  // 20. 校园卡账单查询（query_bill 作为别名）
   registry.register(TransactionTool.create(service: transactionService));
-  registry.register(TransactionTool.create(service: transactionService, toolName: 'query_bill'));
+  registry.registerAlias('query_bill', TransactionTool.toolName);
 
-  // 21. 报修工单查询 (同时注册 query_repairs 与 query_repair_orders 别名)
+  // 21. 报修工单查询（query_repair_orders 作为别名）
   registry.register(RepairOrdersQueryTool.create(service: repairService));
-  registry.register(RepairOrdersQueryTool.create(service: repairService, toolName: 'query_repair_orders'));
+  registry.registerAlias('query_repair_orders', RepairOrdersQueryTool.toolName);
 
   // 22. 报修工单详情查询
   registry.register(RepairDetailTool.create(service: repairService));
@@ -173,17 +173,17 @@ final mcpToolRegistryProvider = Provider<McpToolRegistry>((ref) {
   // 24. 报修工单取消（需用户确认）
   registry.register(RepairCancelTool.create(service: repairService));
 
-  // 25. 考试日程与安排查询 (同时注册 query_exams 与 query_exam_schedule 别名)
+  // 25. 考试日程与安排查询（query_exam_schedule 作为别名）
   registry.register(ExamQueryTool.create(storage: examStorage, service: examService));
-  registry.register(ExamQueryTool.create(storage: examStorage, service: examService, toolName: 'query_exam_schedule'));
+  registry.registerAlias('query_exam_schedule', ExamQueryTool.toolName);
 
-  // 26. 考试日程手动添加 (同时注册 add_exam 与 add_exam_schedule 别名)
+  // 26. 考试日程手动添加（add_exam_schedule 作为别名）
   registry.register(ExamAddTool.create(storage: examStorage, onChanged: reloadExams));
-  registry.register(ExamAddTool.create(storage: examStorage, onChanged: reloadExams, toolName: 'add_exam_schedule'));
+  registry.registerAlias('add_exam_schedule', ExamAddTool.toolName);
 
-  // 27. 记忆沉淀与管理 (同时注册 add_memory 与 save_memory 别名)
+  // 27. 记忆沉淀与管理（save_memory 作为别名）
   registry.register(MemoryAddTool.create(storage: memoryStorage, onChanged: reloadMemories));
-  registry.register(MemoryAddTool.create(storage: memoryStorage, onChanged: reloadMemories, toolName: 'save_memory'));
+  registry.registerAlias('save_memory', MemoryAddTool.toolName);
 
   // 28. 记忆查询 (query_memories)
   registry.register(MemoryQueryTool.create(storage: memoryStorage));
@@ -191,16 +191,16 @@ final mcpToolRegistryProvider = Provider<McpToolRegistry>((ref) {
   // 29. 记忆删除 (delete_memory)
   registry.register(MemoryDeleteTool.create(storage: memoryStorage, onChanged: reloadMemories));
 
-  // 30. 打开具体页面与切换 Tab (同时注册 navigate_to_page 与 open_screen 别名)
+  // 30. 打开具体页面与切换 Tab（navigate_to_page / open_screen 作为别名）
   registry.register(OpenPageTool.create());
-  registry.register(OpenPageTool.create(toolName: 'navigate_to_page'));
-  registry.register(OpenPageTool.create(toolName: 'open_screen'));
+  registry.registerAlias('navigate_to_page', OpenPageTool.toolName);
+  registry.registerAlias('open_screen', OpenPageTool.toolName);
 
-  // 31. 应用设置查询与修改 (同时注册 configure_settings 与 query_settings 别名)
+  // 31. 应用设置查询与修改（configure_settings / query_settings 作为别名）
   final settingsService = AppSettingsService(ref);
   registry.register(SettingsTool.create(service: settingsService));
-  registry.register(SettingsTool.create(service: settingsService, toolName: 'configure_settings'));
-  registry.register(SettingsTool.create(service: settingsService, toolName: 'query_settings'));
+  registry.registerAlias('configure_settings', SettingsTool.toolName);
+  registry.registerAlias('query_settings', SettingsTool.toolName);
 
   return registry;
 });
@@ -208,6 +208,10 @@ final mcpToolRegistryProvider = Provider<McpToolRegistry>((ref) {
 /// MCP Tool Registry for managing and invoking standard MCP tools.
 class McpToolRegistry {
   final Map<String, McpTool> _tools = {};
+
+  /// 别名 → 规范工具名。别名可以通过 callTool 调用，但不会出现在
+  /// listTools()/getAllTools() 里，避免把同一份 schema 重复发给模型。
+  final Map<String, String> _aliases = {};
 
   McpToolRegistry([List<McpTool>? initialTools]) {
     if (initialTools != null) {
@@ -222,25 +226,36 @@ class McpToolRegistry {
     _tools[tool.name] = tool;
   }
 
+  /// Register an alias name that resolves to an existing canonical tool.
+  ///
+  /// Aliases are only used for backward/LLM compatibility on the call side;
+  /// they are intentionally hidden from the tool list sent to the model.
+  void registerAlias(String alias, String target) {
+    _aliases[alias] = target;
+  }
+
   /// Unregister a tool by name
   void unregister(String name) {
     _tools.remove(name);
+    _aliases.removeWhere((_, target) => target == name);
   }
 
-  /// Get a registered tool by name
-  McpTool? getTool(String name) => _tools[name];
+  /// Get a registered tool by name (canonical name or alias)
+  McpTool? getTool(String name) => _tools[_aliases[name] ?? name];
 
-  /// Get all registered tools
+  /// Get all registered tools (canonical only, aliases excluded)
   List<McpTool> getAllTools() => _tools.values.toList();
 
   /// List all tool definitions conforming to the MCP specification (`tools/list`)
+  ///
+  /// Only canonical tools are exposed; aliases stay resolvable via [callTool].
   List<Map<String, dynamic>> listTools() {
     return _tools.values.map((tool) => tool.toJson()).toList();
   }
 
   /// Call a registered tool by name with arguments (`tools/call`)
   Future<McpToolResult> callTool(String name, [Map<String, dynamic>? arguments]) async {
-    final tool = _tools[name];
+    final tool = getTool(name);
     if (tool == null) {
       return McpToolResult.error('未知 MCP 工具: $name');
     }
