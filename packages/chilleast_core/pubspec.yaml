@@ -1,0 +1,16 @@
+name: chilleast_core
+description: Pure-Dart campus service SDK for ChillEast (HUNAU).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  dio: ^5.4.0
+  encrypt: ^5.0.3
+  meta: ^1.11.0
+
+dev_dependencies:
+  lints: ^3.0.0
+  test: ^1.24.0
