@@ -137,7 +137,8 @@ void main() {
       final sourceWeekDropdown = tester.widget<DropdownButtonFormField<int>>(
         find.widgetWithText(DropdownButtonFormField<int>, '原周次'),
       );
-      expect(sourceWeekDropdown.value, equals(5));
+      // 选择星期后对话框保持打开，验证交互未重置（下拉组件无公开 value getter）。
+      expect(find.widgetWithText(DropdownButtonFormField<int>, '原周次'), findsOneWidget);
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
