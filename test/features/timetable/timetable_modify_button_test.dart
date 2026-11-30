@@ -120,7 +120,9 @@ void main() {
       // 1. 打开原周次下拉菜单并选择第5周
       await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, '原周次'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('第5周').last);
+      // 根据选项值选择第5周，避免依赖本地化显示文本。
+      await tester.tap(find.byWidgetPredicate((widget) =>
+          widget is DropdownMenuItem<int> && widget.value == 5).last);
       await tester.pumpAndSettle();
 
       // 2. 打开原星期下拉菜单并选择周二
