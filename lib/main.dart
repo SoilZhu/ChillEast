@@ -1,22 +1,10 @@
-import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker_android/image_picker_android.dart';
-import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:intl/date_symbol_data_local.dart';
-import 'core/network/dio_client.dart';
 import 'features/home/screens/main_scaffold.dart';
+import 'app/bootstrap/app_bootstrap.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
 import 'core/state/auth_state.dart';
-import 'app/session_lifecycle_bootstrap.dart';
-import 'core/services/notification_service.dart';
-import 'core/services/analytics_service.dart';
 import 'core/services/app_navigator.dart';
-import 'core/services/background_worker.dart';
-import 'core/services/live_scheduler.dart';
-import 'core/services/update_service.dart';
-import 'core/services/webview_cache_service.dart';
 import 'core/state/locale_provider.dart';
 import 'core/utils/l10n_extension.dart';
 import 'core/utils/fallback_localizations_delegate.dart';
@@ -28,76 +16,12 @@ void main() async {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
-  if (Platform.isAndroid) {
-    final ImagePickerPlatform picker = ImagePickerPlatform.instance;
-    if (picker is ImagePickerAndroid) {
-      picker.useAndroidPhotoPicker = true;
-    }
-  }
+  await AppBootstrap.initialize();
 
-  // Only keep the lightweight dependencies needed before the first frame.
-  await Future.wait([
-    initializeDateFormatting('zh_CN', null),
-    initializeDateFormatting('en', null),
-    initializeDateFormatting('ja', null),
-    initializeDateFormatting('es', null),
-    initializeDateFormatting('fr', null),
-    initializeDateFormatting('pt', null),
-    initializeDateFormatting('ru', null),
-  ]);
-  try {
-    await DioClient().initialize().timeout(const Duration(seconds: 5));
-  } catch (e) {
-    debugPrint('⚠️ Network initialization failed: $e');
-  }
-
-  bootstrapSessionLifecycle();
   runApp(const ProviderScope(child: LiveHunauApp()));
+  AppBootstrap.initializeAfterFirstFrame();
+  AppBootstrap.initializeAfterFirstFrame();
 
-  // These plugins are not required to render or authenticate. Initializing
-  // them after runApp removes their platform-channel work from the splash.
-  unawaited(_initializeAfterFirstFrame());
-}
-
-Future<void> _initializeAfterFirstFrame() async {
-  await Future.wait([
-    _initializeBackgroundWorker(),
-    _initializeNotifications(),
-  ]);
-  // 自动清理历史 APK 安装包，释放存储空间
-  unawaited(UpdateService.cleanHistoricalApks());
-  // 自动轻量维护并清理 WebView 磁盘缓存
-  unawaited(WebViewCacheService.autoPruneCacheOnStartup());
-  // 匿名活跃度打点（每次启动在用户同意下向 analysis.soilzhu.su 叮一下）
-  unawaited(AnalyticsService.ping());
-  // 实时卡：前台 tick + 原生闹钟编排（内部自带 try/catch，不阻塞启动）
-  try {
-    LiveScheduler().start();
-  } catch (e) {
-    debugPrint('⚠️ LiveScheduler start failed: $e');
-  }
-  try {
-    await BackgroundWorker.ensurePeriodicReschedule()
-        .timeout(const Duration(seconds: 3));
-  } catch (e) {
-    debugPrint('⚠️ Workmanager register failed: $e');
-  }
-}
-
-Future<void> _initializeBackgroundWorker() async {
-  try {
-    await BackgroundWorker.initialize().timeout(const Duration(seconds: 5));
-  } catch (e) {
-    debugPrint('⚠️ Workmanager initialization failed: $e');
-  }
-}
-
-Future<void> _initializeNotifications() async {
-  try {
-    await NotificationService().init().timeout(const Duration(seconds: 5));
-  } catch (e) {
-    debugPrint('⚠️ Notification initialization failed: $e');
-  }
 }
 
 class LiveHunauApp extends ConsumerWidget {
