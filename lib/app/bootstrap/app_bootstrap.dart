@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:image_picker_android/image_picker_android.dart';
-import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -20,10 +17,6 @@ class AppBootstrap {
   const AppBootstrap._();
 
   static Future<void> initialize() async {
-    if (Platform.isAndroid) {
-      final picker = ImagePickerPlatform.instance;
-      if (picker is ImagePickerAndroid) picker.useAndroidPhotoPicker = true;
-    }
     if (Platform.isAndroid) {
       final picker = ImagePickerPlatform.instance;
       if (picker is ImagePickerAndroid) picker.useAndroidPhotoPicker = true;
