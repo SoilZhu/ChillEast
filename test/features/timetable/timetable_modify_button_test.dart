@@ -121,8 +121,10 @@ void main() {
       await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, '原周次'));
       await tester.pumpAndSettle();
       // 根据选项值选择第5周，避免依赖本地化显示文本。
-      await tester.tap(find.byWidgetPredicate((widget) =>
-          widget is DropdownMenuItem<int> && widget.value == 5).last);
+      final weekFive = find.byWidgetPredicate((widget) =>
+          widget is DropdownMenuItem<int> && widget.value == 5);
+      await tester.ensureVisible(weekFive);
+      await tester.tap(weekFive);
       await tester.pumpAndSettle();
 
       // 2. 打开原星期下拉菜单并选择周二
@@ -135,7 +137,7 @@ void main() {
       final sourceWeekDropdown = tester.widget<DropdownButtonFormField<int>>(
         find.widgetWithText(DropdownButtonFormField<int>, '原周次'),
       );
-      expect(sourceWeekDropdown.initialValue, equals(5));
+      expect(sourceWeekDropdown.value, equals(5));
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
