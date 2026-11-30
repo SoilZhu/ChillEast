@@ -4,9 +4,10 @@ import '../services/timetable_storage.dart';
 /// 标记是否正在执行后台静默课表同步
 final timetableSyncInProgressProvider = StateProvider<bool>((ref) => false);
 
-final timetableStatusProvider = StateNotifierProvider<TimetableStatusNotifier, bool>((ref) {
-  return TimetableStatusNotifier();
-});
+final timetableStatusProvider =
+    StateNotifierProvider<TimetableStatusNotifier, bool>((ref) {
+      return TimetableStatusNotifier();
+    });
 
 class TimetableStatusNotifier extends StateNotifier<bool> {
   TimetableStatusNotifier() : super(false) {
@@ -28,4 +29,3 @@ class TimetableStatusNotifier extends StateNotifier<bool> {
     await checkStatus(forceNotify: true);
   }
 }
-
