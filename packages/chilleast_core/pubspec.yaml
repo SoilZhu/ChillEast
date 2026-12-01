@@ -13,6 +13,7 @@ dependencies:
   html: ^0.15.4
   intl: ^0.20.2
   meta: ^1.11.0
+  pointycastle: ^3.7.4
 
 dev_dependencies:
   lints: ^3.0.0

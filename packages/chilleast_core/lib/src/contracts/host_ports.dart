@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart';
+
 /// Severity level for [CampusLogger] messages.
 enum CampusLogLevel {
   debug,
@@ -8,6 +10,60 @@ enum CampusLogLevel {
 
 /// Optional logging callback supplied by the host application.
 typedef CampusLogger = void Function(CampusLogLevel level, String message);
+
+/// Immutable user credentials used by [CredentialStore] and session managers.
+@immutable
+class CampusCredentials {
+  const CampusCredentials({
+    required this.username,
+    required this.password,
+  });
+
+  final String username;
+  final String password;
+
+  bool get isValid => username.trim().isNotEmpty && password.isNotEmpty;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CampusCredentials &&
+          runtimeType == other.runtimeType &&
+          username == other.username &&
+          password == other.password;
+
+  @override
+  int get hashCode => Object.hash(username, password);
+}
+
+/// Host-provided asynchronous credential storage port.
+abstract interface class CredentialStore {
+  Future<CampusCredentials?> readCredentials();
+
+  Future<void> saveCredentials(CampusCredentials credentials);
+
+  Future<void> clearCredentials();
+}
+
+/// In-memory [CredentialStore] implementation for tests and stateless servers.
+class InMemoryCredentialStore implements CredentialStore {
+  InMemoryCredentialStore([this._credentials]);
+
+  CampusCredentials? _credentials;
+
+  @override
+  Future<CampusCredentials?> readCredentials() async => _credentials;
+
+  @override
+  Future<void> saveCredentials(CampusCredentials credentials) async {
+    _credentials = credentials;
+  }
+
+  @override
+  Future<void> clearCredentials() async {
+    _credentials = null;
+  }
+}
 
 /// Host-provided asynchronous key-value persistence port.
 abstract interface class KeyValueStore {

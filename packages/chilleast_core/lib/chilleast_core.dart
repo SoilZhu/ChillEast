@@ -1,6 +1,13 @@
 /// Pure-Dart campus service SDK for ChillEast (HUNAU).
 library chilleast_core;
 
+export 'src/auth/auth_gateway.dart';
+export 'src/auth/campus_cookie_jar.dart';
+export 'src/auth/campus_endpoints.dart';
+export 'src/auth/campus_http_client.dart';
+export 'src/auth/campus_session_manager.dart';
+export 'src/auth/cims_login.dart';
+export 'src/auth/portal_identity.dart';
 export 'src/contracts/academic_gateways.dart';
 export 'src/contracts/campus_exception.dart';
 export 'src/contracts/electricity_gateway.dart';

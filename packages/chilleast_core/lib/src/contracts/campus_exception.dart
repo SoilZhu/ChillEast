@@ -51,6 +51,18 @@ class AuthorizationException extends CampusException {
   ]) : super(code: code, cause: cause, stackTrace: stackTrace);
 }
 
+/// Thrown when CIMS/CAS or subsystem authentication fails (e.g. invalid
+/// credentials, captcha required, or untrusted redirect).
+@immutable
+class AuthException extends CampusException {
+  const AuthException([
+    super.message = 'Authentication failed',
+    String? code,
+    Object? cause,
+    StackTrace? stackTrace,
+  ]) : super(code: code, cause: cause, stackTrace: stackTrace);
+}
+
 /// Thrown when the upstream server returns an unexpected payload structure
 /// that violates the expected API contract.
 @immutable
