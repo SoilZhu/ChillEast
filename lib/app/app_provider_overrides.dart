@@ -240,7 +240,7 @@ List<Override> buildAppProviderOverrides() {
           await storage.deleteRawCourseList();
         },
         downloadAndSaveTimetable: ({required String semester}) =>
-            TimetableService().downloadAndSaveTimetable(
+            ref.read(timetableServiceProvider).downloadAndSaveTimetable(
           semester: semester,
           firstWeekMonday: null,
         ),

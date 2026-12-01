@@ -191,7 +191,7 @@ Future<void> _syncTimetableSilently(Ref ref) async {
     ref.read(timetableSyncInProgressProvider.notifier).setInProgress(true);
     logger.i('📅 Starting background timetable sync...');
 
-    await TimetableService().downloadAndSaveTimetable(
+    await ref.read(timetableServiceProvider).downloadAndSaveTimetable(
       semester: AppConstants.defaultSemester,
       firstWeekMonday: null,
     );
