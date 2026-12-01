@@ -85,8 +85,7 @@ class SettingsState {
           timetableSubscriptionUuid ?? this.timetableSubscriptionUuid,
       manualFirstWeekMondayIso:
           manualFirstWeekMondayIso ?? this.manualFirstWeekMondayIso,
-      timetableShowEndTime:
-          timetableShowEndTime ?? this.timetableShowEndTime,
+      timetableShowEndTime: timetableShowEndTime ?? this.timetableShowEndTime,
     );
   }
 }
@@ -144,8 +143,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     final liveEnabled = prefs.getBool(_courseLiveKey) ?? false;
     final flymeEnabled = prefs.getBool(_flymeLiveKey) ?? false;
     final autoSyncEnabled = prefs.getBool(timetableAutoSyncKey) ?? true;
-    final cloudBackupEnabled =
-        prefs.getBool(cloudBackupAutoSyncKey) ?? false;
+    final cloudBackupEnabled = prefs.getBool(cloudBackupAutoSyncKey) ?? false;
     final showEndTime = prefs.getBool(timetableShowEndTimeKey) ?? false;
     final subEnabled =
         prefs.getBool(TimetableSubscriptionService.subscriptionEnabledKey) ??
@@ -323,8 +321,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   /// 打开后先拉云端最新覆盖本地，云上没有才推本地上去；
   /// 之后本地数据变更经 markDirty 去抖同步。
   /// 返回首次同步结果，调用方在 pulled 时刷新 Provider。
-  Future<InitialSyncResult?> setCloudBackupAutoSyncEnabled(
-      bool enabled) async {
+  Future<InitialSyncResult?> setCloudBackupAutoSyncEnabled(bool enabled) async {
     _settingsRevision++;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(cloudBackupAutoSyncKey, enabled);
@@ -458,7 +455,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       debugPrint('⚠️ 安排图书馆提醒失败: $e');
     }
 
-    // 4. 同步后台周期任务注册状态
+    // 4. 同步后台周期任务注册状态（BackgroundWorker 内部已合并/节流，避免启动期重复注册）
     try {
       await BackgroundWorker.ensurePeriodicReschedule();
     } catch (_) {}
