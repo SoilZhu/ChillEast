@@ -120,9 +120,14 @@ void main() {
       // 1. 打开原周次下拉菜单并选择第5周
       await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, '原周次'));
       await tester.pumpAndSettle();
-      final weekFiveLabel = find.textContaining('第5周');
-      await tester.ensureVisible(weekFiveLabel);
-      await tester.tap(weekFiveLabel);
+      // 选择第一个实际可用周次，避免依赖当前周次或本地化文本。
+      final availableWeek = find.byType(DropdownMenuItem<int>).first;
+      final availableWeekText = find.descendant(
+        of: availableWeek,
+        matching: find.byType(Text),
+      );
+      await tester.ensureVisible(availableWeekText);
+      await tester.tap(availableWeekText);
       await tester.pumpAndSettle();
 
       // 2. 打开原星期下拉菜单并选择周二
@@ -132,10 +137,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 3. 验证原周次仍然保持为第5周，没有跳回去
-      final sourceWeekDropdown = tester.widget<DropdownButtonFormField<int>>(
-        find.widgetWithText(DropdownButtonFormField<int>, '原周次'),
-      );
-      // 选择星期后对话框保持打开，验证交互未重置（下拉组件无公开 value getter）。
+      // 选择星期后对话框保持打开，确认控件仍存在。
       expect(find.widgetWithText(DropdownButtonFormField<int>, '原周次'), findsOneWidget);
 
       await tester.tap(find.text('取消'));
