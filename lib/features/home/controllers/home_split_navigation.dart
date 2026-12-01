@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/utils/route_utils.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/widgets/embedded_detail_pane.dart';
 import '../../leave/providers/leave_cache_provider.dart';
 import '../../questionnaire/providers/questionnaire_cache_provider.dart';
@@ -67,8 +67,11 @@ class HomeResponsiveFeedLayout extends ConsumerWidget {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!context.mounted) return;
             onCompleteTransitionToRoute();
-            Navigator.of(context).push(
-              createSlideHorizontalRoute(screenToOpen),
+            AppNavigator.push(
+              context,
+              '/_screen',
+              extra: screenToOpen,
+              fallbackBuilder: (_) => screenToOpen,
             );
           });
         }

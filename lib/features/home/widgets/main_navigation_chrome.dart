@@ -2,11 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
-import '../../profile/screens/profile_screen.dart';
 
 /// Mobile global top bar showing hitokoto on the home tab, AI entry, and avatar.
 class MainGlobalTopBar extends StatelessWidget implements PreferredSizeWidget {
@@ -367,10 +366,7 @@ class MainUserAvatar extends StatelessWidget {
         children: [
           GestureDetector(
             onTap: () {
-              Navigator.push(
-                context,
-                createSlideHorizontalRoute(const ProfileScreen()),
-              );
+              context.push('/profile');
             },
             child: SizedBox(
               width: 40,

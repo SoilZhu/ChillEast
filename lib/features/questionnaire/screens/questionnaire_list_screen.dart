@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../models/questionnaire_models.dart';
 import '../services/questionnaire_service.dart';
-import 'questionnaire_detail_screen.dart';
 
 enum QuestionnaireFilter {
   all,
@@ -215,8 +214,9 @@ class _QuestionnaireListScreenState
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: () async {
-            final changed = await Navigator.of(context).push<bool>(
-              createSlideUpRoute(QuestionnaireDetailScreen(item: item)),
+            final changed = await context.push<bool>(
+              '/questionnaire_detail',
+              extra: item,
             );
             if (changed == true && mounted) _load();
           },

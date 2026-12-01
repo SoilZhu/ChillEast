@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/utils/route_utils.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../exam/providers/exam_provider.dart';
 import '../../homework/providers/homework_provider.dart';
 import '../../leave/providers/leave_cache_provider.dart';
@@ -52,7 +52,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return;
     }
 
-    Navigator.push(context, createSlideHorizontalRoute(screen));
+    AppNavigator.push(
+      context,
+      '/_screen',
+      extra: screen,
+      fallbackBuilder: (_) => screen,
+    );
   }
 
   @override

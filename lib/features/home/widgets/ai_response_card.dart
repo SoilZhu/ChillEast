@@ -5,9 +5,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/ai/ai_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
-import '../../profile/screens/ai_memory_screen.dart';
-import '../../profile/screens/ai_settings_screen.dart';
+import 'package:go_router/go_router.dart';
 
 /// 贴合 MD2 规范的 AI 响应卡片组件
 class AiResponseCard extends ConsumerStatefulWidget {
@@ -151,10 +149,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
           // 记忆快捷入口
           GestureDetector(
             onTap: () {
-              Navigator.push(
-                context,
-                createSlideUpRoute(const AiMemoryScreen()),
-              );
+              context.push('/ai_memory');
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -209,10 +204,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
           // 配置
           GestureDetector(
             onTap: () {
-              Navigator.push(
-                context,
-                createSlideHorizontalRoute(const AiSettingsScreen()),
-              );
+              context.push('/ai_settings');
             },
             child: Padding(
               padding: const EdgeInsets.all(2),
@@ -403,10 +395,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
               const SizedBox(height: 6),
               GestureDetector(
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    createSlideHorizontalRoute(const AiSettingsScreen()),
-                  );
+                  context.push('/ai_settings');
                 },
                 child: Text(
                   context.l10n.checkAgentSettingsArrow,
@@ -440,10 +429,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
           const SizedBox(height: 12),
           TextButton.icon(
             onPressed: () {
-              Navigator.push(
-                context,
-                createSlideHorizontalRoute(const AiSettingsScreen()),
-              );
+              context.push('/ai_settings');
             },
             icon: const Icon(Icons.code_rounded, size: 16),
             label: Text(context.l10n.checkAgentSettings),
@@ -483,10 +469,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
               const Spacer(),
               GestureDetector(
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    createSlideHorizontalRoute(const AiSettingsScreen()),
-                  );
+                  context.push('/ai_settings');
                 },
                 child: Padding(
                   padding: const EdgeInsets.all(2),

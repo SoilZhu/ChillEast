@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
-import '../../workspace/screens/webview_detail_screen.dart';
 import '../models/exam_schedule_model.dart';
 import '../providers/exam_provider.dart';
 
@@ -222,16 +221,11 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
           borderRadius: BorderRadius.circular(6),
           onTap: exam.detailUrl.isNotEmpty
               ? () {
-                  Navigator.push(
-                    context,
-                    createSlideUpRoute(
-                      WebViewDetailScreen(
-                        title: exam.title,
-                        url: exam.detailUrl,
-                        userAgent: AppConstants.campusCardUA,
-                      ),
-                    ),
-                  );
+                  context.push('/webview', extra: {
+                    'title': exam.title,
+                    'url': exam.detailUrl,
+                    'userAgent': AppConstants.campusCardUA,
+                  });
                 }
               : null,
           child: Padding(

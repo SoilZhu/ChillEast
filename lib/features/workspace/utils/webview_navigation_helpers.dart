@@ -3,13 +3,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:logger/logger.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../screens/scanner_screen.dart';
 import 'info_portal_theme.dart';
 
 /// Navigation, User-Agent, JSBridge, and URL whitelist helpers for
@@ -509,10 +509,7 @@ class WebViewNavigationHelpers {
 
   /// 打开原生扫码界面.
   static Future<String?> openScanner(BuildContext context) async {
-    return Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (context) => const ScannerScreen()),
-    );
+    return context.push<String>('/scanner');
   }
 
   /// 原生图片选择 (返回文件路径与文件名).

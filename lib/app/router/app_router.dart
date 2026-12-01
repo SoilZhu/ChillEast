@@ -3,13 +3,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/state/auth_state.dart';
+import '../../core/utils/route_utils.dart';
+import '../../core/widgets/update_screen.dart';
+import '../../features/cloudisk/screens/cloud_sync_prompt_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/home/screens/main_scaffold.dart';
 import '../../features/homework/screens/homework_screen.dart';
+import '../../features/leave/models/leave_models.dart';
+import '../../features/leave/screens/leave_detail_screen.dart';
+import '../../features/library/models/library_book_models.dart';
+import '../../features/library/models/library_models.dart';
+import '../../features/library/screens/library_book_detail_screen.dart';
+import '../../features/library/screens/library_quick_reserve_screen.dart';
+import '../../features/library/screens/library_room_screen.dart';
+import '../../features/library/screens/library_seat_screen.dart';
+import '../../features/notice/screens/notice_detail_screen.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
+import '../../features/questionnaire/models/questionnaire_models.dart';
+import '../../features/questionnaire/screens/questionnaire_detail_screen.dart';
+import '../../features/repairs/models/repair_models.dart';
+import '../../features/repairs/screens/repair_detail_screen.dart';
+import '../../features/sunshine/models/sunshine_models.dart';
+import '../../features/sunshine/screens/sunshine_detail_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
+import '../../features/timetable/screens/timetable_sync_prompt_screen.dart';
+import '../../features/timetable/widgets/download_timetable_screen.dart';
 import '../../features/workspace/screens/functions_screen.dart';
+import '../../features/workspace/screens/scanner_screen.dart';
+import '../../features/workspace/screens/webview_detail_screen.dart';
 import 'app_navigator.dart';
 
 /// 监听认证状态变化以触发 GoRouter redirect 刷新
@@ -133,17 +155,211 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/${page.id}',
           name: page.id,
-          builder: (context, state) {
+          parentNavigatorKey: AppNavigator.navigatorKey,
+          pageBuilder: (context, state) {
             final extra = state.extra;
             final params = extra is Map<String, dynamic>
                 ? extra
                 : (state.uri.queryParameters.isNotEmpty
                     ? Map<String, dynamic>.from(state.uri.queryParameters)
                     : null);
-            return AppRouteRegistry.createScreenWidget(page.id, params) ??
+            final child = AppRouteRegistry.createScreenWidget(page.id, params) ??
                 const SizedBox.shrink();
+            return buildSlideHorizontalPage(
+              key: state.pageKey,
+              child: child,
+            );
           },
         ),
+      GoRoute(
+        path: '/cloud_sync_prompt',
+        name: 'cloud_sync_prompt',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideUpPage(
+          key: state.pageKey,
+          fullscreenDialog: true,
+          child: const CloudSyncPromptScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/timetable_sync_prompt',
+        name: 'timetable_sync_prompt',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideUpPage(
+          key: state.pageKey,
+          child: TimetableSyncPromptScreen(
+            onSkip: state.extra as VoidCallback?,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/download_timetable',
+        name: 'download_timetable',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideHorizontalPage(
+          key: state.pageKey,
+          child: const DownloadTimetableScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/update',
+        name: 'update',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) {
+          final args = state.extra as Map<String, dynamic>;
+          return buildSlideUpPage(
+            key: state.pageKey,
+            child: UpdateScreen(
+              version: args['version'] as String,
+              releaseNotes: args['releaseNotes'] as String,
+              downloadUrl: args['downloadUrl'] as String,
+              isForceUpdate: (args['isForceUpdate'] as bool?) ?? false,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/webview',
+        name: 'webview',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          if (extra is WebViewDetailScreen) {
+            return buildSlideHorizontalPage(
+              key: state.pageKey,
+              child: extra,
+            );
+          }
+          final args = extra as Map<String, dynamic>;
+          return buildSlideHorizontalPage(
+            key: state.pageKey,
+            child: WebViewDetailScreen(
+              title: args['title'] as String,
+              url: args['url'] as String,
+              homeUrl: args['homeUrl'] as String?,
+              userAgent: args['userAgent'] as String?,
+              showAppBar: (args['showAppBar'] as bool?) ?? true,
+              showWebBack: (args['showWebBack'] as bool?) ?? false,
+              appBarColor: args['appBarColor'] as Color?,
+              allowExternalLinks: (args['allowExternalLinks'] as bool?) ?? false,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/scanner',
+        name: 'scanner',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideHorizontalPage<String>(
+          key: state.pageKey,
+          child: const ScannerScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/notice_detail',
+        name: 'notice_detail',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideHorizontalPage(
+          key: state.pageKey,
+          child: NoticeDetailScreen(noticeId: state.extra as String),
+        ),
+      ),
+      GoRoute(
+        path: '/leave_detail',
+        name: 'leave_detail',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideUpPage<bool>(
+          key: state.pageKey,
+          child: LeaveDetailScreen(item: state.extra as LeaveRecord),
+        ),
+      ),
+      GoRoute(
+        path: '/sunshine_detail',
+        name: 'sunshine_detail',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) {
+          final args = state.extra as Map<String, dynamic>;
+          return buildSlideUpPage(
+            key: state.pageKey,
+            child: SunshineDetailScreen(
+              id: args['id'] as String,
+              initialLetter: args['initialLetter'] as SunshineLetter?,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/repair_detail',
+        name: 'repair_detail',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideUpPage(
+          key: state.pageKey,
+          child: RepairDetailScreen(order: state.extra as RepairOrder),
+        ),
+      ),
+      GoRoute(
+        path: '/questionnaire_detail',
+        name: 'questionnaire_detail',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideUpPage<bool>(
+          key: state.pageKey,
+          child: QuestionnaireDetailScreen(
+            item: state.extra as QuestionnaireItem,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/library_quick_reserve',
+        name: 'library_quick_reserve',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideUpPage(
+          key: state.pageKey,
+          child: const LibraryQuickReserveScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/library_room',
+        name: 'library_room',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideUpPage(
+          key: state.pageKey,
+          child: const LibraryRoomScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/library_seat',
+        name: 'library_seat',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) {
+          final args = state.extra as Map<String, dynamic>;
+          return buildSlideUpPage(
+            key: state.pageKey,
+            child: LibrarySeatScreen(
+              room: args['room'] as LibraryRoomModel,
+              day: args['day'] as String,
+              initialStartTime: args['initialStartTime'] as String?,
+              initialEndTime: args['initialEndTime'] as String?,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/library_book_detail',
+        name: 'library_book_detail',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideUpPage(
+          key: state.pageKey,
+          child: LibraryBookDetailScreen(book: state.extra as LibraryBook),
+        ),
+      ),
+      GoRoute(
+        path: '/_screen',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideHorizontalPage(
+          key: state.pageKey,
+          child: (state.extra as Widget?) ?? const SizedBox.shrink(),
+        ),
+      ),
     ],
   );
 });

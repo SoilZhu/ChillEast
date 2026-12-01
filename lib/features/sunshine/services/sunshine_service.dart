@@ -5,12 +5,12 @@ import 'package:fast_gbk/fast_gbk.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/single_flight_session_coordinator.dart';
-import '../../auth/providers/auth_provider.dart';
+import '../../../core/state/session_lifecycle_registry.dart';
 import '../models/sunshine_models.dart';
 
 final sunshineServiceProvider = Provider((ref) => SunshineService(
       dioClient: ref.watch(dioClientProvider),
-      reauthenticate: ref.read(authServiceProvider).silentLogin,
+      reauthenticate: ref.read(sessionAuthGatewayProvider).silentLogin,
     ));
 
 class SunshineException implements Exception {

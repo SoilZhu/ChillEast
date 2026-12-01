@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../models/course_model.dart';
 import '../utils/course_color_utils.dart';
@@ -9,7 +10,6 @@ import '../../exam/providers/exam_provider.dart';
 import '../../exam/services/exam_storage.dart';
 import '../../homework/models/homework_model.dart';
 import '../../homework/providers/homework_provider.dart';
-import '../../workspace/screens/webview_detail_screen.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// Scrollable agenda list displaying courses, exams, and pending homework
@@ -282,15 +282,10 @@ class TimetableAgendaView extends ConsumerWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         if (item.detailUrl.isNotEmpty) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => WebViewDetailScreen(
-                url: item.detailUrl,
-                title: item.title,
-              ),
-            ),
-          );
+          context.push('/webview', extra: {
+            'url': item.detailUrl,
+            'title': item.title,
+          });
         }
       },
       child: Container(

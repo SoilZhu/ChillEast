@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/services/webview_session_service.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/date_format_utils.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../homework/models/homework_model.dart';
 import '../../homework/providers/homework_provider.dart';
 import '../../workspace/screens/webview_detail_screen.dart';
@@ -96,12 +96,17 @@ class HomeHomeworkSection extends ConsumerWidget {
 
       await ref.read(webViewSessionServiceProvider).prepareChaoxingSession();
       if (context.mounted) {
-        Navigator.push(
+        AppNavigator.push(
           context,
-          createSlideHorizontalRoute(WebViewDetailScreen(
+          '/webview',
+          extra: {
+            'title': context.l10n.homeworkDetail,
+            'url': item.dataUrl,
+          },
+          fallbackBuilder: (_) => WebViewDetailScreen(
             title: context.l10n.homeworkDetail,
             url: item.dataUrl,
-          )),
+          ),
         );
       }
     } else {

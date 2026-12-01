@@ -37,6 +37,25 @@ class AppNavigator {
   ]) =>
       AppRouteRegistry.createScreenWidget(pageId, params);
 
+  /// 通过 GoRouter 导航到指定路径；在无 GoRouter 的隔离测试环境中回退到 Navigator。
+  static Future<T?> push<T>(
+    BuildContext context,
+    String location, {
+    Object? extra,
+    WidgetBuilder? fallbackBuilder,
+  }) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      return router.push<T>(location, extra: extra);
+    }
+    if (fallbackBuilder != null) {
+      return Navigator.of(context).push<T>(
+        createSlideHorizontalRoute<T>(fallbackBuilder(context)),
+      );
+    }
+    return Future.value(null);
+  }
+
   /// 执行打开页面逻辑
   static Future<bool> openPage(
     String page, {

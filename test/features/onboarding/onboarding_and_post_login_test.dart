@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
 import 'package:ChillEast/core/utils/fallback_localizations_delegate.dart';
@@ -18,12 +19,24 @@ Widget _buildTestApp({
   required Widget child,
   List<Override> overrides = const [],
 }) {
+  final router = GoRouter(
+    initialLocation: '/',
+    routes: [
+      GoRoute(path: '/', builder: (_, __) => child),
+      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(
+        path: '/cloud_sync_prompt',
+        builder: (_, __) => const CloudSyncPromptScreen(),
+      ),
+    ],
+  );
   return ProviderScope(
     overrides: [
       settingsProvider.overrideWith(() => _MockSettingsNotifier()),
       ...overrides,
     ],
-    child: MaterialApp(
+    child: MaterialApp.router(
+      routerConfig: router,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         AppMaterialLocalizationsDelegate(),
@@ -32,7 +45,6 @@ Widget _buildTestApp({
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('zh'),
-      home: child,
     ),
   );
 }

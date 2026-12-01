@@ -114,3 +114,9 @@ class SessionLifecycleRegistry {
 final sessionLifecycleHooksProvider = Provider<SessionLifecycleHooks>((ref) {
   return SessionLifecycleRegistry.instance.hooks;
 });
+
+/// Provides the active [SessionAuthGateway] without coupling feature services
+/// directly to `features/auth`.
+final sessionAuthGatewayProvider = Provider<SessionAuthGateway>((ref) {
+  return ref.watch(sessionLifecycleHooksProvider).resolveAuthGateway(ref);
+});

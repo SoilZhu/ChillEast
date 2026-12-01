@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/state/auth_state.dart';
-import '../providers/auth_provider.dart';
 import '../../../core/utils/secure_storage_helper.dart';
-import '../../timetable/screens/timetable_sync_prompt_screen.dart';
 import '../../../core/utils/l10n_extension.dart';
 import 'package:logger/logger.dart';
 

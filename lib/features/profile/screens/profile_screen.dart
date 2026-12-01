@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/state/auth_state.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../auth/screens/login_screen.dart';
-import 'settings_screen.dart';
-import 'about_screen.dart';
-import 'help_feedback_screen.dart';
-import '../../cloudisk/screens/cloud_sync_prompt_screen.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 
@@ -44,45 +40,25 @@ class ProfileScreen extends ConsumerWidget {
               context,
               icon: Icons.settings_outlined,
               title: context.l10n.settings,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  createSlideHorizontalRoute(const SettingsScreen()),
-                );
-              },
+              onTap: () => context.push('/settings'),
             ),
             _buildListTile(
               context,
               icon: Icons.help_outline_rounded,
               title: context.l10n.helpFeedback,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  createSlideHorizontalRoute(const HelpFeedbackScreen()),
-                );
-              },
+              onTap: () => context.push('/help_feedback'),
             ),
             _buildListTile(
               context,
               icon: Icons.rocket_launch_outlined,
               title: context.l10n.startGuide,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  CloudSyncPromptScreen.route(),
-                );
-              },
+              onTap: () => context.push('/cloud_sync_prompt'),
             ),
             _buildListTile(
               context,
               icon: Icons.info_outline_rounded,
               title: context.l10n.about,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  createSlideHorizontalRoute(const AboutScreen()),
-                );
-              },
+              onTap: () => context.push('/about'),
             ),
             
             // 退出登录按钮 (作为列表项)

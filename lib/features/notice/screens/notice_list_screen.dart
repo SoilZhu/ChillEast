@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../models/message_model.dart';
 import '../providers/notice_provider.dart'; // ✅ 导入新 Provider
 import 'notice_detail_screen.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 
 class NoticeListScreen extends ConsumerStatefulWidget {
   const NoticeListScreen({super.key});
@@ -63,10 +63,11 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
               _selectedNoticeId = null;
               _isTransitioningToRoute = false;
             });
-            Navigator.of(context).push(
-              createSlideHorizontalRoute(
-                NoticeDetailScreen(noticeId: noticeIdToOpen),
-              ),
+            AppNavigator.push(
+              context,
+              '/notice_detail',
+              extra: noticeIdToOpen,
+              fallbackBuilder: (_) => NoticeDetailScreen(noticeId: noticeIdToOpen),
             );
           });
         }
@@ -331,12 +332,12 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
                   _selectedNoticeId = message.idCode;
                 });
               } else {
-                Navigator.push(
+                AppNavigator.push(
                   context,
-                  createSlideHorizontalRoute(
-                    NoticeDetailScreen(
-                      noticeId: message.idCode,
-                    ),
+                  '/notice_detail',
+                  extra: message.idCode,
+                  fallbackBuilder: (_) => NoticeDetailScreen(
+                    noticeId: message.idCode,
                   ),
                 );
               }

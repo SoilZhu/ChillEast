@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/utils/route_utils.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import 'button_reorder_screen.dart';
 
 class AppearanceSettingsScreen extends StatelessWidget {
   const AppearanceSettingsScreen({super.key});
@@ -34,13 +33,10 @@ class AppearanceSettingsScreen extends StatelessWidget {
             icon: Icons.home_outlined,
             title: l10n.homeButtonsSetting,
             onTap: () {
-              Navigator.push(
-                context,
-                createSlideHorizontalRoute(ButtonReorderScreen(
-                  title: l10n.homeButtonsTitle,
-                  listType: 'home',
-                )),
-              );
+              context.push('/button_reorder', extra: {
+                'title': l10n.homeButtonsTitle,
+                'listType': 'home',
+              });
             },
           ),
           _buildSettingItem(
@@ -48,13 +44,10 @@ class AppearanceSettingsScreen extends StatelessWidget {
             icon: Icons.grid_view_outlined,
             title: l10n.functionsButtonsSetting,
             onTap: () {
-              Navigator.push(
-                context,
-                createSlideHorizontalRoute(ButtonReorderScreen(
-                  title: l10n.functionsButtonsTitle,
-                  listType: 'functions',
-                )),
-              );
+              context.push('/button_reorder', extra: {
+                'title': l10n.functionsButtonsTitle,
+                'listType': 'functions',
+              });
             },
           ),
           _buildSettingItem(
@@ -62,13 +55,10 @@ class AppearanceSettingsScreen extends StatelessWidget {
             icon: Icons.view_agenda_outlined,
             title: l10n.feedButtonsSetting,
             onTap: () {
-              Navigator.push(
-                context,
-                createSlideHorizontalRoute(ButtonReorderScreen(
-                  title: l10n.feedButtonsTitle,
-                  listType: 'feed',
-                )),
-              );
+              context.push('/button_reorder', extra: {
+                'title': l10n.feedButtonsTitle,
+                'listType': 'feed',
+              });
             },
           ),
         ],

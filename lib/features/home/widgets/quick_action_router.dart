@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../../app/router/app_navigator.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/location_helper.dart';
-import '../../../core/utils/route_utils.dart';
-import '../../auth/screens/login_screen.dart';
 import '../../campus_bus/screens/campus_bus_map_screen.dart';
 import '../../home/screens/bus_tracking_screen.dart';
 import '../../leave/screens/leave_list_screen.dart';
@@ -40,7 +40,12 @@ Future<void> openFunctionById(
     if (onNavigate != null) {
       onNavigate(screen, id);
     } else {
-      Navigator.push(context, createSlideHorizontalRoute(screen));
+      final routeId = id == 'ele_recharge' ? 'electricity_recharge' : id;
+      AppNavigator.push(
+        context,
+        '/$routeId',
+        fallbackBuilder: (_) => screen,
+      );
     }
   }
 
@@ -223,5 +228,5 @@ void _showLoginDialog(BuildContext context, WidgetRef ref) {
     );
     return;
   }
-  Navigator.push(context, LoginScreen.route());
+  context.push('/login');
 }

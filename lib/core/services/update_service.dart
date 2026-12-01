@@ -3,13 +3,12 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:android_package_installer/android_package_installer.dart';
 import 'package:logger/logger.dart';
-import '../../../core/utils/route_utils.dart';
 import '../utils/l10n_extension.dart';
-import '../widgets/update_screen.dart';
 
 final updateServiceProvider =
     Provider<UpdateService>((ref) => UpdateService());
@@ -98,15 +97,12 @@ class UpdateService {
         if (context.mounted) {
           if (forceUpdate) {
             // 强制更新：不可关闭直接打开更新界面
-            Navigator.push(
-              context,
-              createSlideUpRoute(UpdateScreen(
-                version: latestVersion,
-                releaseNotes: releaseNotes,
-                downloadUrl: downloadUrl,
-                isForceUpdate: true,
-              )),
-            );
+            context.push('/update', extra: {
+              'version': latestVersion,
+              'releaseNotes': releaseNotes,
+              'downloadUrl': downloadUrl,
+              'isForceUpdate': true,
+            });
           } else {
             // 在底部显示提醒 (类似正在登录的 SnackBar)
             ScaffoldMessenger.of(context).showSnackBar(
@@ -116,24 +112,24 @@ class UpdateService {
                 duration: const Duration(seconds: 10),
                 action: SnackBarAction(
                   label: context.l10n.viewAction,
-                  onPressed: () => Navigator.push(context, createSlideUpRoute(UpdateScreen(
-                    version: latestVersion,
-                    releaseNotes: releaseNotes,
-                    downloadUrl: downloadUrl,
-                    isForceUpdate: false,
-                  ))),
+                  onPressed: () => context.push('/update', extra: {
+                    'version': latestVersion,
+                    'releaseNotes': releaseNotes,
+                    'downloadUrl': downloadUrl,
+                    'isForceUpdate': false,
+                  }),
                 ),
               ),
             );
             
             // 如果是手动检查，或者用户没有关闭过，直接跳转到更新页面
             if (showNoUpdate) {
-              Navigator.push(context, createSlideUpRoute(UpdateScreen(
-                version: latestVersion,
-                releaseNotes: releaseNotes,
-                downloadUrl: downloadUrl,
-                isForceUpdate: false,
-              )));
+              context.push('/update', extra: {
+                'version': latestVersion,
+                'releaseNotes': releaseNotes,
+                'downloadUrl': downloadUrl,
+                'isForceUpdate': false,
+              });
             }
           }
         }

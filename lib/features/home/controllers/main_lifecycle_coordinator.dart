@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/services/hitokoto_service.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/services/update_service.dart';
@@ -95,7 +96,7 @@ class MainLifecycleCoordinator {
           return;
         }
         _promptPushed = true;
-        await Navigator.of(getContext()).push(CloudSyncPromptScreen.route());
+        await getContext().push('/cloud_sync_prompt');
         _promptPushed = false;
       }
     } catch (e) {
@@ -168,7 +169,7 @@ class MainLifecycleCoordinator {
         _promptPushed = false;
         return;
       }
-      await Navigator.of(getContext()).push(CloudSyncPromptScreen.route());
+      await getContext().push('/cloud_sync_prompt');
       _promptPushed = false;
     });
   }

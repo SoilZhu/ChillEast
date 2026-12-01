@@ -2,10 +2,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../auth/providers/auth_provider.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/state/session_lifecycle_registry.dart';
 import '../models/repair_models.dart';
 import 'repair_catalogs.dart';
 import 'repair_parser.dart';
@@ -16,7 +16,7 @@ final repairServiceProvider = Provider<RepairService>((ref) => RepairService(
       authGetter: () => ref.read(authStateProvider),
       dioClient: ref.watch(dioClientProvider),
       cookieManager: ref.watch(appCookieManagerProvider),
-      reauthenticate: ref.read(authServiceProvider).silentLogin,
+      reauthenticate: ref.read(sessionAuthGatewayProvider).silentLogin,
     ));
 
 class RepairException implements Exception {

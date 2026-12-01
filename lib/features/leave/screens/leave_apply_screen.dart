@@ -137,19 +137,12 @@ class _LeaveApplyScreenState extends ConsumerState<LeaveApplyScreen> {
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(initial),
-      // 24 小时制 + MD2 表盘样式，避免 12 小时制 AM/PM 存错小时
+      // 24 小时制，避免 12 小时制 AM/PM 存错小时
       builder: (context, child) {
-        final base = Theme.of(context);
         return MediaQuery(
           data:
               MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: Theme(
-            data: ThemeData.from(
-              colorScheme: base.colorScheme,
-              useMaterial3: false,
-            ),
-            child: child!,
-          ),
+          child: child!,
         );
       },
     );

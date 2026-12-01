@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/state/locale_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../../core/widgets/embedded_detail_pane.dart';
 import 'notification_settings_screen.dart';
 import 'appearance_settings_screen.dart';
@@ -39,9 +39,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _selectedSettingKey = key;
       });
     } else {
-      Navigator.push(
+      AppNavigator.push(
         context,
-        createSlideHorizontalRoute(screen),
+        '/$key',
+        fallbackBuilder: (_) => screen,
       );
     }
   }
@@ -59,6 +60,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             !_isTransitioningToRoute) {
           _isTransitioningToRoute = true;
           final screenToOpen = _embeddedScreen!;
+          final keyToOpen = _selectedSettingKey ?? '_screen';
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             setState(() {
@@ -66,8 +68,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _selectedSettingKey = null;
               _isTransitioningToRoute = false;
             });
-            Navigator.of(context).push(
-              createSlideHorizontalRoute(screenToOpen),
+            AppNavigator.push(
+              context,
+              '/$keyToOpen',
+              extra: keyToOpen == '_screen' ? screenToOpen : null,
+              fallbackBuilder: (_) => screenToOpen,
             );
           });
         }

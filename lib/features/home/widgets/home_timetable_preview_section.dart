@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import '../../exam/models/exam_schedule_model.dart';
 import '../../exam/providers/exam_provider.dart';
@@ -188,13 +188,16 @@ class HomeExamTaskCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         if (item.detailUrl.isNotEmpty) {
-          Navigator.push(
+          AppNavigator.push(
             context,
-            createSlideHorizontalRoute(
-              WebViewDetailScreen(
-                url: item.detailUrl,
-                title: item.title,
-              ),
+            '/webview',
+            extra: {
+              'url': item.detailUrl,
+              'title': item.title,
+            },
+            fallbackBuilder: (_) => WebViewDetailScreen(
+              url: item.detailUrl,
+              title: item.title,
             ),
           );
         }

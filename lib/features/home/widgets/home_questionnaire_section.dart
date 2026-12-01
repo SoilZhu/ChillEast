@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../questionnaire/models/questionnaire_models.dart';
 import '../../questionnaire/providers/questionnaire_cache_provider.dart';
 import '../../questionnaire/screens/questionnaire_detail_screen.dart';
@@ -71,9 +71,11 @@ class HomeQuestionnaireSection extends ConsumerWidget {
       );
       return;
     }
-    final changed = await Navigator.push<bool>(
+    final changed = await AppNavigator.push<bool>(
       context,
-      createSlideHorizontalRoute(QuestionnaireDetailScreen(item: item)),
+      '/questionnaire_detail',
+      extra: item,
+      fallbackBuilder: (_) => QuestionnaireDetailScreen(item: item),
     );
     if (changed == true && context.mounted) {
       ref.read(questionnaireCacheProvider.notifier).refresh();

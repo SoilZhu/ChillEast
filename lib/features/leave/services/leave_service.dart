@@ -6,13 +6,13 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/single_flight_session_coordinator.dart';
-import '../../auth/providers/auth_provider.dart';
+import '../../../core/state/session_lifecycle_registry.dart';
 import '../../xgxt/services/xgxt_login_service.dart';
 import '../models/leave_models.dart';
 
 final leaveServiceProvider = Provider((ref) => LeaveService(
       dioClient: ref.watch(dioClientProvider),
-      reauthenticate: ref.read(authServiceProvider).silentLogin,
+      reauthenticate: ref.read(sessionAuthGatewayProvider).silentLogin,
       xgxtLogin: ref.watch(xgxtLoginServiceProvider),
     ));
 

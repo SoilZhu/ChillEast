@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../leave/models/leave_models.dart';
 import '../../leave/providers/leave_cache_provider.dart';
 import '../../leave/screens/leave_detail_screen.dart';
@@ -124,9 +124,11 @@ class HomeLeaveSection extends ConsumerWidget {
       );
       return;
     }
-    final changed = await Navigator.push<bool>(
+    final changed = await AppNavigator.push<bool>(
       context,
-      createSlideHorizontalRoute(LeaveDetailScreen(item: record)),
+      '/leave_detail',
+      extra: record,
+      fallbackBuilder: (_) => LeaveDetailScreen(item: record),
     );
     if (changed == true && context.mounted) {
       ref.read(leaveCacheProvider.notifier).refresh();

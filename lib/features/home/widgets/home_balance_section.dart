@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../workspace/providers/campus_card_cache_provider.dart';
 import '../../workspace/providers/electricity_cache_provider.dart';
 import '../../workspace/screens/campus_card_recharge_screen.dart';
@@ -431,9 +431,10 @@ class HomeBalanceSection extends ConsumerWidget {
       onNavigate(const CampusCardRechargeScreen(), id: 'campus_card');
       return;
     }
-    await Navigator.push(
+    await AppNavigator.push(
       context,
-      createSlideHorizontalRoute(const CampusCardRechargeScreen()),
+      '/recharge',
+      fallbackBuilder: (_) => const CampusCardRechargeScreen(),
     );
     if (context.mounted) {
       ref.read(campusCardCacheProvider.notifier).refresh();
@@ -452,11 +453,12 @@ class HomeBalanceSection extends ConsumerWidget {
       );
       return;
     }
-    await Navigator.push(
+    await AppNavigator.push(
       context,
-      createSlideHorizontalRoute(
-        ElectricityRechargeScreen(initialSlot: initialSlot),
-      ),
+      '/electricity_recharge',
+      extra: {'initialSlot': initialSlot},
+      fallbackBuilder: (_) =>
+          ElectricityRechargeScreen(initialSlot: initialSlot),
     );
     if (context.mounted) {
       ref.read(electricityCacheProvider.notifier).refresh();

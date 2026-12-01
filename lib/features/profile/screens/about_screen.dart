@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/utils/l10n_extension.dart';
-import 'oss_licenses_screen.dart';
 
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
@@ -124,12 +123,7 @@ class AboutScreen extends ConsumerWidget {
             _buildAboutItem(
               context,
               title: context.l10n.openSourceLicenses,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  createSlideUpRoute(const OssLicensesScreen()),
-                );
-              },
+              onTap: () => context.push('/oss_licenses'),
             ),
           ],
         ),

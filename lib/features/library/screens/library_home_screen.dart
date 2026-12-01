@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../models/library_models.dart';
 import '../providers/library_provider.dart';
 import '../widgets/library_quick_reserve_sheet.dart';
-import 'library_room_screen.dart';
-import 'library_book_search_screen.dart';
-import 'library_quick_reserve_screen.dart';
 
 class LibraryHomeScreen extends ConsumerStatefulWidget {
   const LibraryHomeScreen({super.key});
@@ -611,10 +608,7 @@ class _LibraryHomeScreenState extends ConsumerState<LibraryHomeScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: () {
-            Navigator.push(
-                context, createSlideUpRoute(const LibraryBookSearchScreen()));
-          },
+          onTap: () => context.push('/library_search'),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
@@ -665,10 +659,7 @@ class _LibraryHomeScreenState extends ConsumerState<LibraryHomeScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: () {
-            Navigator.push(
-                context, createSlideUpRoute(const LibraryQuickReserveScreen()));
-          },
+          onTap: () => context.push('/library_quick_reserve'),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
@@ -719,10 +710,7 @@ class _LibraryHomeScreenState extends ConsumerState<LibraryHomeScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: () {
-            Navigator.push(
-                context, createSlideUpRoute(const LibraryRoomScreen()));
-          },
+          onTap: () => context.push('/library_room'),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(

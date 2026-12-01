@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../repairs/models/repair_models.dart';
 import '../../repairs/providers/repair_cache_provider.dart';
 import '../../repairs/screens/repair_detail_screen.dart';
@@ -74,9 +74,11 @@ class HomeRepairSection extends ConsumerWidget {
       );
       return;
     }
-    await Navigator.push(
+    await AppNavigator.push(
       context,
-      createSlideHorizontalRoute(RepairDetailScreen(order: order)),
+      '/repair_detail',
+      extra: order,
+      fallbackBuilder: (_) => RepairDetailScreen(order: order),
     );
     if (context.mounted) {
       ref.read(repairCacheProvider.notifier).refresh();

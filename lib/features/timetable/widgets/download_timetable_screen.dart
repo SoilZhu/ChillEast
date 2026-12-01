@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/state/auth_state.dart';
 import '../../../../core/utils/date_format_utils.dart';
 import '../../../../core/utils/l10n_extension.dart';
-import '../../auth/screens/login_screen.dart';
 import '../services/timetable_service.dart';
 import '../../profile/providers/settings_provider.dart';
 
@@ -279,7 +279,7 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
     
     final authState = ref.read(authStateProvider);
     if (authState.status != AuthStatus.authenticated) {
-      await Navigator.push(context, LoginScreen.route());
+      await context.push('/login');
       
       final newAuthState = ref.read(authStateProvider);
       if (newAuthState.status != AuthStatus.authenticated) return;

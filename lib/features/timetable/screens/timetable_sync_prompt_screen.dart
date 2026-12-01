@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../widgets/download_timetable_screen.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 class TimetableSyncPromptScreen extends StatelessWidget {
@@ -107,10 +107,7 @@ class TimetableSyncPromptScreen extends StatelessWidget {
                   ElevatedButton.icon(
                     onPressed: () async {
                       // 1. 跳转到导入详情页
-                      final result = await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const DownloadTimetableScreen()),
-                      );
+                      final result = await context.push('/download_timetable');
                       
                       // 2. 如果导入成功 (返回了 true)
                       if (result == true) {

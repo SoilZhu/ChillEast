@@ -26,6 +26,7 @@ import '../../features/profile/screens/settings_screen.dart';
 import '../../features/profile/screens/timetable_settings_screen.dart';
 import '../../features/profile/screens/timetable_subscription_screen.dart';
 import '../../features/questionnaire/screens/questionnaire_list_screen.dart';
+import '../../features/repairs/models/repair_models.dart';
 import '../../features/repairs/screens/repair_form_screen.dart';
 import '../../features/repairs/screens/repair_screen.dart';
 import '../../features/repairs/services/repair_service.dart';
@@ -119,13 +120,17 @@ class AppRouteRegistry {
       case 'repairs':
         return const RepairScreen();
       case 'repair_form':
-        return RepairFormScreen(catalog: RepairService.catalogs.first);
+        final catalog =
+            params?['catalog'] as RepairCatalog? ?? RepairService.catalogs.first;
+        final draftOrder = params?['draftOrder'] as RepairOrder?;
+        return RepairFormScreen(catalog: catalog, draftOrder: draftOrder);
       case 'payment_code':
         return const PaymentCodeScreen();
       case 'recharge':
         return const CampusCardRechargeScreen();
       case 'electricity_recharge':
-        return const ElectricityRechargeScreen();
+        final initialSlot = (params?['initialSlot'] as int?) ?? 0;
+        return ElectricityRechargeScreen(initialSlot: initialSlot);
       case 'transactions':
         return const TransactionHistoryScreen();
       case 'dormitory':
@@ -224,9 +229,9 @@ class AppRouteRegistry {
           listType: 'widget',
         );
       case 'button_reorder':
-        return const ButtonReorderScreen(
-          title: '首页按键排序',
-          listType: 'home',
+        return ButtonReorderScreen(
+          title: (params?['title'] as String?) ?? '首页按键排序',
+          listType: (params?['listType'] as String?) ?? 'home',
         );
       case 'timetable_subscription':
         return const TimetableSubscriptionScreen();

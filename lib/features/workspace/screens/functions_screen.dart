@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../sunshine/screens/sunshine_screen.dart';
 import '../../repairs/screens/repair_screen.dart';
 import '../../questionnaire/screens/questionnaire_list_screen.dart';
 import '../../leave/screens/leave_list_screen.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/state/auth_state.dart';
-import '../../../core/utils/route_utils.dart';
 import '../../auth/screens/login_screen.dart';
 import '../../score/screens/score_screen.dart';
 import '../../home/screens/bus_tracking_screen.dart';
@@ -78,9 +78,11 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
 
     setState(() => _isNavigating = true);
 
-    await Navigator.push(
+    final routeId = id == 'ele_recharge' ? 'electricity_recharge' : id;
+    await AppNavigator.push(
       context,
-      createSlideHorizontalRoute(screen),
+      '/$routeId',
+      fallbackBuilder: (_) => screen,
     );
 
     if (mounted) {
@@ -146,6 +148,10 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             !_isTransitioningToRoute) {
           _isTransitioningToRoute = true;
           final screenToOpen = _embeddedScreen!;
+          final idToOpen = _selectedFunctionId ?? '_screen';
+          final routeId = idToOpen == 'ele_recharge'
+              ? 'electricity_recharge'
+              : idToOpen;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             setState(() {
@@ -153,8 +159,11 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
               _selectedFunctionId = null;
               _isTransitioningToRoute = false;
             });
-            Navigator.of(context).push(
-              createSlideHorizontalRoute(screenToOpen),
+            AppNavigator.push(
+              context,
+              '/$routeId',
+              extra: routeId == '_screen' ? screenToOpen : null,
+              fallbackBuilder: (_) => screenToOpen,
             );
           });
         }
