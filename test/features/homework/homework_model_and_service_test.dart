@@ -51,6 +51,7 @@ class _MockDioAdapter implements HttpClientAdapter {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late io.Directory tempDir;
+  late DioClient dioClient;
 
   setUpAll(() async {
     tempDir = await io.Directory.systemTemp.createTemp('hw-test-');
@@ -59,8 +60,10 @@ void main() {
             const MethodChannel('plugins.flutter.io/path_provider'),
             (call) async => tempDir.path);
     webview.InAppWebViewPlatform.instance = _FakeBrowserPlatform();
-    await AppCookieManager().initialize();
-    await DioClient().initialize();
+    final cookieManager = AppCookieManager();
+    await cookieManager.initialize();
+    dioClient = DioClient(cookieManager: cookieManager);
+    await dioClient.initialize();
   });
 
   tearDownAll(() async {
@@ -129,8 +132,8 @@ void main() {
 
     setUp(() {
       adapter = _MockDioAdapter();
-      DioClient().dio.httpClientAdapter = adapter;
-      service = HomeworkService();
+      dioClient.dio.httpClientAdapter = adapter;
+      service = HomeworkService(dioClient: dioClient);
     });
 
     test('fetchHomeworkList parses pending, completed, and archived items', () async {

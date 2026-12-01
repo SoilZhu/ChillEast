@@ -59,6 +59,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late io.Directory tempDir;
   late _MockDioAdapter adapter;
+  late DioClient dioClient;
 
   setUpAll(() async {
     tempDir = await io.Directory.systemTemp.createTemp('workspace-test-');
@@ -67,13 +68,15 @@ void main() {
             const MethodChannel('plugins.flutter.io/path_provider'),
             (call) async => tempDir.path);
     webview.InAppWebViewPlatform.instance = _FakeBrowserPlatform();
-    await AppCookieManager().initialize();
-    await DioClient().initialize();
+    final cookieManager = AppCookieManager();
+    await cookieManager.initialize();
+    dioClient = DioClient(cookieManager: cookieManager);
+    await dioClient.initialize();
   });
 
   setUp(() {
     adapter = _MockDioAdapter();
-    DioClient().dio.httpClientAdapter = adapter;
+    dioClient.dio.httpClientAdapter = adapter;
   });
 
   tearDownAll(() async {
@@ -182,7 +185,7 @@ void main() {
       </html>
       ''';
 
-      final service = ClassroomService();
+      final service = ClassroomService(dioClient: dioClient);
       final options = await service.fetchOptions();
 
       expect(options.buildings, ['第十教学楼', '第十一教学楼']);
@@ -197,7 +200,7 @@ void main() {
       adapter.statusCode = 500;
       adapter.responseData = 'Error';
 
-      final service = ClassroomService();
+      final service = ClassroomService(dioClient: dioClient);
       expect(() => service.fetchOptions(), throwsA(isA<Exception>()));
     });
 
@@ -210,7 +213,7 @@ void main() {
         ]
       };
 
-      final service = ClassroomService();
+      final service = ClassroomService(dioClient: dioClient);
       final list = await service.queryClassrooms(
         building: '第十教学楼',
         week: '2',
@@ -233,7 +236,7 @@ void main() {
       adapter.statusCode = 500;
       adapter.responseData = 'Server error';
 
-      final service = ClassroomService();
+      final service = ClassroomService(dioClient: dioClient);
       expect(
         () => service.queryClassrooms(
           building: '十教',
