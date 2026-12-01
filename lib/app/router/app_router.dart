@@ -34,6 +34,31 @@ import '../../features/workspace/screens/scanner_screen.dart';
 import '../../features/workspace/screens/webview_detail_screen.dart';
 import 'app_navigator.dart';
 
+const Map<String, String> _routeAliases = {
+  'ele_recharge': 'electricity_recharge',
+  'language': 'language_settings',
+  'agent': 'ai_settings',
+  'appearance': 'appearance_settings',
+  'widget': 'widget_settings',
+  'notification': 'notification_settings',
+  'data_sync': 'data_sync_settings',
+};
+
+Page<void> _buildRegistryPage(GoRouterState state, String pageId) {
+  final extra = state.extra;
+  final params = extra is Map<String, dynamic>
+      ? extra
+      : (state.uri.queryParameters.isNotEmpty
+          ? Map<String, dynamic>.from(state.uri.queryParameters)
+          : null);
+  final child = AppRouteRegistry.createScreenWidget(pageId, params) ??
+      const SizedBox.shrink();
+  return buildSlideHorizontalPage(
+    key: state.pageKey,
+    child: child,
+  );
+}
+
 /// 监听认证状态变化以触发 GoRouter redirect 刷新
 class _AuthRouterRefreshNotifier extends ChangeNotifier {
   _AuthRouterRefreshNotifier(Ref ref) {
@@ -156,20 +181,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           path: '/${page.id}',
           name: page.id,
           parentNavigatorKey: AppNavigator.navigatorKey,
-          pageBuilder: (context, state) {
-            final extra = state.extra;
-            final params = extra is Map<String, dynamic>
-                ? extra
-                : (state.uri.queryParameters.isNotEmpty
-                    ? Map<String, dynamic>.from(state.uri.queryParameters)
-                    : null);
-            final child = AppRouteRegistry.createScreenWidget(page.id, params) ??
-                const SizedBox.shrink();
-            return buildSlideHorizontalPage(
-              key: state.pageKey,
-              child: child,
-            );
-          },
+          pageBuilder: (context, state) => _buildRegistryPage(state, page.id),
         ),
       GoRoute(
         path: '/cloud_sync_prompt',
@@ -352,8 +364,17 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           child: LibraryBookDetailScreen(book: state.extra as LibraryBook),
         ),
       ),
+      for (final entry in _routeAliases.entries)
+        GoRoute(
+          path: '/${entry.key}',
+          name: entry.key,
+          parentNavigatorKey: AppNavigator.navigatorKey,
+          pageBuilder: (context, state) =>
+              _buildRegistryPage(state, entry.value),
+        ),
       GoRoute(
         path: '/_screen',
+        name: '_screen',
         parentNavigatorKey: AppNavigator.navigatorKey,
         pageBuilder: (context, state) => buildSlideHorizontalPage(
           key: state.pageKey,

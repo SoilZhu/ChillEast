@@ -42,6 +42,7 @@ import '../../features/workspace/screens/payment_code_screen.dart';
 import '../../features/workspace/screens/transaction_history_screen.dart';
 import '../../features/workspace/screens/vpn_converter_screen.dart';
 import '../../features/workspace/screens/webview_detail_screen.dart';
+import '../../features/workspace/screens/workspace_screen.dart';
 import '../../features/workspace/services/campus_card_service.dart';
 import 'app_nav_page_info.dart';
 import 'app_page_aliases.dart';
@@ -245,6 +246,8 @@ class AppRouteRegistry {
         return const ProfileScreen();
       case 'login':
         return const LoginScreen();
+      case 'workspace':
+        return const WorkspaceScreen();
       default:
         return null;
     }
