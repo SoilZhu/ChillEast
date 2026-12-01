@@ -1,10 +1,34 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:ChillEast/core/mcp/tools/exam_tool.dart';
 import 'package:ChillEast/features/exam/models/exam_schedule_model.dart';
 import 'package:ChillEast/features/exam/services/exam_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// 测试不再写死绝对日期，避免时间一过就被 ExamStorage 当作过期考试过滤掉。
+/// 取"当前学期内、且晚于今天"的日期，保证落盘后仍可被读回。
+DateTime _futureDateInCurrentSemester(DateTime now) {
+  final month = now.month;
+  final isFall = month >= 8 || month == 1 || (month == 2 && now.day <= 15);
+  final semesterEnd = isFall
+      ? DateTime((month <= 2 ? now.year - 1 : now.year) + 1, 2, 15)
+      : DateTime(now.year, 7, 31);
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
+  return tomorrow.isAfter(semesterEnd) ? semesterEnd : tomorrow;
+}
+
+/// 取一个必然属于"下一学期"且晚于今天的日期。
+DateTime _futureDateNextSemester(DateTime now) {
+  final month = now.month;
+  final isFall = month >= 8 || month == 1 || (month == 2 && now.day <= 15);
+  if (isFall) {
+    final startYear = month <= 2 ? now.year - 1 : now.year;
+    return DateTime(startYear + 1, 3, 10, 17, 0);
+  }
+  return DateTime(now.year, 8, 15, 17, 0);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -12,25 +36,28 @@ void main() {
   group('ExamQueryTool MCP Tests', () {
     late Directory tempDir;
     late ExamStorage storage;
+    late DateTime semesterExamTime;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       tempDir = await Directory.systemTemp.createTemp('mcp_exam_test_');
       storage = ExamStorage(baseDirectory: tempDir);
 
-      // 准备测试数据：一场本学期秋季考试，一场下学期春季考试（均在今天及之后，可正常储存）
+      // 一场本学期考试 + 一场下学期考试，均为今天之后的日期，可正常落盘与读回
+      final now = DateTime.now();
+      semesterExamTime = _futureDateInCurrentSemester(now);
       final autumnExam = ExamScheduleModel(
         id: '10762596',
-        title: '2026年11月10日期中考试题',
+        title: '本学期期中考试题',
         courseName: '高数',
-        time: DateTime(2026, 11, 10, 19, 0),
+        time: semesterExamTime,
         status: '已完成',
       );
       final springExam = ExamScheduleModel(
         id: '9473825',
-        title: '27年春形策期末考试',
+        title: '下学期形策期末考试',
         courseName: '形势与政策',
-        time: DateTime(2027, 3, 10, 17, 0),
+        time: _futureDateNextSemester(now),
         status: '未交',
       );
 
@@ -54,10 +81,11 @@ void main() {
       expect(data['currentSemesterOnly'], isTrue);
       final exams = data['exams'] as List<dynamic>;
 
-      // 当前系统时间为 2026 年秋季学期，只应包含本学期秋季的考试
+      // 只应包含本学期的那场考试
       expect(exams.length, equals(1));
-      expect(exams[0]['title'], equals('2026年11月10日期中考试题'));
-      expect(exams[0]['time'], equals('2026-11-10 19:00'));
+      expect(exams[0]['title'], equals('本学期期中考试题'));
+      expect(exams[0]['time'],
+          equals(DateFormat('yyyy-MM-dd HH:mm').format(semesterExamTime)));
     });
 
     test('query_exams with currentSemesterOnly=false returns all exams', () async {
@@ -122,10 +150,11 @@ void main() {
 
       expect(tool.name, equals('add_exam'));
 
+      final futureTime = DateTime.now().add(const Duration(days: 10));
       final result = await tool.handler({
         'title': '大学物理下期末考试',
         'courseName': '大学物理',
-        'time': '2026-11-25 09:00:00',
+        'time': DateFormat('yyyy-MM-dd HH:mm:ss').format(futureTime),
         'location': '理学楼301',
         'remarks': '带计算器',
       });

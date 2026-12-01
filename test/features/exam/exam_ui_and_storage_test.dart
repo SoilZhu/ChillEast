@@ -69,11 +69,12 @@ void main() {
 
     test('ExamScheduleModel supports manual exams, location and remarks', () async {
       final storage = ExamStorage(baseDirectory: tempDir);
+      // 使用相对日期：写死的绝对日期一旦早于今天就会被存储层过滤掉
       final exam = ExamScheduleModel(
         id: 'manual_123456',
         title: '大学英语期末口语考试',
         courseName: '大学英语',
-        time: DateTime(2026, 11, 20, 14, 30),
+        time: DateTime.now().add(const Duration(days: 10)),
         status: '待考',
         isManual: true,
         location: '文科楼402',
