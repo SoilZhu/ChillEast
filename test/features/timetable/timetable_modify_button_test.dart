@@ -123,12 +123,12 @@ void main() {
       await tester.pumpAndSettle();
       // 选择第一个实际可用周次，避免依赖当前周次或本地化文本。
       final availableWeek = find.byType(DropdownMenuItem<int>).first;
-      final availableWeekText = find.descendant(
-        of: availableWeek,
-        matching: find.byType(Text),
+      // Tap the visible menu item's RenderBox center to avoid overlay text hit-test warnings.
+      final availableWeekBox = tester.renderObject<RenderBox>(availableWeek);
+      final availableWeekPosition = availableWeekBox.localToGlobal(
+        availableWeekBox.size.center(Offset.zero),
       );
-      await tester.ensureVisible(availableWeekText);
-      await tester.tap(availableWeek);
+      await tester.tapAt(availableWeekPosition);
       await tester.pumpAndSettle();
 
       // 2. 打开原星期下拉菜单并选择周二
