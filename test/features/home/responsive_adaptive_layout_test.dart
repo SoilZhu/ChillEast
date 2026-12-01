@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ChillEast/features/workspace/providers/workspace_functions_provider.dart';
 import 'package:ChillEast/features/workspace/screens/functions_screen.dart';
 import 'package:ChillEast/features/notice/screens/notice_list_screen.dart';
 import 'package:ChillEast/features/notice/screens/notice_detail_screen.dart';
@@ -63,6 +65,69 @@ void main() {
   }
 
   group('Adaptive FunctionsScreen Grid Tests', () {
+    final functionsOverrides = [
+      workspaceFunctionsConfigProvider.overrideWithValue(
+        const WorkspaceFunctionsConfig(
+          functionItems: [
+            WorkspaceFunctionItem(
+              id: 'exam',
+              label: '考试安排',
+              icon: Icons.event_note,
+              color: Colors.blue,
+            ),
+          ],
+          functionGroupOrder: ['groupStudy'],
+          groups: [
+            WorkspaceFunctionGroup(titleKey: 'groupStudy', ids: ['exam']),
+          ],
+        ),
+      ),
+      functionEmbeddedBuilderProvider.overrideWithValue(
+        (routeId, _) => routeId == 'exam' ? const ExamScreen() : null,
+      ),
+    ];
+
+    Widget buildFunctionsApp({
+      required WidgetTester tester,
+      required GoRouter router,
+      required double width,
+      required double height,
+    }) {
+      tester.view.physicalSize = Size(width, height);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      return ProviderScope(
+        overrides: functionsOverrides,
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('zh'),
+          builder: (context, child) => MediaQuery(
+            data: MediaQueryData(size: Size(width, height)),
+            child: SizedBox(width: width, height: height, child: child),
+          ),
+        ),
+      );
+    }
+
+    GoRouter createFunctionsRouter() => GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(path: '/', builder: (_, __) => const FunctionsScreen()),
+            GoRoute(path: '/exam', builder: (_, __) => const ExamScreen()),
+            GoRoute(
+              path: '/_screen',
+              builder: (_, state) =>
+                  (state.extra as Widget?) ?? const SizedBox.shrink(),
+            ),
+          ],
+        );
+
     testWidgets('FunctionsScreen grid uses maxCrossAxisExtent of 240', (tester) async {
       await tester.pumpWidget(
         buildTestableWidget(
@@ -70,6 +135,7 @@ void main() {
           child: const FunctionsScreen(),
           width: 800,
           height: 1200,
+          overrides: functionsOverrides,
         ),
       );
       await tester.pumpAndSettle();
@@ -91,6 +157,7 @@ void main() {
           child: const FunctionsScreen(),
           width: 800,
           height: 1200,
+          overrides: functionsOverrides,
         ),
       );
       await tester.pumpAndSettle();
@@ -130,10 +197,11 @@ void main() {
     });
 
     testWidgets('FunctionsScreen displays embedded function full screen when resized to narrow width', (tester) async {
+      final router = createFunctionsRouter();
       await tester.pumpWidget(
-        buildTestableWidget(
+        buildFunctionsApp(
           tester: tester,
-          child: const FunctionsScreen(),
+          router: router,
           width: 800,
           height: 1200,
         ),
@@ -150,9 +218,9 @@ void main() {
 
       // Resize to narrow width (< 600)
       await tester.pumpWidget(
-        buildTestableWidget(
+        buildFunctionsApp(
           tester: tester,
-          child: const FunctionsScreen(),
+          router: router,
           width: 400,
           height: 800,
         ),

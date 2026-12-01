@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/contracts/agenda_contracts.dart';
@@ -6,6 +7,7 @@ import '../core/contracts/settings_contracts.dart';
 import '../core/contracts/xgxt_session_contract.dart';
 import '../core/network/cookie_manager.dart';
 import '../core/network/dio_client.dart';
+import '../core/state/auth_state.dart';
 import '../features/auth/screens/login_screen.dart';
 import '../features/auth/services/http_login_service.dart';
 import '../features/cloudisk/providers/cloud_sync_prompt_controller.dart';
@@ -14,34 +16,55 @@ import '../features/cloudisk/services/cloud_backup_manager.dart';
 import '../features/exam/providers/exam_provider.dart';
 import '../features/exam/services/exam_notification_scheduler.dart';
 import '../features/exam/services/exam_storage.dart';
+import '../features/home/models/home_feed_models.dart';
+import '../features/home/providers/home_hooks.dart';
 import '../features/homework/models/homework_model.dart';
 import '../features/homework/providers/homework_provider.dart';
+import '../features/homework/screens/homework_screen.dart';
 import '../features/homework/services/homework_notification_scheduler.dart';
 import '../features/homework/services/homework_storage.dart';
+import '../features/leave/models/leave_models.dart';
+import '../features/leave/providers/leave_cache_provider.dart';
+import '../features/leave/screens/leave_detail_screen.dart';
 import '../features/leave/services/leave_service.dart';
+import '../features/library/models/library_models.dart';
 import '../features/library/providers/library_provider.dart';
 import '../features/library/services/library_notification_scheduler.dart';
 import '../features/library/services/library_storage.dart';
+import '../features/notice/screens/notice_list_screen.dart';
 import '../features/profile/models/appearance_state.dart';
 import '../features/profile/providers/appearance_provider.dart';
 import '../features/profile/providers/profile_hooks.dart';
 import '../features/profile/providers/settings_provider.dart';
 import '../features/profile/services/backup_export_service.dart';
 import '../features/profile/services/backup_provider_refresh.dart';
+import '../features/questionnaire/models/questionnaire_models.dart';
+import '../features/questionnaire/providers/questionnaire_cache_provider.dart';
+import '../features/questionnaire/screens/questionnaire_detail_screen.dart';
 import '../features/questionnaire/services/questionnaire_service.dart';
+import '../features/repairs/models/repair_models.dart';
+import '../features/repairs/providers/repair_cache_provider.dart';
+import '../features/repairs/screens/repair_detail_screen.dart';
 import '../features/timetable/models/course_model.dart';
 import '../features/timetable/models/timetable_agenda_item.dart';
 import '../features/timetable/providers/timetable_settings_provider.dart';
 import '../features/timetable/providers/timetable_status_provider.dart';
+import '../features/timetable/screens/timetable_screen.dart';
 import '../features/timetable/services/course_notification_scheduler.dart';
 import '../features/timetable/services/course_reminder_storage.dart';
 import '../features/timetable/services/timetable_service.dart';
 import '../features/timetable/services/timetable_storage.dart';
 import '../features/timetable/services/timetable_subscription_service.dart';
 import '../features/timetable/utils/course_color_utils.dart';
+import '../features/timetable/utils/date_calculator.dart';
+import '../features/timetable/utils/ics_parser.dart';
+import '../features/timetable/utils/week_parser.dart';
 import '../features/workspace/providers/campus_card_cache_provider.dart';
 import '../features/workspace/providers/electricity_cache_provider.dart';
 import '../features/workspace/providers/workspace_functions_provider.dart';
+import '../features/workspace/screens/functions_screen.dart';
+import '../features/workspace/screens/webview_detail_screen.dart';
+import '../features/workspace/services/campus_card_service.dart';
 import '../features/xgxt/services/xgxt_login_service.dart';
 import 'router/app_route_registry.dart';
 
@@ -433,6 +456,361 @@ List<Override> buildAppProviderOverrides() {
     functionEmbeddedBuilderProvider.overrideWith(
       (ref) => (routeId, extra) =>
           AppRouteRegistry.createScreenWidget(routeId, extra),
+    ),
+
+    // Home hooks
+    homeEmbeddedBuilderProvider.overrideWith(
+      (ref) => (routePath, extra) {
+        final id = routePath.startsWith('/') ? routePath.substring(1) : routePath;
+        if (id == 'repair_detail' && extra is RepairOrder) {
+          return RepairDetailScreen(order: extra);
+        }
+        if (id == 'leave_detail' && extra is LeaveRecord) {
+          return LeaveDetailScreen(item: extra);
+        }
+        if (id == 'questionnaire_detail' && extra is QuestionnaireItem) {
+          return QuestionnaireDetailScreen(item: extra);
+        }
+        if (id == 'webview' && extra is Map<String, dynamic>) {
+          return WebViewDetailScreen(
+            title: extra['title'] as String,
+            url: extra['url'] as String,
+            homeUrl: extra['homeUrl'] as String?,
+            userAgent: extra['userAgent'] as String?,
+            showAppBar: (extra['showAppBar'] as bool?) ?? true,
+            showWebBack: (extra['showWebBack'] as bool?) ?? false,
+            appBarColor: extra['appBarColor'] as Color?,
+            allowExternalLinks: (extra['allowExternalLinks'] as bool?) ?? false,
+          );
+        }
+        return AppRouteRegistry.createScreenWidget(
+          id,
+          extra is Map<String, dynamic> ? extra : null,
+        );
+      },
+    ),
+    homeTabWidgetsProvider.overrideWithValue(
+      const [
+        TimetableScreen(),
+        HomeworkScreen(),
+        NoticeListScreen(),
+        FunctionsScreen(),
+      ],
+    ),
+    homeSyncCloudBackupProvider.overrideWith(
+      (ref) => () => ref.read(cloudBackupManagerProvider).syncNow(),
+    ),
+    homeGetLastSeenGuideVersionProvider.overrideWith(
+      (ref) => (key) =>
+          ref.read(cloudBackupManagerProvider).getLastSeenGuideVersion(key),
+    ),
+    homeCloudSyncPromptPendingProvider.overrideWith(
+      (ref) => ref.watch(cloudSyncPromptPendingProvider),
+    ),
+    homePrewarmPaymentCodeProvider.overrideWith(
+      (ref) => () => ref.read(campusCardServiceProvider).fetchPaymentCode(),
+    ),
+    homeCampusCardUrlProvider.overrideWith(
+      (ref) => () => ref.read(campusCardServiceProvider).getCampusCardHomeUrl(),
+    ),
+    homeRefreshDetailCachesProvider.overrideWith(
+      (ref) => () {
+        ref.read(campusCardCacheProvider.notifier).refresh();
+        ref.read(electricityCacheProvider.notifier).refresh();
+        ref.read(leaveCacheProvider.notifier).refresh();
+        ref.read(repairCacheProvider.notifier).refresh();
+        ref.read(questionnaireCacheProvider.notifier).refresh();
+      },
+    ),
+    homeTimetableStatusTickProvider.overrideWith(
+      (ref) => ref.watch(timetableStatusProvider) ? 1 : 0,
+    ),
+    homeRefreshAllFeedsProvider.overrideWith(
+      (ref) => () async {
+        final auth = ref.read(authStateProvider);
+        final futures = <Future<void>>[
+          ref.read(examProvider.notifier).refresh(),
+          ref.read(cachedLibraryReserveProvider.notifier).refresh(),
+          ref.read(leaveCacheProvider.notifier).refresh(),
+          ref.read(repairCacheProvider.notifier).refresh(),
+          ref.read(questionnaireCacheProvider.notifier).refresh(),
+          ref.read(campusCardCacheProvider.notifier).refresh(),
+          ref.read(electricityCacheProvider.notifier).refresh(),
+          ref.read(timetableStatusProvider.notifier).refresh(),
+        ];
+        if (auth.username != null) {
+          futures.add(ref.read(homeworkProvider.notifier).refresh(auth.username!));
+        }
+        await Future.wait(futures);
+      },
+    ),
+    homeAppearanceConfigProvider.overrideWith((ref) {
+      final appearance = ref.watch(appearanceProvider);
+      return HomeAppearanceConfig(
+        feedOrder: appearance.feedItems
+            .where((item) => item.isVisible)
+            .map((item) => item.id)
+            .toList(),
+        feedAutoSort: appearance.feedAutoSort,
+        homeItems: appearance.homeItems
+            .map(
+              (item) => HomeQuickActionItem(
+                id: item.id,
+                label: item.label,
+                icon: item.icon,
+                color: item.color,
+                isVisible: item.isVisible,
+                titleBuilder: (ctx) => item.getLocalizedTitle(ctx),
+              ),
+            )
+            .toList(),
+      );
+    }),
+    homeTimetablePreviewLoaderProvider.overrideWith((ref) {
+      return () async {
+        final storage = TimetableStorage();
+        if (!await storage.hasLocalTimetable()) {
+          return const HomeTimetablePreviewData();
+        }
+        final icsContent = await storage.readTimetable();
+        if (icsContent == null) {
+          return const HomeTimetablePreviewData();
+        }
+        final allCourses = IcsParser.parse(icsContent);
+        final current = DateTime.now();
+        final isAfter10PM = current.hour >= 22;
+        final targetDate =
+            isAfter10PM ? current.add(const Duration(days: 1)) : current;
+        final dayOfWeek = targetDate.weekday;
+        final firstWeekMonday = await storage.resolveFirstWeekMonday();
+        final targetWeek =
+            DateCalculator.getCurrentWeekNumber(firstWeekMonday, targetDate);
+
+        final previewCourses = allCourses.where((course) {
+          if (course.dayOfWeek != dayOfWeek) return false;
+          if (targetWeek > 0) {
+            return WeekParser.parseWeeks(course.weeks).contains(targetWeek);
+          }
+          return true;
+        }).toList();
+
+        final upcoming = <CourseModel>[];
+        if (!isAfter10PM) {
+          final currentMinutes = current.hour * 60 + current.minute;
+          for (final course in previewCourses) {
+            final end = DateCalculator.getSectionTime(course.endPeriod)['end'];
+            if (end != null && end.hour * 60 + end.minute > currentMinutes) {
+              upcoming.add(course);
+            }
+          }
+        } else {
+          upcoming.addAll(previewCourses);
+        }
+        upcoming.sort((a, b) => a.startPeriod.compareTo(b.startPeriod));
+
+        return HomeTimetablePreviewData(
+          courses: upcoming.map((c) {
+            final start = DateCalculator.getSectionTime(c.startPeriod)['start'];
+            final end = DateCalculator.getSectionTime(c.endPeriod)['end'];
+            String fmt(TimeOfDay? t) => t == null
+                ? ''
+                : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+            return HomeCourseItem(
+              name: c.name,
+              classroom: c.classroom,
+              teacher: c.teacher,
+              weeks: c.weeks,
+              dayOfWeek: c.dayOfWeek,
+              startPeriod: c.startPeriod,
+              endPeriod: c.endPeriod,
+              startTimeText: fmt(start),
+              endTimeText: fmt(end),
+              color: CourseColorUtils.getColorForCourse(c.name),
+            );
+          }).toList(),
+          isShowingTomorrow: isAfter10PM,
+          previewDate:
+              DateTime(targetDate.year, targetDate.month, targetDate.day),
+        );
+      };
+    }),
+    homeExamsProvider.overrideWith((ref) {
+      final now = DateTime.now();
+      final firstWeekMondayIso =
+          ref.watch(timetableDisplaySettingsProvider).manualFirstWeekMondayIso;
+      final firstWeekMonday = firstWeekMondayIso != null
+          ? DateTime.tryParse(firstWeekMondayIso)
+          : null;
+      return ref.watch(examProvider).whenData(
+            (exams) => exams
+                .map(
+                  (e) => HomeExamItem(
+                    title: e.title,
+                    courseName: e.courseName,
+                    time: e.time,
+                    location: e.location,
+                    status: e.status,
+                    detailUrl: e.detailUrl,
+                    isCurrentSemester: e.isCurrentSemester(
+                      firstWeekMonday: firstWeekMonday,
+                      referenceTime: now,
+                    ),
+                    isExpired: e.time != null && e.time!.isBefore(now),
+                  ),
+                )
+                .toList(),
+          );
+    }),
+    homeHomeworksProvider.overrideWith((ref) {
+      return ref.watch(homeworkProvider).whenData(
+            (homeworks) => homeworks
+                .map(
+                  (h) => HomeHomeworkItem(
+                    id: h.id,
+                    title: h.title,
+                    courseName: h.courseName,
+                    endTime: h.endTime,
+                    isPending: h.status == HomeworkStatus.pending,
+                    isManual: h.isManual,
+                    detailUrl: h.dataUrl,
+                  ),
+                )
+                .toList(),
+          );
+    }),
+    homeLibraryReservesProvider.overrideWith((ref) {
+      return ref.watch(cachedLibraryReserveProvider).whenData(
+            (reserves) => reserves
+                .map(
+                  (r) => HomeLibraryReserveItem(
+                    id: r.id,
+                    seatNum: r.seatNum,
+                    fullRoomName: r.fullRoomName,
+                    thirdLevelName: r.thirdLevelName,
+                    today:
+                        '${r.startTime.year}-${r.startTime.month.toString().padLeft(2, '0')}-${r.startTime.day.toString().padLeft(2, '0')}',
+                    startTime: r.startTime,
+                    endTime: r.endTime,
+                    isCancelledOrCompleted:
+                        r.reserveStatus == ReserveStatus.cancelled ||
+                            r.reserveStatus == ReserveStatus.completed,
+                    canSignBack: r.reserveStatus.canSignBack,
+                    rawPayload: r,
+                  ),
+                )
+                .toList(),
+          );
+    }),
+    homeLeavesProvider.overrideWith((ref) {
+      return ref.watch(leaveCacheProvider).whenData(
+            (leaves) => leaves
+                .map(
+                  (l) => HomeLeaveItem(
+                    id: l.id,
+                    typeName: l.typeName,
+                    timeRange: l.timeRange,
+                    startTime: l.startTime,
+                    endTime: l.endTime,
+                    auditStatus: l.auditStatus,
+                    auditStatusName: l.auditStatusName,
+                    auditResultName: l.auditResultName,
+                    isApproved: l.auditStatus == '2',
+                    isRejected: l.auditStatus == '3',
+                    rawPayload: l,
+                  ),
+                )
+                .toList(),
+          );
+    }),
+    homeRepairsProvider.overrideWith((ref) {
+      return ref.watch(repairCacheProvider).whenData(
+            (repairs) => repairs
+                .map(
+                  (r) => HomeRepairItem(
+                    id: r.id,
+                    title: r.title,
+                    statusName: r.status,
+                    address: r.department,
+                    submitTime: r.createdAt?.toIso8601String() ?? '',
+                    createdAt: r.createdAt,
+                    rawPayload: r,
+                  ),
+                )
+                .toList(),
+          );
+    }),
+    homeQuestionnairesProvider.overrideWith((ref) {
+      return ref.watch(questionnaireCacheProvider).whenData(
+            (items) => items
+                .map(
+                  (q) => HomeQuestionnaireItem(
+                    id: q.dm,
+                    title: q.title,
+                    timeRange: q.timeRange,
+                    endTime: q.endTime,
+                    statusName: q.isSubmitted ? '已提交' : '未提交',
+                    isSubmitted: q.isSubmitted,
+                    isExpired: q.isExpired,
+                    rawPayload: q,
+                  ),
+                )
+                .toList(),
+          );
+    }),
+    homeBalanceProvider.overrideWith((ref) {
+      final cardAsync = ref.watch(campusCardCacheProvider);
+      final cardInfo = cardAsync.valueOrNull;
+      final eleState = ref.watch(electricityCacheProvider);
+      final slots = <HomeElectricitySlot>[];
+      for (var i = 0; i < eleState.rooms.length; i++) {
+        final room = eleState.rooms[i];
+        if (room == null) continue;
+        final balance = i < eleState.balances.length ? eleState.balances[i] : null;
+        slots.add(
+          HomeElectricitySlot(
+            slot: i,
+            areaName: room.areaName,
+            buildingName: room.buildingName,
+            roomName: room.roomName,
+            roomId: room.roomId,
+            rawBalance: balance?.balance,
+          ),
+        );
+      }
+      final firstBalance = slots.isNotEmpty && slots.first.rawBalance != null
+          ? double.tryParse(slots.first.rawBalance!)
+          : null;
+      return HomeBalanceData(
+        cardName: cardInfo?.name,
+        cardIdSerial: cardInfo?.idserial,
+        cardBalanceText: cardInfo?.balance,
+        electricityBalance: firstBalance,
+        electricitySlots: slots,
+        hasCardInfo: cardInfo != null,
+        isCardLoading: cardAsync.isLoading,
+        isElectricityLoading: eleState.isLoading,
+        hasCardError: cardAsync.hasError,
+        hasElectricityError: eleState.error != null,
+      );
+    }),
+    homeLibrarySignInProvider.overrideWith(
+      (ref) => (item) async {
+        final raw = item.rawPayload;
+        if (raw is! LibraryReserveModel) return false;
+        return ref.read(cachedLibraryReserveProvider.notifier).signInSeat(raw);
+      },
+    ),
+    homeLibrarySignBackProvider.overrideWith(
+      (ref) => (item) async {
+        final raw = item.rawPayload;
+        if (raw is! LibraryReserveModel) return false;
+        return ref.read(cachedLibraryReserveProvider.notifier).signBackSeat(raw);
+      },
+    ),
+    homeLibraryCancelProvider.overrideWith(
+      (ref) => (reserveId) => ref
+          .read(cachedLibraryReserveProvider.notifier)
+          .cancelReservation(reserveId),
     ),
   ];
 }

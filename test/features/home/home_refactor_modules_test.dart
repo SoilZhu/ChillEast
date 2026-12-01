@@ -1,33 +1,11 @@
 import 'package:ChillEast/features/home/controllers/home_side_effects.dart';
 import 'package:ChillEast/features/home/controllers/home_split_navigation.dart';
 import 'package:ChillEast/features/home/controllers/home_timetable_loader.dart';
+import 'package:ChillEast/features/home/models/home_feed_models.dart';
 import 'package:ChillEast/features/home/widgets/home_leave_section.dart';
 import 'package:ChillEast/features/home/widgets/home_quick_actions_section.dart';
-import 'package:ChillEast/features/leave/models/leave_models.dart';
-import 'package:ChillEast/features/timetable/services/timetable_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-class _FakeTimetableStorage extends TimetableStorage {
-  final bool hasTimetable;
-  final String? icsContent;
-  final DateTime firstWeekMonday;
-
-  _FakeTimetableStorage({
-    required this.hasTimetable,
-    this.icsContent,
-    DateTime? firstWeekMonday,
-  }) : firstWeekMonday = firstWeekMonday ?? DateTime(2026, 9, 7);
-
-  @override
-  Future<bool> hasLocalTimetable() async => hasTimetable;
-
-  @override
-  Future<String?> readTimetable() async => icsContent;
-
-  @override
-  Future<DateTime> resolveFirstWeekMonday() async => firstWeekMonday;
-}
 
 void main() {
   group('HomeWidgetSyncThrottler', () {
@@ -54,36 +32,8 @@ void main() {
   });
 
   group('HomeTimetableLoader', () {
-    const sampleIcs = '''
-BEGIN:VCALENDAR
-BEGIN:VEVENT
-SUMMARY:高等数学
-LOCATION:A101
-DESCRIPTION:第1-16周
-DTSTART:20260907T080000
-DTEND:20260907T094000
-END:VEVENT
-BEGIN:VEVENT
-SUMMARY:大学英语
-LOCATION:B202
-DESCRIPTION:第1-16周
-DTSTART:20260907T140000
-DTEND:20260907T154000
-END:VEVENT
-BEGIN:VEVENT
-SUMMARY:线性代数
-LOCATION:C303
-DESCRIPTION:第1-16周
-DTSTART:20260908T080000
-DTEND:20260908T094000
-END:VEVENT
-END:VCALENDAR
-''';
-
     test('returns empty courses when local timetable is absent', () async {
-      final result = await HomeTimetableLoader.loadPreviewCourses(
-        storage: _FakeTimetableStorage(hasTimetable: false),
-      );
+      final result = await HomeTimetableLoader.loadPreviewCourses();
 
       expect(result.courses, isEmpty);
       expect(result.isShowingTomorrow, isNull);
@@ -91,14 +41,25 @@ END:VCALENDAR
     });
 
     test('filters out finished courses for today before 22:00', () async {
-      // Monday week 1 at 10:30: 高等数学 (08:00-09:40) ended; 大学英语 (14:00-15:40) upcoming.
       final result = await HomeTimetableLoader.loadPreviewCourses(
-        storage: _FakeTimetableStorage(
-          hasTimetable: true,
-          icsContent: sampleIcs,
-          firstWeekMonday: DateTime(2026, 9, 7),
+        loader: () async => HomeTimetablePreviewData(
+          courses: const [
+            HomeCourseItem(
+              name: '大学英语',
+              classroom: 'B202',
+              teacher: '',
+              weeks: '1-16',
+              dayOfWeek: 1,
+              startPeriod: 5,
+              endPeriod: 6,
+              startTimeText: '14:00',
+              endTimeText: '15:40',
+              color: Colors.blue,
+            ),
+          ],
+          isShowingTomorrow: false,
+          previewDate: DateTime(2026, 9, 7),
         ),
-        now: DateTime(2026, 9, 7, 10, 30),
       );
 
       expect(result.isShowingTomorrow, isFalse);
@@ -108,12 +69,24 @@ END:VCALENDAR
 
     test('switches to tomorrow full schedule at or after 22:00', () async {
       final result = await HomeTimetableLoader.loadPreviewCourses(
-        storage: _FakeTimetableStorage(
-          hasTimetable: true,
-          icsContent: sampleIcs,
-          firstWeekMonday: DateTime(2026, 9, 7),
+        loader: () async => HomeTimetablePreviewData(
+          courses: const [
+            HomeCourseItem(
+              name: '线性代数',
+              classroom: 'C303',
+              teacher: '',
+              weeks: '1-16',
+              dayOfWeek: 2,
+              startPeriod: 1,
+              endPeriod: 2,
+              startTimeText: '08:00',
+              endTimeText: '09:40',
+              color: Colors.green,
+            ),
+          ],
+          isShowingTomorrow: true,
+          previewDate: DateTime(2026, 9, 8),
         ),
-        now: DateTime(2026, 9, 7, 22, 0),
       );
 
       expect(result.isShowingTomorrow, isTrue);
@@ -126,7 +99,7 @@ END:VCALENDAR
     final now = DateTime(2026, 10, 17, 12, 0);
 
     test('displays pending leave starting within 7 days', () {
-      const pendingSoon = LeaveRecord(
+      const pendingSoon = HomeLeaveItem(
         id: '1',
         typeName: '事假',
         startTime: '2026-10-19 08:00',
@@ -135,7 +108,7 @@ END:VCALENDAR
       );
       expect(shouldDisplayHomeLeave(pendingSoon, now: now), isTrue);
 
-      const pendingTooFar = LeaveRecord(
+      const pendingTooFar = HomeLeaveItem(
         id: '2',
         typeName: '事假',
         startTime: '2026-10-26 08:00',
@@ -146,23 +119,25 @@ END:VCALENDAR
     });
 
     test('hides rejected leave and displays ongoing approved leave', () {
-      const rejected = LeaveRecord(
+      const rejected = HomeLeaveItem(
         id: '3',
         typeName: '事假',
         startTime: '2026-10-17 08:00',
         endTime: '2026-10-17 18:00',
         auditStatus: '9',
         auditResultName: '驳回',
+        isRejected: true,
       );
       expect(shouldDisplayHomeLeave(rejected, now: now), isFalse);
 
-      const ongoingApproved = LeaveRecord(
+      const ongoingApproved = HomeLeaveItem(
         id: '4',
         typeName: '病假',
         startTime: '2026-10-17 08:00',
         endTime: '2026-10-17 18:00',
         auditStatus: '9',
         auditResultName: '同意',
+        isApproved: true,
       );
       expect(shouldDisplayHomeLeave(ongoingApproved, now: now), isTrue);
     });

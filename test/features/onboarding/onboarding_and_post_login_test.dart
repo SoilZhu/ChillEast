@@ -8,6 +8,7 @@ import 'package:ChillEast/core/utils/fallback_localizations_delegate.dart';
 import 'package:ChillEast/features/auth/screens/login_screen.dart';
 import 'package:ChillEast/features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import 'package:ChillEast/features/cloudisk/screens/cloud_sync_prompt_screen.dart';
+import 'package:ChillEast/features/home/providers/home_hooks.dart';
 import 'package:ChillEast/features/cloudisk/services/cloud_backup_manager.dart';
 import 'package:ChillEast/features/home/screens/main_scaffold.dart';
 import 'package:ChillEast/features/onboarding/providers/onboarding_provider.dart';
@@ -396,6 +397,9 @@ void main() {
             authStateProvider.overrideWith(() => _MockAuthNotifier(
                   const AuthState.authenticated(username: '20230001'),
                 )),
+            homeGetLastSeenGuideVersionProvider.overrideWithValue(
+              (_) async => 0,
+            ),
           ],
         ),
       );
@@ -419,6 +423,9 @@ void main() {
             authStateProvider.overrideWith(() => _MockAuthNotifier(
                   const AuthState.authenticated(username: '20230001'),
                 )),
+            homeGetLastSeenGuideVersionProvider.overrideWithValue(
+              (_) async => CloudSyncPromptScreen.kCurrentOnboardingGuideVersion,
+            ),
           ],
         ),
       );

@@ -1,11 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ChillEast/features/home/models/home_feed_models.dart';
 import 'package:ChillEast/features/home/utils/feed_sorter.dart';
-import 'package:ChillEast/features/library/models/library_models.dart';
-import 'package:ChillEast/features/leave/models/leave_models.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
-import 'package:ChillEast/features/exam/models/exam_schedule_model.dart';
-import 'package:ChillEast/features/homework/models/homework_model.dart';
-import 'package:ChillEast/features/workspace/models/electricity_model.dart';
 
 void main() {
   group('FeedSorter sortFeedItems', () {
@@ -115,18 +111,14 @@ void main() {
   group('FeedSorter condition checkers', () {
     test('checkLibraryP0 triggers between -10 min and +20 min', () {
       final now = DateTime(2026, 10, 17, 10, 0);
-      final reserveAt10 = LibraryReserveModel(
+      final reserveAt10 = HomeLibraryReserveItem(
         id: 1,
-        roomId: 101,
-        deptId: 1,
         seatNum: 'A01',
-        startTime: DateTime(2026, 10, 17, 10, 5), // 5 min in future -> within 10 min before
-        endTime: DateTime(2026, 10, 17, 12, 0),
-        status: 0,
-        firstLevelName: 'Room',
-        secondLevelName: '',
+        fullRoomName: 'Room',
         thirdLevelName: '',
         today: '2026-10-17',
+        startTime: DateTime(2026, 10, 17, 10, 5), // 5 min in future -> within 10 min before
+        endTime: DateTime(2026, 10, 17, 12, 0),
       );
 
       expect(FeedSorter.checkLibraryP0(reserves: [reserveAt10], currentTime: now), isTrue);
@@ -146,49 +138,53 @@ void main() {
 
     test('checkLeaveP1 triggers when leave is approved and before endTime', () {
       final now = DateTime(2026, 10, 17, 10, 0);
-      const approvedLeave = LeaveRecord(
+      const approvedLeave = HomeLeaveItem(
         id: '1',
         typeName: '事假',
         startTime: '2026-10-17 08:00',
         endTime: '2026-10-17 18:00',
         auditStatus: '9',
         auditResultName: '同意',
+        isApproved: true,
       );
       expect(FeedSorter.checkLeaveP1(leaves: [approvedLeave], currentTime: now), isTrue);
 
-      const rejectedLeave = LeaveRecord(
+      const rejectedLeave = HomeLeaveItem(
         id: '2',
         typeName: '事假',
         startTime: '2026-10-17 08:00',
         endTime: '2026-10-17 18:00',
         auditStatus: '9',
         auditResultName: '不通过',
+        isRejected: true,
       );
       expect(FeedSorter.checkLeaveP1(leaves: [rejectedLeave], currentTime: now), isFalse);
 
-      const expiredLeave = LeaveRecord(
+      const expiredLeave = HomeLeaveItem(
         id: '3',
         typeName: '事假',
         startTime: '2026-10-16 08:00',
         endTime: '2026-10-16 18:00',
         auditStatus: '9',
         auditResultName: '通过',
+        isApproved: true,
       );
       expect(FeedSorter.checkLeaveP1(leaves: [expiredLeave], currentTime: now), isFalse);
     });
 
     test('checkAgendaP2 triggers within 60 minutes before course or exam start', () {
       // Period 1 start time is 08:00
-      const course = CourseModel(
-        id: '1',
+      const course = HomeCourseItem(
         name: '操作系统',
         teacher: '张老师',
         classroom: 'A101',
         weeks: '1-16',
-        periods: '01-02',
         dayOfWeek: 6,
         startPeriod: 1,
         endPeriod: 2,
+        startTimeText: '08:00',
+        endTimeText: '09:40',
+        color: Colors.blue,
       );
 
       final nowAt730 = DateTime(2026, 10, 17, 7, 30);
@@ -214,8 +210,7 @@ void main() {
       );
 
       // Exam test: starts at 15:00
-      final exam = ExamScheduleModel(
-        id: 'exam_1',
+      final exam = HomeExamItem(
         title: '期末考',
         courseName: '计算机网络',
         time: DateTime(2026, 10, 17, 15, 0),
@@ -235,46 +230,43 @@ void main() {
 
     test('checkHomeworkP3 triggers within 48 hours before deadline', () {
       final now = DateTime(2026, 10, 17, 10, 0);
-      final hwDueIn24h = HomeworkModel(
+      final hwDueIn24h = HomeHomeworkItem(
         id: '1',
-        studentId: 'test_student',
         title: '算法大作业',
         courseName: '算法分析',
         endTime: DateTime(2026, 10, 18, 10, 0),
-        status: HomeworkStatus.pending,
+        isPending: true,
       );
       expect(FeedSorter.checkHomeworkP3(homeworks: [hwDueIn24h], currentTime: now), isTrue);
 
-      final hwDueIn72h = HomeworkModel(
+      final hwDueIn72h = HomeHomeworkItem(
         id: '2',
-        studentId: 'test_student',
         title: '数据库实验',
         courseName: '数据库原理',
         endTime: DateTime(2026, 10, 20, 11, 0),
-        status: HomeworkStatus.pending,
+        isPending: true,
       );
       expect(FeedSorter.checkHomeworkP3(homeworks: [hwDueIn72h], currentTime: now), isFalse);
 
-      final hwCompleted = HomeworkModel(
+      final hwCompleted = HomeHomeworkItem(
         id: '3',
-        studentId: 'test_student',
         title: '已完成作业',
         courseName: '软件工程',
         endTime: DateTime(2026, 10, 18, 10, 0),
-        status: HomeworkStatus.completed,
+        isPending: false,
       );
       expect(FeedSorter.checkHomeworkP3(homeworks: [hwCompleted], currentTime: now), isFalse);
     });
 
     test('checkBalanceP4 triggers when balance <= 10', () {
-      final lowInfo = ElectricityBalanceInfo(balance: '9.50');
-      expect(FeedSorter.checkBalanceP4(balances: [lowInfo]), isTrue);
+      const lowInfo = HomeBalanceData(electricityBalance: 9.50);
+      expect(FeedSorter.checkBalanceP4(balance: lowInfo), isTrue);
 
-      final boundaryInfo = ElectricityBalanceInfo(balance: '10.00');
-      expect(FeedSorter.checkBalanceP4(balances: [boundaryInfo]), isTrue);
+      const boundaryInfo = HomeBalanceData(electricityBalance: 10.00);
+      expect(FeedSorter.checkBalanceP4(balance: boundaryInfo), isTrue);
 
-      final normalInfo = ElectricityBalanceInfo(balance: '15.00');
-      expect(FeedSorter.checkBalanceP4(balances: [normalInfo]), isFalse);
+      const normalInfo = HomeBalanceData(electricityBalance: 15.00);
+      expect(FeedSorter.checkBalanceP4(balance: normalInfo), isFalse);
     });
   });
 }
