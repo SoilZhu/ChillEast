@@ -24,12 +24,14 @@ class AuthStorageSnapshot {
 
 /// 安全存储工具类
 class SecureStorageHelper {
-  static final SecureStorageHelper _instance = SecureStorageHelper._internal();
-  factory SecureStorageHelper() => _instance;
+  SecureStorageHelper({
+    FlutterSecureStorage? storage,
+    Logger? logger,
+  })  : _storageOverride = storage,
+        _logger = logger ?? Logger();
 
-  SecureStorageHelper._internal();
-
-  final Logger _logger = Logger();
+  final FlutterSecureStorage? _storageOverride;
+  final Logger _logger;
   late final FlutterSecureStorage _storage;
   bool _initialized = false;
 
@@ -38,14 +40,15 @@ class SecureStorageHelper {
     if (_initialized) return;
 
     try {
-      _storage = const FlutterSecureStorage(
-        aOptions: AndroidOptions(
-          encryptedSharedPreferences: true,
-        ),
-        iOptions: IOSOptions(
-          accessibility: KeychainAccessibility.first_unlock_this_device,
-        ),
-      );
+      _storage = _storageOverride ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(
+              encryptedSharedPreferences: true,
+            ),
+            iOptions: IOSOptions(
+              accessibility: KeychainAccessibility.first_unlock_this_device,
+            ),
+          );
       _initialized = true;
       _logger.i('SecureStorageHelper initialized');
     } catch (e) {

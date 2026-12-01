@@ -7,21 +7,17 @@ import '../network/cookie_manager.dart';
 import '../utils/app_logger.dart';
 
 final ydjwxtAuthServiceProvider = Provider<YdjwxtAuthService>((ref) {
-  final cookieManager = ref.watch(appCookieManagerProvider);
-  if (identical(cookieManager, AppCookieManager())) {
-    return YdjwxtAuthService();
-  }
-  return YdjwxtAuthService.withDeps(cookieManager: cookieManager);
+  return YdjwxtAuthService(
+    cookieManager: ref.watch(appCookieManagerProvider),
+  );
 });
 
 class YdjwxtAuthService {
-  static final YdjwxtAuthService _instance = YdjwxtAuthService._internal();
-  factory YdjwxtAuthService() => _instance;
-
-  YdjwxtAuthService.withDeps({AppCookieManager? cookieManager})
+  YdjwxtAuthService({AppCookieManager? cookieManager})
       : _cookieManager = cookieManager ?? AppCookieManager();
 
-  YdjwxtAuthService._internal() : this.withDeps();
+  YdjwxtAuthService.withDeps({AppCookieManager? cookieManager})
+      : this(cookieManager: cookieManager);
 
   final AppCookieManager _cookieManager;
 

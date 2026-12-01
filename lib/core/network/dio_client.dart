@@ -8,25 +8,21 @@ import '../utils/app_logger.dart';
 import 'package:logger/logger.dart';
 
 final dioClientProvider = Provider<DioClient>((ref) {
-  final cookieManager = ref.watch(appCookieManagerProvider);
-  if (identical(cookieManager, AppCookieManager())) {
-    return DioClient();
-  }
-  return DioClient.withDeps(cookieManager: cookieManager);
+  return DioClient(cookieManager: ref.watch(appCookieManagerProvider));
 });
 
-/// Dio 网络请求单例封装
+/// Dio 网络请求封装
 class DioClient {
-  static final DioClient _instance = DioClient._internal();
-  factory DioClient() => _instance;
-
-  DioClient.withDeps({
+  DioClient({
     AppCookieManager? cookieManager,
     Logger? logger,
   })  : _cookieManager = cookieManager ?? AppCookieManager(),
         _logger = logger ?? AppLogger.instance;
 
-  DioClient._internal() : this.withDeps();
+  DioClient.withDeps({
+    AppCookieManager? cookieManager,
+    Logger? logger,
+  }) : this(cookieManager: cookieManager, logger: logger);
 
   final AppCookieManager _cookieManager;
   late Dio _dio;

@@ -14,16 +14,16 @@ final updateServiceProvider =
     Provider<UpdateService>((ref) => UpdateService());
 
 class UpdateService {
-  static final UpdateService _instance = UpdateService._internal();
-  factory UpdateService() => _instance;
-
-  UpdateService.withDeps({
+  UpdateService({
     Dio? dio,
     Logger? logger,
   })  : _dio = dio ?? Dio(),
         _logger = logger ?? Logger();
 
-  UpdateService._internal() : this.withDeps();
+  UpdateService.withDeps({
+    Dio? dio,
+    Logger? logger,
+  }) : this(dio: dio, logger: logger);
 
   final Dio _dio;
   final Logger _logger;

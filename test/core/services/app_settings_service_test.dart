@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/services/app_settings_service.dart';
 import 'package:ChillEast/core/state/locale_provider.dart';
+import 'package:ChillEast/core/utils/secure_storage_helper.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +28,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
-    settingsService = AppSettingsService();
+    settingsService = AppSettingsService(secureStorage: SecureStorageHelper());
   });
 
   group('AppSettingsService Language Code Validation & Normalization', () {

@@ -11,15 +11,9 @@ import 'course_live_service.dart';
 import 'flyme_live_service.dart';
 
 final liveSchedulerProvider = Provider<LiveScheduler>((ref) {
-  final courseLive = ref.watch(courseLiveServiceProvider);
-  final flymeLive = ref.watch(flymeLiveServiceProvider);
-  if (identical(courseLive, CourseLiveService()) &&
-      identical(flymeLive, FlymeLiveService())) {
-    return LiveScheduler();
-  }
-  return LiveScheduler.withDeps(
-    courseLiveService: courseLive,
-    flymeLiveService: flymeLive,
+  return LiveScheduler(
+    courseLiveService: ref.watch(courseLiveServiceProvider),
+    flymeLiveService: ref.watch(flymeLiveServiceProvider),
   );
 });
 
@@ -44,23 +38,26 @@ class LiveWindow {
   DateTime get windowStart => start.subtract(Duration(minutes: leadMin));
 }
 
-/// 实时卡调度器（单例）。
+/// 实时卡调度器。
 ///
 /// - 前台/进程存活：30s tick + resume 即时对账，发卡/按分钟更新/到点撤卡。
 /// - 进程被杀：靠原生精确闹钟（live_alarm 通道，Dart 算好窗口一次性编排，
 ///   事件持久化在原生侧，开机/覆盖安装后自动重建）。
 /// - 通道由开关快照决定：flyme 开 → 走 Flyme，否则走 AOSP。
 class LiveScheduler {
-  static final LiveScheduler _instance = LiveScheduler._internal();
-  factory LiveScheduler() => _instance;
+  LiveScheduler({
+    CourseLiveService? courseLiveService,
+    FlymeLiveService? flymeLiveService,
+  })  : _courseLiveService = courseLiveService ?? CourseLiveService(),
+        _flymeLiveService = flymeLiveService ?? const FlymeLiveService();
 
   LiveScheduler.withDeps({
     CourseLiveService? courseLiveService,
     FlymeLiveService? flymeLiveService,
-  })  : _courseLiveService = courseLiveService ?? CourseLiveService(),
-        _flymeLiveService = flymeLiveService ?? FlymeLiveService();
-
-  LiveScheduler._internal() : this.withDeps();
+  }) : this(
+          courseLiveService: courseLiveService,
+          flymeLiveService: flymeLiveService,
+        );
 
   final CourseLiveService _courseLiveService;
   final FlymeLiveService _flymeLiveService;

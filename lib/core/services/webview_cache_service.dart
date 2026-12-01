@@ -5,14 +5,12 @@ import 'package:path_provider/path_provider.dart';
 import '../utils/app_logger.dart';
 
 final webviewCacheServiceProvider =
-    Provider<WebViewCacheService>((ref) => WebViewCacheService());
+    Provider<WebViewCacheService>((ref) => const WebViewCacheService());
 
 /// WebView 缓存管理服务
 /// 负责控制、清理与限制 InAppWebView 产生的磁盘缓存与离线存储 (LocalStorage/IndexedDB)
 class WebViewCacheService {
-  static final WebViewCacheService _instance = WebViewCacheService._internal();
-  factory WebViewCacheService() => _instance;
-  WebViewCacheService._internal();
+  const WebViewCacheService();
 
   static final _logger = AppLogger.instance;
 

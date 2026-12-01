@@ -12,9 +12,7 @@ final courseLiveServiceProvider =
 /// 原生实现见 android/.../CourseLiveManager.kt，经 MethodChannel("course_live") 调用。
 /// 非 Android / API < 36 的设备上所有能力查询都返回 false，调用 upsert 为空操作。
 class CourseLiveService {
-  static final CourseLiveService _instance = CourseLiveService._internal();
-  factory CourseLiveService() => _instance;
-  CourseLiveService._internal();
+  CourseLiveService();
 
   static const MethodChannel _channel = MethodChannel('course_live');
 

@@ -13,12 +13,9 @@ final appCookieManagerProvider =
 /// 全局 Cookie 管理器
 /// 负责在 Dio 和 InAppWebView 之间同步和持久化 Cookie
 class AppCookieManager {
-  static final AppCookieManager _instance = AppCookieManager._internal();
-  factory AppCookieManager() => _instance;
-  
-  AppCookieManager._internal();
-  
-  final Logger _logger = Logger();
+  AppCookieManager({Logger? logger}) : _logger = logger ?? Logger();
+
+  final Logger _logger;
   
   // Dio 的 CookieJar
   late PersistCookieJar _dioCookieJar;

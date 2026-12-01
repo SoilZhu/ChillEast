@@ -1,4 +1,5 @@
 import '../../services/app_settings_service.dart';
+import '../../utils/secure_storage_helper.dart';
 import '../models/mcp_tool.dart';
 
 /// MCP Tool: 应用设置查询与配置 (manage_settings)
@@ -9,7 +10,8 @@ class SettingsTool {
     AppSettingsService? service,
     String toolName = toolName,
   }) {
-    final settingsService = service ?? AppSettingsService();
+    final settingsService =
+        service ?? AppSettingsService(secureStorage: SecureStorageHelper());
 
     return McpTool(
       name: toolName,

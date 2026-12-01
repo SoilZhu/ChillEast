@@ -13,16 +13,16 @@ final notificationServiceProvider =
     Provider<NotificationService>((ref) => NotificationService());
 
 class NotificationService {
-  static final NotificationService _instance = NotificationService._internal();
-  factory NotificationService() => _instance;
-
-  NotificationService.withDeps({
+  NotificationService({
     FlutterLocalNotificationsPlugin? plugin,
     Logger? logger,
   })  : _notificationsPlugin = plugin ?? FlutterLocalNotificationsPlugin(),
         _logger = logger ?? Logger();
 
-  NotificationService._internal() : this.withDeps();
+  NotificationService.withDeps({
+    FlutterLocalNotificationsPlugin? plugin,
+    Logger? logger,
+  }) : this(plugin: plugin, logger: logger);
 
   final FlutterLocalNotificationsPlugin _notificationsPlugin;
   final Logger _logger;
