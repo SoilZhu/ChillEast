@@ -117,8 +117,9 @@ void main() {
       expect(find.text('两天的课程互相交换'), findsOneWidget);
 
       // 测试周次选择后再选择星期，周次不会跳回
-      // 1. 打开原周次下拉菜单并选择第5周
-      await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, '原周次'));
+      // 1. 打开原周次下拉菜单并选择第一个实际可用选项
+      await tester
+          .tap(find.widgetWithText(DropdownButtonFormField<int>, '原周次'));
       await tester.pumpAndSettle();
       // 选择第一个实际可用周次，避免依赖当前周次或本地化文本。
       final availableWeek = find.byType(DropdownMenuItem<int>).first;
@@ -127,18 +128,20 @@ void main() {
         matching: find.byType(Text),
       );
       await tester.ensureVisible(availableWeekText);
-      await tester.tap(availableWeekText);
+      await tester.tap(availableWeek);
       await tester.pumpAndSettle();
 
       // 2. 打开原星期下拉菜单并选择周二
-      await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, '原星期'));
+      await tester
+          .tap(find.widgetWithText(DropdownButtonFormField<int>, '原星期'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('周二').last);
       await tester.pumpAndSettle();
 
-      // 3. 验证原周次仍然保持为第5周，没有跳回去
+      // 3. 验证原周次选择后没有跳回去
       // 选择星期后对话框保持打开，确认控件仍存在。
-      expect(find.widgetWithText(DropdownButtonFormField<int>, '原周次'), findsOneWidget);
+      expect(find.widgetWithText(DropdownButtonFormField<int>, '原周次'),
+          findsOneWidget);
 
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
@@ -147,9 +150,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('停课'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(DropdownButtonFormField<int>, '起始周'), findsOneWidget);
-      expect(find.widgetWithText(DropdownButtonFormField<int>, '结束周'), findsOneWidget);
-      expect(find.widgetWithText(DropdownButtonFormField<int>, '星期'), findsNWidgets(2));
+      expect(find.widgetWithText(DropdownButtonFormField<int>, '起始周'),
+          findsOneWidget);
+      expect(find.widgetWithText(DropdownButtonFormField<int>, '结束周'),
+          findsOneWidget);
+      expect(find.widgetWithText(DropdownButtonFormField<int>, '星期'),
+          findsNWidgets(2));
       expect(find.text('指定节次'), findsOneWidget);
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
