@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../library/models/library_models.dart';
-import '../../library/providers/library_provider.dart';
-import '../../library/screens/library_home_screen.dart';
 import '../controllers/home_split_navigation.dart';
+import '../models/home_feed_models.dart';
+import '../providers/home_hooks.dart';
 
 /// Displays today's library seat reservations with sign-in, sign-back, and
 /// cancel actions on the home feed.
@@ -19,7 +18,7 @@ class HomeLibrarySeatSection extends ConsumerWidget {
 
   /// Returns true when at least one library reservation exists for today.
   static bool hasContent(WidgetRef ref) {
-    final reserves = ref.watch(cachedLibraryReserveProvider).valueOrNull ?? [];
+    final reserves = ref.watch(homeLibraryReservesProvider).valueOrNull ?? [];
     if (reserves.isEmpty) return false;
     final now = DateTime.now();
     final todayStr = DateFormat('yyyy-MM-dd').format(now);
@@ -32,7 +31,7 @@ class HomeLibrarySeatSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cachedReservesAsync = ref.watch(cachedLibraryReserveProvider);
+    final cachedReservesAsync = ref.watch(homeLibraryReservesProvider);
     final reserves = cachedReservesAsync.valueOrNull ?? [];
     if (reserves.isEmpty) {
       return const SizedBox.shrink();
@@ -69,7 +68,7 @@ class HomeLibrarySeatSection extends ConsumerWidget {
           _LibrarySeatItemCard(
             reserve: todayReserves[i],
             isDark: isDark,
-            onTap: () => onNavigate(const LibraryHomeScreen(), id: 'library'),
+            onTap: () => onNavigate('/library', id: 'library'),
             onCancel: () =>
                 _handleCancelLibraryReserve(context, ref, todayReserves[i]),
             onSignIn: () =>
@@ -87,13 +86,12 @@ class HomeLibrarySeatSection extends ConsumerWidget {
   Future<void> _handleSignInLibraryReserve(
     BuildContext context,
     WidgetRef ref,
-    LibraryReserveModel reserve,
+    HomeLibraryReserveItem reserve,
   ) async {
     final l10n = context.l10n;
     try {
-      final success = await ref
-          .read(cachedLibraryReserveProvider.notifier)
-          .signInSeat(reserve);
+      final signIn = ref.read(homeLibrarySignInProvider);
+      final success = signIn != null ? await signIn(reserve) : false;
 
       if (context.mounted && success) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -123,7 +121,7 @@ class HomeLibrarySeatSection extends ConsumerWidget {
   Future<void> _handleSignBackLibraryReserve(
     BuildContext context,
     WidgetRef ref,
-    LibraryReserveModel reserve,
+    HomeLibraryReserveItem reserve,
   ) async {
     final l10n = context.l10n;
     final confirm = await _showConfirmDialog(
@@ -140,9 +138,8 @@ class HomeLibrarySeatSection extends ConsumerWidget {
     if (confirm != true || !context.mounted) return;
 
     try {
-      final success = await ref
-          .read(cachedLibraryReserveProvider.notifier)
-          .signBackSeat(reserve);
+      final signBack = ref.read(homeLibrarySignBackProvider);
+      final success = signBack != null ? await signBack(reserve) : false;
       if (context.mounted && success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.signBackSuccess)),
@@ -160,7 +157,7 @@ class HomeLibrarySeatSection extends ConsumerWidget {
   Future<void> _handleCancelLibraryReserve(
     BuildContext context,
     WidgetRef ref,
-    LibraryReserveModel reserve,
+    HomeLibraryReserveItem reserve,
   ) async {
     final l10n = context.l10n;
     final confirm = await _showConfirmDialog(
@@ -176,9 +173,8 @@ class HomeLibrarySeatSection extends ConsumerWidget {
 
     if (confirm == true && context.mounted) {
       try {
-        final success = await ref
-            .read(cachedLibraryReserveProvider.notifier)
-            .cancelReservation(reserve.id);
+        final cancel = ref.read(homeLibraryCancelProvider);
+        final success = cancel != null ? await cancel(reserve.id) : false;
         if (context.mounted && success) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(l10n.reserveCancelledSuccess)),
@@ -262,7 +258,7 @@ class HomeLibrarySeatSection extends ConsumerWidget {
 }
 
 class _LibrarySeatItemCard extends StatelessWidget {
-  final LibraryReserveModel reserve;
+  final HomeLibraryReserveItem reserve;
   final bool isDark;
   final VoidCallback onTap;
   final VoidCallback onCancel;
@@ -283,7 +279,7 @@ class _LibrarySeatItemCard extends StatelessWidget {
     final timeFormat = DateFormat('HH:mm');
     final timeRange =
         '${timeFormat.format(reserve.startTime)}-${timeFormat.format(reserve.endTime)}';
-    final canSignBack = reserve.reserveStatus.canSignBack;
+    final canSignBack = reserve.canSignBack;
 
     return Container(
       decoration: BoxDecoration(

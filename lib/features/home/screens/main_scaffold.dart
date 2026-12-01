@@ -6,12 +6,8 @@ import '../../../core/ai/ai_provider.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/state/widget_action_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../cloudisk/screens/cloud_sync_prompt_screen.dart';
-import '../../homework/screens/homework_screen.dart';
-import '../../notice/screens/notice_list_screen.dart';
-import '../../timetable/screens/timetable_screen.dart';
-import '../../workspace/screens/functions_screen.dart';
 import '../controllers/main_lifecycle_coordinator.dart';
+import '../providers/home_hooks.dart';
 import '../widgets/ai_assistant_overlay.dart';
 import '../widgets/main_navigation_chrome.dart';
 import '../widgets/md2_top_indicator.dart';
@@ -152,12 +148,17 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
 
   // 根据登录状态动态生成页面列表
   List<Widget> _getPages(AuthStatus status) {
+    final extraTabs = ref.read(homeTabWidgetsProvider);
     return [
       HomeScreen(onNavigateToTab: switchToTab),
-      const TimetableScreen(),
-      const HomeworkScreen(), // ✅ 作业待办
-      const NoticeListScreen(),
-      const FunctionsScreen(),
+      if (extraTabs != null && extraTabs.length == 4)
+        ...extraTabs
+      else ...[
+        const SizedBox.shrink(),
+        const SizedBox.shrink(),
+        const SizedBox.shrink(),
+        const SizedBox.shrink(),
+      ],
     ];
   }
 
@@ -190,14 +191,14 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     });
 
     // 登录后同步推荐：以顶层弹窗盖在主页之上，同一会话只推一次
-    ref.listen<bool>(cloudSyncPromptPendingProvider, (previous, next) {
+    ref.listen<bool>(homeCloudSyncPromptPendingProvider, (previous, next) {
       if (next == true) {
         _coordinator.pushCloudSyncPrompt();
       } else {
         _coordinator.resetPromptPushed();
       }
     });
-    if (ref.watch(cloudSyncPromptPendingProvider) &&
+    if (ref.watch(homeCloudSyncPromptPendingProvider) &&
         !_coordinator.isPromptPushed) {
       _coordinator.pushCloudSyncPrompt();
     }

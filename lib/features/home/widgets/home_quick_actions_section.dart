@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../profile/models/appearance_state.dart';
-import '../../profile/providers/appearance_provider.dart';
 import '../controllers/home_split_navigation.dart';
+import '../models/home_feed_models.dart';
+import '../providers/home_hooks.dart';
 import 'quick_action_router.dart';
 
 /// Paginated quick-actions grid displayed at the top of the home feed.
@@ -40,7 +40,7 @@ class _HomeQuickActionsSectionState
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final isLoggedIn = authState.status == AuthStatus.authenticated;
-    final appearance = ref.watch(appearanceProvider);
+    final appearance = ref.watch(homeAppearanceConfigProvider);
     final visibleItems =
         appearance.homeItems.where((item) => item.isVisible).toList();
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -153,7 +153,7 @@ class _HomeQuickActionsSectionState
 
   Widget _buildQuickGrid(
     BuildContext context, {
-    required List<FunctionItem> items,
+    required List<HomeQuickActionItem> items,
     required bool showMore,
     required bool isDark,
     required bool isLoggedIn,
@@ -182,7 +182,7 @@ class _HomeQuickActionsSectionState
               context,
               ref,
               item.id,
-              onNavigate: (screen, id) => widget.onNavigate(screen, id: id),
+              onNavigate: widget.onNavigate,
             ),
           );
         }

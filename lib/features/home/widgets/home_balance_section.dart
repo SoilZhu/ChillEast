@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/router/app_navigator.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../workspace/providers/campus_card_cache_provider.dart';
-import '../../workspace/providers/electricity_cache_provider.dart';
-import '../../workspace/screens/campus_card_recharge_screen.dart';
-import '../../workspace/screens/electricity_recharge_screen.dart';
 import '../controllers/home_split_navigation.dart';
+import '../models/home_feed_models.dart';
+import '../providers/home_hooks.dart';
 
 class _ElectricityRoomDisplayData {
   final String title;
@@ -24,11 +22,10 @@ class _ElectricityRoomDisplayData {
 
   factory _ElectricityRoomDisplayData.fromSlot({
     required BuildContext context,
-    required DormitoryElectricityState eleState,
-    required int slot,
+    required HomeElectricitySlot room,
+    required bool isElectricityLoading,
     required bool isDark,
   }) {
-    final room = eleState.rooms[slot]!;
     final roomDisplayName =
         room.roomName.isNotEmpty ? room.roomName : room.roomId;
     final eleTitle = room.areaName.isNotEmpty
@@ -43,14 +40,12 @@ class _ElectricityRoomDisplayData {
       eleSubtitle = roomDisplayName;
     }
 
-    final balanceInfo =
-        (slot < eleState.balances.length) ? eleState.balances[slot] : null;
-    final balanceText = balanceInfo != null
-        ? '¥${_formatElectricityBalance(balanceInfo.balance)}'
-        : (eleState.isLoading ? '...' : '¥--');
+    final rawBal = room.rawBalance;
+    final balanceText = rawBal != null
+        ? '¥${_formatElectricityBalance(rawBal)}'
+        : (isElectricityLoading ? '...' : '¥--');
 
-    final double? eleBal =
-        balanceInfo != null ? double.tryParse(balanceInfo.balance) : null;
+    final double? eleBal = rawBal != null ? double.tryParse(rawBal) : null;
     final bool isLowBalance = eleBal != null && eleBal <= 10.0;
     final Color eleBalanceColor = isLowBalance
         ? const Color(0xFFE53935)
@@ -86,60 +81,49 @@ class HomeBalanceSection extends ConsumerWidget {
 
   /// Returns true when electricity or campus card balance should render.
   static bool hasContent(WidgetRef ref) {
-    final cardInfo = ref.watch(campusCardCacheProvider).valueOrNull;
-    final eleState = ref.watch(electricityCacheProvider);
-    final hasAnyRoom = eleState.rooms.any((r) => r != null);
+    final balance = ref.watch(homeBalanceProvider);
     final isAuthenticated =
         ref.watch(authStateProvider).status == AuthStatus.authenticated;
-    return cardInfo != null || hasAnyRoom || isAuthenticated;
+    return balance.hasCardInfo ||
+        balance.electricitySlots.isNotEmpty ||
+        isAuthenticated;
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cachedCardAsync = ref.watch(campusCardCacheProvider);
-    final cardInfo = cachedCardAsync.valueOrNull;
-
-    final eleState = ref.watch(electricityCacheProvider);
-    final hasAnyRoom = eleState.rooms.any((r) => r != null);
+    final balance = ref.watch(homeBalanceProvider);
+    final hasAnyRoom = balance.electricitySlots.isNotEmpty;
 
     final authState = ref.watch(authStateProvider);
     final isAuthenticated = authState.status == AuthStatus.authenticated;
 
-    if (cardInfo == null && !hasAnyRoom && !isAuthenticated) {
+    if (!balance.hasCardInfo && !hasAnyRoom && !isAuthenticated) {
       return const SizedBox.shrink();
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final List<Widget> cards = [];
 
-    // 1. 宿舍电费卡片（若保存了两个宿舍，合并为一个卡片，且只有一个电的 icon）
-    final validRoomSlots = <int>[];
-    for (int i = 0; i < eleState.rooms.length; i++) {
-      if (eleState.rooms[i] != null) {
-        validRoomSlots.add(i);
-      }
-    }
-
-    if (validRoomSlots.length > 1) {
-      final isEleSelected = validRoomSlots.any(
-        (slot) => selectedActionId == 'ele_recharge_$slot',
+    if (balance.electricitySlots.length > 1) {
+      final isEleSelected = balance.electricitySlots.any(
+        (s) => selectedActionId == 'ele_recharge_${s.slot}',
       );
       cards.add(
         _buildMergedElectricityCard(
           context: context,
           ref: ref,
-          roomSlots: validRoomSlots,
-          eleState: eleState,
+          slots: balance.electricitySlots,
+          isElectricityLoading: balance.isElectricityLoading,
           isDark: isDark,
           isSelected: isEleSelected,
         ),
       );
-    } else if (validRoomSlots.length == 1) {
-      final i = validRoomSlots.first;
+    } else if (balance.electricitySlots.length == 1) {
+      final room = balance.electricitySlots.first;
       final data = _ElectricityRoomDisplayData.fromSlot(
         context: context,
-        eleState: eleState,
-        slot: i,
+        room: room,
+        isElectricityLoading: balance.isElectricityLoading,
         isDark: isDark,
       );
 
@@ -152,29 +136,31 @@ class HomeBalanceSection extends ConsumerWidget {
           subtitle: data.subtitle,
           balanceText: data.balanceText,
           balanceColor: data.balanceColor,
-          onTap: () => _openElectricity(context, ref, initialSlot: i),
+          onTap: () => _openElectricity(context, ref, initialSlot: room.slot),
           isDark: isDark,
-          isSelected: selectedActionId == 'ele_recharge_$i',
+          isSelected: selectedActionId == 'ele_recharge_${room.slot}',
         ),
       );
     }
 
     // 2. 校园卡卡片
-    if (cardInfo != null || isAuthenticated) {
+    if (balance.hasCardInfo || isAuthenticated) {
       final String cardSubtitle;
       final String balanceText;
-      if (cardInfo != null) {
-        if (cardInfo.name.isNotEmpty && cardInfo.idserial.isNotEmpty) {
-          cardSubtitle = '${cardInfo.name} · ${cardInfo.idserial}';
-        } else if (cardInfo.idserial.isNotEmpty) {
-          cardSubtitle = cardInfo.idserial;
+      if (balance.hasCardInfo) {
+        final name = balance.cardName ?? '';
+        final idserial = balance.cardIdSerial ?? '';
+        if (name.isNotEmpty && idserial.isNotEmpty) {
+          cardSubtitle = '$name · $idserial';
+        } else if (idserial.isNotEmpty) {
+          cardSubtitle = idserial;
         } else {
           cardSubtitle = context.l10n.funcCampusCard;
         }
-        balanceText = '¥${cardInfo.balance}';
+        balanceText = '¥${balance.cardBalanceText ?? '--'}';
       } else {
         cardSubtitle = context.l10n.campusCardRecharge;
-        balanceText = cachedCardAsync.isLoading ? '...' : '¥--';
+        balanceText = balance.isCardLoading ? '...' : '¥--';
       }
 
       cards.add(
@@ -308,8 +294,8 @@ class HomeBalanceSection extends ConsumerWidget {
   Widget _buildMergedElectricityCard({
     required BuildContext context,
     required WidgetRef ref,
-    required List<int> roomSlots,
-    required DormitoryElectricityState eleState,
+    required List<HomeElectricitySlot> slots,
+    required bool isElectricityLoading,
     required bool isDark,
     bool isSelected = false,
   }) {
@@ -338,14 +324,14 @@ class HomeBalanceSection extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (int idx = 0; idx < roomSlots.length; idx++) ...[
+              for (int idx = 0; idx < slots.length; idx++) ...[
                 if (idx > 0) const SizedBox(height: 12),
                 () {
-                  final slot = roomSlots[idx];
+                  final room = slots[idx];
                   final data = _ElectricityRoomDisplayData.fromSlot(
                     context: context,
-                    eleState: eleState,
-                    slot: slot,
+                    room: room,
+                    isElectricityLoading: isElectricityLoading,
                     isDark: isDark,
                   );
 
@@ -354,7 +340,7 @@ class HomeBalanceSection extends ConsumerWidget {
                     onTap: () => _openElectricity(
                       context,
                       ref,
-                      initialSlot: slot,
+                      initialSlot: room.slot,
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -428,16 +414,12 @@ class HomeBalanceSection extends ConsumerWidget {
 
   Future<void> _openCampusCard(BuildContext context, WidgetRef ref) async {
     if (canHomeSplitScreen(context)) {
-      onNavigate(const CampusCardRechargeScreen(), id: 'campus_card');
+      onNavigate('/recharge', id: 'campus_card');
       return;
     }
-    await AppNavigator.push(
-      context,
-      '/recharge',
-      fallbackBuilder: (_) => const CampusCardRechargeScreen(),
-    );
+    await context.push('/recharge');
     if (context.mounted) {
-      ref.read(campusCardCacheProvider.notifier).refresh();
+      ref.read(homeRefreshDetailCachesProvider)?.call();
     }
   }
 
@@ -448,20 +430,18 @@ class HomeBalanceSection extends ConsumerWidget {
   }) async {
     if (canHomeSplitScreen(context)) {
       onNavigate(
-        ElectricityRechargeScreen(initialSlot: initialSlot),
+        '/electricity_recharge',
+        extra: {'initialSlot': initialSlot},
         id: 'ele_recharge_$initialSlot',
       );
       return;
     }
-    await AppNavigator.push(
-      context,
+    await context.push(
       '/electricity_recharge',
       extra: {'initialSlot': initialSlot},
-      fallbackBuilder: (_) =>
-          ElectricityRechargeScreen(initialSlot: initialSlot),
     );
     if (context.mounted) {
-      ref.read(electricityCacheProvider.notifier).refresh();
+      ref.read(homeRefreshDetailCachesProvider)?.call();
     }
   }
 }

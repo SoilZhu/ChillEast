@@ -2,18 +2,20 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/state/auth_state.dart';
-import '../../workspace/services/campus_card_service.dart';
+import '../providers/home_hooks.dart';
 
 /// Pre-warms the payment code endpoint in the background when authenticated so
 /// opening the payment code screen hits the service cache immediately.
 void prewarmPaymentCode(WidgetRef ref) {
   if (ref.read(authStateProvider).status == AuthStatus.authenticated) {
-    final svc = ref.read(campusCardServiceProvider);
-    Future(() async {
-      try {
-        await svc.fetchPaymentCode();
-      } catch (_) {}
-    });
+    final prewarm = ref.read(homePrewarmPaymentCodeProvider);
+    if (prewarm != null) {
+      Future(() async {
+        try {
+          await prewarm();
+        } catch (_) {}
+      });
+    }
   }
 }
 

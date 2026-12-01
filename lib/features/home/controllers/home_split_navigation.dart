@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/router/app_navigator.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/widgets/embedded_detail_pane.dart';
-import '../../leave/providers/leave_cache_provider.dart';
-import '../../questionnaire/providers/questionnaire_cache_provider.dart';
-import '../../repairs/providers/repair_cache_provider.dart';
-import '../../workspace/providers/campus_card_cache_provider.dart';
-import '../../workspace/providers/electricity_cache_provider.dart';
+import '../providers/home_hooks.dart';
 
-/// Signature for navigating to a secondary screen from the home feed, optionally
-/// highlighting the triggering item via [id] in split-screen mode.
-typedef HomeNavigateCallback = void Function(Widget screen, {String? id});
+export '../providers/home_hooks.dart' show HomeNavigateCallback;
 
 /// Returns whether the current viewport has enough width to display the
 /// split-screen detail pane alongside the home feed.
@@ -46,11 +40,7 @@ class HomeResponsiveFeedLayout extends ConsumerWidget {
   });
 
   void _refreshDetailCaches(WidgetRef ref) {
-    ref.read(campusCardCacheProvider.notifier).refresh();
-    ref.read(electricityCacheProvider.notifier).refresh();
-    ref.read(leaveCacheProvider.notifier).refresh();
-    ref.read(repairCacheProvider.notifier).refresh();
-    ref.read(questionnaireCacheProvider.notifier).refresh();
+    ref.read(homeRefreshDetailCachesProvider)?.call();
   }
 
   @override
@@ -67,12 +57,7 @@ class HomeResponsiveFeedLayout extends ConsumerWidget {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!context.mounted) return;
             onCompleteTransitionToRoute();
-            AppNavigator.push(
-              context,
-              '/_screen',
-              extra: screenToOpen,
-              fallbackBuilder: (_) => screenToOpen,
-            );
+            context.push('/_screen', extra: screenToOpen);
           });
         }
 
