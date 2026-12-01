@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../../core/constants/app_constants.dart';
@@ -59,37 +59,33 @@ class RepairService {
 
   static const catalogs = <RepairCatalog>[
     RepairCatalog(
-        id: '5bbbaf0a-b7b7-11eb-b305-4bcc6b2984af',
-        title: '后勤报修',
-        subtitle: '宿舍、公共设施与生活服务',
-        department: '后勤保障中心',
-        processId: '4e2cc26d-08b4-4cab-a3a7-fba23a23e11d',
-        color: Color(0xFFEF6C00),
-        icon: Icons.home_repair_service_outlined),
+      id: '5bbbaf0a-b7b7-11eb-b305-4bcc6b2984af',
+      title: '后勤报修',
+      subtitle: '宿舍、公共设施与生活服务',
+      department: '后勤保障中心',
+      processId: '4e2cc26d-08b4-4cab-a3a7-fba23a23e11d',
+    ),
     RepairCatalog(
-        id: 'b4435ca0-99f6-11ec-bf7a-177427586306',
-        title: '校园网络报修',
-        subtitle: '无线网络、网线与校园网故障',
-        department: '信息与网络中心',
-        processId: 'd86a31ef-6e54-4da5-8c8f-a881986ec422',
-        color: Color(0xFF1976D2),
-        icon: Icons.wifi_tethering_error_rounded),
+      id: 'b4435ca0-99f6-11ec-bf7a-177427586306',
+      title: '校园网络报修',
+      subtitle: '无线网络、网线与校园网故障',
+      department: '信息与网络中心',
+      processId: 'd86a31ef-6e54-4da5-8c8f-a881986ec422',
+    ),
     RepairCatalog(
-        id: 'f11e3e78-9ace-11ec-9f07-f7b2f4ca88d7',
-        title: '一校通报修',
-        subtitle: '一卡通、数字校园与信息化设备',
-        department: '信息与网络中心',
-        processId: 'aa21a42a-a2f7-48a7-aae6-fc374e4ebc44',
-        color: Color(0xFFD84315),
-        icon: Icons.devices_other_outlined),
+      id: 'f11e3e78-9ace-11ec-9f07-f7b2f4ca88d7',
+      title: '一校通报修',
+      subtitle: '一卡通、数字校园与信息化设备',
+      department: '信息与网络中心',
+      processId: 'aa21a42a-a2f7-48a7-aae6-fc374e4ebc44',
+    ),
     RepairCatalog(
-        id: 'ffa62964-9539-11ec-a409-0f7763ad71f7',
-        title: '业务系统报修',
-        subtitle: '教务、门户及其他业务系统',
-        department: '信息与网络中心',
-        processId: 'f83a50f6-95f9-41d9-bf27-851f340035a4',
-        color: Color(0xFF00897B),
-        icon: Icons.apps_outlined),
+      id: 'ffa62964-9539-11ec-a409-0f7763ad71f7',
+      title: '业务系统报修',
+      subtitle: '教务、门户及其他业务系统',
+      department: '信息与网络中心',
+      processId: 'f83a50f6-95f9-41d9-bf27-851f340035a4',
+    ),
   ];
 
   Dio get _dio => _client ?? DioClient().dio;
@@ -100,6 +96,32 @@ class RepairService {
     _repairSessionReady = false;
     _bxptUserId = null;
     _repairSessionFuture = null;
+  }
+
+  /// Fetches authenticated image bytes from the repair platform.
+  /// Returns `null` if the response is empty, non-200, or not an image payload.
+  Future<Uint8List?> fetchAuthenticatedImageBytes(String url) async {
+    final res = await _dio.get<List<int>>(
+      url,
+      options: Options(
+        responseType: ResponseType.bytes,
+        headers: const {
+          'Referer': '$baseUrl/relax/mobile/index.html',
+        },
+      ),
+    );
+    final data = res.data;
+    if (data == null || data.isEmpty) {
+      return null;
+    }
+    final contentType = res.headers.value(HttpHeaders.contentTypeHeader) ?? '';
+    if (res.statusCode != 200 ||
+        (!contentType.toLowerCase().startsWith('image/') &&
+            !contentType.toLowerCase().startsWith('application/octet-stream') &&
+            contentType.isNotEmpty)) {
+      return null;
+    }
+    return Uint8List.fromList(data);
   }
 
   /// The campus repair platform has its own CAS service endpoint. The normal

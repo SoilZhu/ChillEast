@@ -3,15 +3,70 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/ai_provider.dart';
 import '../state/locale_provider.dart';
 import '../utils/secure_storage_helper.dart';
-import '../../features/cloudisk/services/cloud_backup_manager.dart';
-import '../../features/profile/providers/settings_provider.dart';
-import '../../features/timetable/services/timetable_storage.dart';
+
+/// Feature-agnostic hooks injected at app startup via [AppSettingsRegistry].
+class AppSettingsHooks {
+  final Future<void> Function(Ref ref, int minutes)? setReminderMinutes;
+  final Future<void> Function(Ref ref, double hours)? setHomeworkReminderHours;
+  final Future<void> Function(Ref ref, int minutes)? setLibraryReminderMinutes;
+  final Future<void> Function(Ref ref, bool enabled)? setCourseLiveEnabled;
+  final Future<void> Function(Ref ref, bool enabled)? setFlymeLiveEnabled;
+  final Future<void> Function(Ref ref, bool enabled)?
+      setTimetableAutoSyncEnabled;
+  final Future<void> Function(Ref ref, bool enabled)?
+      setCloudBackupAutoSyncEnabled;
+  final Future<void> Function(Ref ref, DateTime monday)?
+      setManualFirstWeekMonday;
+  final Future<DateTime?> Function()? readManualFirstWeekMonday;
+  final Future<void> Function(DateTime monday)? saveManualFirstWeekMonday;
+  final void Function()? markCloudBackupDirty;
+
+  const AppSettingsHooks({
+    this.setReminderMinutes,
+    this.setHomeworkReminderHours,
+    this.setLibraryReminderMinutes,
+    this.setCourseLiveEnabled,
+    this.setFlymeLiveEnabled,
+    this.setTimetableAutoSyncEnabled,
+    this.setCloudBackupAutoSyncEnabled,
+    this.setManualFirstWeekMonday,
+    this.readManualFirstWeekMonday,
+    this.saveManualFirstWeekMonday,
+    this.markCloudBackupDirty,
+  });
+}
+
+/// Global registry decoupling [AppSettingsService] from feature modules.
+class AppSettingsRegistry {
+  AppSettingsRegistry._();
+
+  static final AppSettingsRegistry instance = AppSettingsRegistry._();
+
+  AppSettingsHooks _hooks = const AppSettingsHooks();
+
+  AppSettingsHooks get hooks => _hooks;
+
+  /// Registers feature-layer implementations during app or test startup.
+  void configure(AppSettingsHooks hooks) {
+    _hooks = hooks;
+  }
+
+  /// Restores safe default behavior (primarily for isolated unit tests).
+  void reset() {
+    _hooks = const AppSettingsHooks();
+  }
+}
 
 /// 应用全局设置读取与管理服务
 class AppSettingsService {
   final Ref? _ref;
 
   AppSettingsService([this._ref]);
+
+  static const String timetableAutoSyncKey = 'timetable_auto_sync_enabled';
+  static const String cloudBackupAutoSyncKey = 'cloud_backup_auto_sync';
+  static const String manualFirstWeekMondayKey =
+      'timetable_first_week_monday_manual';
 
   static const List<int> validCourseReminderMinutes = [
     0,
@@ -50,16 +105,16 @@ class AppSettingsService {
   Future<Map<String, dynamic>> getSettings() async {
     final prefs = await SharedPreferences.getInstance();
     final secure = SecureStorageHelper();
-    final timetableStorage = TimetableStorage();
+    final hooks = AppSettingsRegistry.instance.hooks;
 
     final courseReminder = prefs.getInt('course_reminder_minutes') ?? 0;
     final hwReminder = prefs.getDouble('homework_reminder_hours') ?? 0.0;
     final libReminder = prefs.getInt('library_reminder_minutes') ?? 0;
     final courseLive = prefs.getBool('course_live_enabled') ?? false;
     final flymeLive = prefs.getBool('flyme_live_enabled') ?? false;
-    final timetableSync = prefs.getBool(SettingsNotifier.timetableAutoSyncKey) ?? true;
-    final cloudBackupSync = prefs.getBool(SettingsNotifier.cloudBackupAutoSyncKey) ?? false;
-    final manualMonday = await timetableStorage.readManualFirstWeekMonday();
+    final timetableSync = prefs.getBool(timetableAutoSyncKey) ?? true;
+    final cloudBackupSync = prefs.getBool(cloudBackupAutoSyncKey) ?? false;
+    final manualMonday = await _readManualFirstWeekMonday(prefs, hooks);
     final langCode = prefs.getString(LocaleNotifier.localeKey) ?? 'system';
 
     String? aiApiUrl;
@@ -111,14 +166,15 @@ class AppSettingsService {
     final notices = <String>[];
     final prefs = await SharedPreferences.getInstance();
     final ref = _ref;
+    final hooks = AppSettingsRegistry.instance.hooks;
 
     // 1. 课程提前提醒分钟数
     if (updates.containsKey('course_reminder_minutes')) {
       final raw = updates['course_reminder_minutes'];
       if (raw is num) {
         final snapped = _snapToNearestInt(raw.toInt(), validCourseReminderMinutes);
-        if (ref != null) {
-          await ref.read(settingsProvider.notifier).setReminderMinutes(snapped);
+        if (ref != null && hooks.setReminderMinutes != null) {
+          await hooks.setReminderMinutes!(ref, snapped);
         } else {
           await prefs.setInt('course_reminder_minutes', snapped);
         }
@@ -139,10 +195,8 @@ class AppSettingsService {
           raw.toDouble(),
           validHomeworkReminderHours,
         );
-        if (ref != null) {
-          await ref
-              .read(settingsProvider.notifier)
-              .setHomeworkReminderHours(snapped);
+        if (ref != null && hooks.setHomeworkReminderHours != null) {
+          await hooks.setHomeworkReminderHours!(ref, snapped);
         } else {
           await prefs.setDouble('homework_reminder_hours', snapped);
         }
@@ -161,10 +215,8 @@ class AppSettingsService {
       if (raw is num) {
         final snapped =
             _snapToNearestInt(raw.toInt(), validLibraryReminderMinutes);
-        if (ref != null) {
-          await ref
-              .read(settingsProvider.notifier)
-              .setLibraryReminderMinutes(snapped);
+        if (ref != null && hooks.setLibraryReminderMinutes != null) {
+          await hooks.setLibraryReminderMinutes!(ref, snapped);
         } else {
           await prefs.setInt('library_reminder_minutes', snapped);
         }
@@ -181,10 +233,8 @@ class AppSettingsService {
     if (updates.containsKey('course_live_enabled')) {
       final raw = updates['course_live_enabled'];
       if (raw is bool) {
-        if (ref != null) {
-          await ref
-              .read(settingsProvider.notifier)
-              .setCourseLiveEnabled(raw);
+        if (ref != null && hooks.setCourseLiveEnabled != null) {
+          await hooks.setCourseLiveEnabled!(ref, raw);
         } else {
           await prefs.setBool('course_live_enabled', raw);
           if (raw) await prefs.setBool('flyme_live_enabled', false);
@@ -198,10 +248,8 @@ class AppSettingsService {
     if (updates.containsKey('flyme_live_enabled')) {
       final raw = updates['flyme_live_enabled'];
       if (raw is bool) {
-        if (ref != null) {
-          await ref
-              .read(settingsProvider.notifier)
-              .setFlymeLiveEnabled(raw);
+        if (ref != null && hooks.setFlymeLiveEnabled != null) {
+          await hooks.setFlymeLiveEnabled!(ref, raw);
         } else {
           await prefs.setBool('flyme_live_enabled', raw);
           if (raw) await prefs.setBool('course_live_enabled', false);
@@ -217,12 +265,10 @@ class AppSettingsService {
       final raw = updates['timetable_auto_sync'] ??
           updates['timetable_auto_sync_enabled'];
       if (raw is bool) {
-        if (ref != null) {
-          await ref
-              .read(settingsProvider.notifier)
-              .setTimetableAutoSyncEnabled(raw);
+        if (ref != null && hooks.setTimetableAutoSyncEnabled != null) {
+          await hooks.setTimetableAutoSyncEnabled!(ref, raw);
         } else {
-          await prefs.setBool(SettingsNotifier.timetableAutoSyncKey, raw);
+          await prefs.setBool(timetableAutoSyncKey, raw);
         }
         updatedEntries['timetable_auto_sync'] = raw;
         notices.add('课表自动同步已${raw ? "开启" : "关闭"}');
@@ -235,12 +281,10 @@ class AppSettingsService {
       final raw = updates['cloud_backup_auto_sync'] ??
           updates['cloud_backup_auto_sync_enabled'];
       if (raw is bool) {
-        if (ref != null) {
-          await ref
-              .read(settingsProvider.notifier)
-              .setCloudBackupAutoSyncEnabled(raw);
+        if (ref != null && hooks.setCloudBackupAutoSyncEnabled != null) {
+          await hooks.setCloudBackupAutoSyncEnabled!(ref, raw);
         } else {
-          await prefs.setBool(SettingsNotifier.cloudBackupAutoSyncKey, raw);
+          await prefs.setBool(cloudBackupAutoSyncKey, raw);
         }
         updatedEntries['cloud_backup_auto_sync'] = raw;
         notices.add('数据自动同步云端备份已${raw ? "开启" : "关闭"}');
@@ -258,12 +302,15 @@ class AppSettingsService {
         // 自动校准到周一
         final monday = parsed.subtract(Duration(days: parsed.weekday - 1));
         final mondayDateOnly = DateTime(monday.year, monday.month, monday.day);
-        if (ref != null) {
-          await ref
-              .read(settingsProvider.notifier)
-              .setManualFirstWeekMonday(mondayDateOnly);
+        if (ref != null && hooks.setManualFirstWeekMonday != null) {
+          await hooks.setManualFirstWeekMonday!(ref, mondayDateOnly);
+        } else if (hooks.saveManualFirstWeekMonday != null) {
+          await hooks.saveManualFirstWeekMonday!(mondayDateOnly);
         } else {
-          await TimetableStorage().saveManualFirstWeekMonday(mondayDateOnly);
+          await prefs.setString(
+            manualFirstWeekMondayKey,
+            mondayDateOnly.toIso8601String(),
+          );
         }
         final isoStr = mondayDateOnly.toIso8601String().split('T').first;
         updatedEntries['manual_first_week_monday'] = isoStr;
@@ -346,7 +393,7 @@ class AppSettingsService {
       notices.add('AI API Key 已更新');
     }
 
-    CloudBackupManager.instance.markDirty();
+    hooks.markCloudBackupDirty?.call();
 
     final currentSettings = await getSettings();
 
@@ -355,6 +402,24 @@ class AppSettingsService {
       'summary': notices.join('；'),
       'current_settings': currentSettings,
     };
+  }
+
+  Future<DateTime?> _readManualFirstWeekMonday(
+    SharedPreferences prefs,
+    AppSettingsHooks hooks,
+  ) async {
+    if (hooks.readManualFirstWeekMonday != null) {
+      return hooks.readManualFirstWeekMonday!();
+    }
+    try {
+      final raw = prefs.getString(manualFirstWeekMondayKey);
+      if (raw == null) return null;
+      final parsed = DateTime.tryParse(raw);
+      if (parsed == null) return null;
+      return DateTime(parsed.year, parsed.month, parsed.day);
+    } catch (_) {
+      return null;
+    }
   }
 
   int _snapToNearestInt(int value, List<int> validValues) {

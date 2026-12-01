@@ -6,6 +6,7 @@ import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import '../app_settings_bootstrap.dart';
 import '../session_lifecycle_bootstrap.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/services/analytics_service.dart';
@@ -41,6 +42,7 @@ class StartupTasks {
           initializeDateFormats,
           initializeNetwork,
           initializeSessionLifecycle,
+          initializeAppSettings,
         ],
         afterFirstFrame: [
           initializeBackgroundWorker,
@@ -91,6 +93,11 @@ Future<void> initializeNetwork() async {
 /// 将各 feature 的登录 / 同步 / 退出清理实现接入会话生命周期。
 Future<void> initializeSessionLifecycle() async {
   bootstrapSessionLifecycle();
+}
+
+/// 将各 feature 的设置与备份能力接入应用设置服务。
+Future<void> initializeAppSettings() async {
+  bootstrapAppSettings();
 }
 
 /// 初始化 WorkManager；失败只告警。
