@@ -100,6 +100,7 @@ class DioClient {
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
   }) async {
+    if (!_initialized) await initialize();
     try {
       return await _dio.get<T>(
         path,
@@ -127,6 +128,7 @@ class DioClient {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
+    if (!_initialized) await initialize();
     try {
       return await _dio.post<T>(
         path,
