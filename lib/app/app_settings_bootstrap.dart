@@ -1,21 +1,33 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/ai/ai_provider.dart';
 import '../core/ai/ai_service.dart';
+import '../core/contracts/backup_contracts.dart';
 import '../core/services/app_settings_service.dart';
 import '../core/services/home_widget_service.dart';
 import '../core/services/live_scheduler.dart';
+import 'app_provider_overrides.dart';
 import 'mcp/tools/repair_tool.dart';
 import 'services/home_widget_agenda_builder.dart';
 import 'services/live_window_collector.dart';
+import '../features/auth/services/http_login_service.dart';
 import '../features/cloudisk/services/cloud_backup_manager.dart';
 import '../features/profile/providers/settings_provider.dart';
 import '../features/timetable/services/timetable_storage.dart';
 import '../features/timetable/utils/date_calculator.dart';
 
 /// Wires feature-layer settings, timetable storage, and cloud backup hooks
-/// into [AppSettingsRegistry] so `core/services/app_settings_service.dart`
-/// stays decoupled from `features/`.
+/// into [AppSettingsRegistry] and [CloudBackupRegistry] so `core/` stays
+/// decoupled from `features/`.
 void bootstrapAppSettings() {
+  CloudBackupManager.configure(
+    onRelogin: (username, password) async {
+      final result = await HttpLoginService().login(username, password);
+      return result.cookies;
+    },
+    serializer: const AppCloudBackupSerializer(),
+  );
+  CloudBackupRegistry.instance.configure(const AppCloudBackupHook());
+
   AppSettingsRegistry.instance.configure(
     AppSettingsHooks(
       setReminderMinutes: (Ref ref, int minutes) =>
@@ -40,7 +52,7 @@ void bootstrapAppSettings() {
           TimetableStorage().readManualFirstWeekMonday(),
       saveManualFirstWeekMonday: (DateTime monday) =>
           TimetableStorage().saveManualFirstWeekMonday(monday),
-      markCloudBackupDirty: () => CloudBackupManager.instance.markDirty(),
+      markCloudBackupDirty: () => CloudBackupRegistry.instance.markDirty(),
     ),
   );
 

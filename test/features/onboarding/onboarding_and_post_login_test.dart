@@ -6,11 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
 import 'package:ChillEast/core/utils/fallback_localizations_delegate.dart';
 import 'package:ChillEast/features/auth/screens/login_screen.dart';
+import 'package:ChillEast/features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import 'package:ChillEast/features/cloudisk/screens/cloud_sync_prompt_screen.dart';
 import 'package:ChillEast/features/cloudisk/services/cloud_backup_manager.dart';
 import 'package:ChillEast/features/home/screens/main_scaffold.dart';
 import 'package:ChillEast/features/onboarding/providers/onboarding_provider.dart';
 import 'package:ChillEast/features/onboarding/screens/onboarding_screen.dart';
+import 'package:ChillEast/features/profile/providers/profile_hooks.dart';
 import 'package:ChillEast/features/profile/providers/settings_provider.dart';
 import 'package:ChillEast/features/profile/screens/profile_screen.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';
@@ -329,6 +331,17 @@ void main() {
         _buildTestApp(
           child: const CloudSyncPromptScreen(),
           overrides: [
+            cloudSyncSettingsHookProvider.overrideWithValue(
+              CloudSyncSettingsHook(
+                readInitialSettings: () => const CloudSyncInitialSettings(
+                  reminderMinutes: 20,
+                  homeworkReminderHours: 12.0,
+                  libraryReminderMinutes: 15,
+                  courseLiveEnabled: true,
+                  flymeLiveEnabled: false,
+                ),
+              ),
+            ),
             settingsProvider.overrideWith(
               () => _MockSettingsNotifier(
                 initialState: SettingsState(
@@ -474,7 +487,7 @@ class _MockSettingsNotifier extends SettingsNotifier {
   }
 
   @override
-  Future<InitialSyncResult?> setCloudBackupAutoSyncEnabled(bool enabled) async {
+  Future<CloudSyncResult?> setCloudBackupAutoSyncEnabled(bool enabled) async {
     state = state.copyWith(cloudBackupAutoSyncEnabled: enabled);
     return null;
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'app/app_provider_overrides.dart';
 import 'app/bootstrap/app_bootstrap.dart';
 import 'app/bootstrap/startup_tasks.dart';
 import 'app/mcp/mcp_tool_registry_bootstrap.dart';
@@ -24,6 +25,7 @@ void main() async {
     ProviderScope(
       overrides: [
         mcpToolRegistryProvider.overrideWith(buildAppMcpToolRegistry),
+        ...buildAppProviderOverrides(),
       ],
       child: const LiveHunauApp(),
     ),
