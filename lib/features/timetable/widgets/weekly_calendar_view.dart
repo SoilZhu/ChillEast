@@ -631,7 +631,7 @@ class _SingleCourseDetailDialogState extends State<_SingleCourseDetailDialog> {
           _buildDetailRow(context.l10n.classroom, widget.course.classroom),
           _buildDetailRow(
             context.l10n.weeksLabel,
-            WeekParser.formatWeeksLocalized(
+            formatWeeksLocalized(
               context,
               WeekParser.parseWeeks(widget.course.weeks),
             ),
@@ -785,7 +785,7 @@ class _ConflictingCoursesDialogState extends State<_ConflictingCoursesDialog> {
           _buildRow(context.l10n.classroom, current.classroom),
           _buildRow(
             context.l10n.weeksLabel,
-            WeekParser.formatWeeksLocalized(
+            formatWeeksLocalized(
               context,
               WeekParser.parseWeeks(current.weeks),
             ),
