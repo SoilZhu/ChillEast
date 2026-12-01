@@ -1,6 +1,6 @@
 import 'package:ChillEast/core/constants/app_constants.dart';
 import 'package:ChillEast/core/mcp/tools/open_page_tool.dart';
-import 'package:ChillEast/core/services/app_navigator.dart';
+import 'package:ChillEast/app/router/app_navigator.dart';
 import 'package:ChillEast/core/services/home_widget_service.dart';
 import 'package:ChillEast/features/profile/models/appearance_state.dart';
 import 'package:ChillEast/features/profile/providers/appearance_provider.dart';

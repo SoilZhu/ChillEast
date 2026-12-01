@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/ai/ai_provider.dart';
 import '../../core/utils/route_utils.dart';
 import 'app_nav_page_info.dart';
 import 'app_route_registry.dart';
@@ -8,15 +12,9 @@ export 'app_route_registry.dart';
 
 /// 全局应用页面导航管理器
 class AppNavigator {
-  /// 全局根 Navigator 键，绑定到 MaterialApp
+  /// 全局根 Navigator 键，绑定到 GoRouter
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
-
-  /// 切换主页 Tab 的委托回调
-  static void Function(int tabIndex)? onSwitchTab;
-
-  /// 关闭 AI 交互模式 / 悬浮遮罩的委托回调
-  static VoidCallback? onCloseAiMode;
 
   /// 页面清单
   static const Map<String, AppNavPageInfo> pages = AppRouteRegistry.pages;
@@ -50,22 +48,37 @@ class AppNavigator {
     final info = pages[pageId];
     if (info == null) return false;
 
-    // 1. 关闭 AI 模式悬浮层
-    onCloseAiMode?.call();
-
-    // 2. Tab 页面切换
-    if (info.isTab && info.tabIndex != null) {
-      final nav = navigatorKey.currentState;
-      if (nav != null && nav.canPop()) {
-        nav.popUntil((route) => route.isFirst);
-      }
-      onSwitchTab?.call(info.tabIndex!);
-      return true;
-    }
-
-    // 3. 子页面推入
     final context = navigatorKey.currentContext;
     if (context != null) {
+      // 1. 关闭 AI 模式悬浮层
+      try {
+        ProviderScope.containerOf(context, listen: false)
+            .read(aiOverlayOpenProvider.notifier)
+            .state = false;
+      } catch (_) {
+        // 单元测试等无 ProviderScope 环境下忽略
+      }
+
+      // 2. 优先使用 GoRouter 路由
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        if (info.isTab) {
+          router.go('/${info.id}');
+          return true;
+        }
+        router.push('/${info.id}', extra: params);
+        return true;
+      }
+
+      // 3. 回退到传统 Navigator（如无 GoRouter 的测试环境）
+      if (info.isTab && info.tabIndex != null) {
+        final nav = navigatorKey.currentState;
+        if (nav != null && nav.canPop()) {
+          nav.popUntil((route) => route.isFirst);
+        }
+        return true;
+      }
+
       final widget = createScreenWidget(pageId, params);
       if (widget != null) {
         Navigator.of(context).push(createSlideHorizontalRoute(widget));

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/ai/ai_provider.dart';
-import '../../../core/services/app_navigator.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/state/widget_action_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -20,7 +20,9 @@ import 'home_screen.dart';
 export '../widgets/md2_top_indicator.dart';
 
 class MainScaffold extends ConsumerStatefulWidget {
-  const MainScaffold({super.key});
+  const MainScaffold({super.key, this.navigationShell});
+
+  final StatefulNavigationShell? navigationShell;
 
   @override
   ConsumerState<MainScaffold> createState() => _MainScaffoldState();
@@ -38,11 +40,13 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   @override
   void initState() {
     super.initState();
-    AppNavigator.onSwitchTab = switchToTab;
-    AppNavigator.onCloseAiMode = _exitAiMode;
     WidgetsBinding.instance.addObserver(this);
 
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(
+      length: 5,
+      vsync: this,
+      initialIndex: widget.navigationShell?.currentIndex ?? 0,
+    );
     // 无条件重绘：点击帧 controller 就同步翻 index 并 notify，
     // 顶栏要和这一帧一起重绘，一言动画才能与页面动画严格并行。
     // （作业页同款写法，见 homework_screen.dart）
@@ -71,23 +75,40 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     )..init();
   }
 
+  @override
+  void didUpdateWidget(covariant MainScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final shellIndex = widget.navigationShell?.currentIndex;
+    if (shellIndex != null && _tabController.index != shellIndex) {
+      _tabController.animateTo(shellIndex);
+    }
+  }
+
   void _enterAiMode() {
-    setState(() {
-      _isAiMode = true;
-    });
-    _aiAnimController.forward();
+    ref.read(aiOverlayOpenProvider.notifier).state = true;
   }
 
   void _exitAiMode() {
-    FocusManager.instance.primaryFocus?.unfocus();
-    _aiAnimController.reverse().then((_) {
-      if (mounted) {
-        setState(() {
-          _isAiMode = false;
-        });
-        ref.read(aiAssistantProvider.notifier).clearSession();
-      }
-    });
+    ref.read(aiOverlayOpenProvider.notifier).state = false;
+  }
+
+  void _handleAiOverlayChange(bool isOpen) {
+    if (isOpen) {
+      setState(() {
+        _isAiMode = true;
+      });
+      _aiAnimController.forward();
+    } else if (_isAiMode) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      _aiAnimController.reverse().then((_) {
+        if (mounted && !ref.read(aiOverlayOpenProvider)) {
+          setState(() {
+            _isAiMode = false;
+          });
+          ref.read(aiAssistantProvider.notifier).clearSession();
+        }
+      });
+    }
   }
 
   @override
@@ -97,12 +118,6 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
 
   @override
   void dispose() {
-    if (AppNavigator.onSwitchTab == switchToTab) {
-      AppNavigator.onSwitchTab = null;
-    }
-    if (AppNavigator.onCloseAiMode == _exitAiMode) {
-      AppNavigator.onCloseAiMode = null;
-    }
     WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     _aiAnimController.dispose();
@@ -124,7 +139,15 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
       );
       return;
     }
-    _tabController.animateTo(index);
+    if (widget.navigationShell != null) {
+      widget.navigationShell!.goBranch(
+        index,
+        initialLocation: index == widget.navigationShell!.currentIndex,
+      );
+    }
+    if (_tabController.index != index) {
+      _tabController.animateTo(index);
+    }
   }
 
   // 根据登录状态动态生成页面列表
@@ -141,6 +164,11 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
+    final currentIndex = widget.navigationShell?.currentIndex ?? _tabController.index;
+
+    ref.listen<bool>(aiOverlayOpenProvider, (previous, next) {
+      _handleAiOverlayChange(next);
+    });
 
     // 桌面小组件点击动作（原生侧透出一次，消费后清空）
     ref.listen<String?>(widgetActionProvider, (previous, next) {
@@ -197,7 +225,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                     ? null
                     : MainGlobalTopBar(
                         authState: authState,
-                        isHomeTab: _tabController.index == 0,
+                        isHomeTab: currentIndex == 0,
                         hitokoto: _hitokoto,
                         onEnterAiMode: _enterAiMode,
                       ),
@@ -206,7 +234,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                   children: [
                     if (isTabletOrLandscape)
                       MainLeftRail(
-                        selectedIndex: _tabController.index,
+                        selectedIndex: currentIndex,
                         authState: authState,
                         isDark: isDark,
                         onSelectTab: switchToTab,
@@ -228,50 +256,51 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                               child: Container(
                                 color:
                                     Theme.of(context).scaffoldBackgroundColor,
-                                child: AnimatedBuilder(
-                                  animation: _tabController,
-                                  builder: (context, _) {
-                                    return AnimatedSwitcher(
-                                      duration:
-                                          const Duration(milliseconds: 300),
-                                      layoutBuilder:
-                                          (currentChild, previousChildren) {
-                                        return Stack(
-                                          fit: StackFit.expand,
-                                          alignment: Alignment.topCenter,
-                                          children: [
-                                            ...previousChildren,
-                                            if (currentChild != null)
-                                              currentChild,
-                                          ],
-                                        );
-                                      },
-                                      transitionBuilder: (Widget child,
-                                          Animation<double> animation) {
-                                        return FadeTransition(
-                                          opacity: animation,
-                                          child: SlideTransition(
-                                            position: Tween<Offset>(
-                                              begin: const Offset(
-                                                  0.0, 0.05), // 从下方稍微偏移
-                                              end: Offset.zero,
-                                            ).animate(CurvedAnimation(
-                                              parent: animation,
-                                              curve: Curves.easeOutCubic,
-                                            )),
-                                            child: child,
+                                child: widget.navigationShell ??
+                                    AnimatedBuilder(
+                                      animation: _tabController,
+                                      builder: (context, _) {
+                                        return AnimatedSwitcher(
+                                          duration:
+                                              const Duration(milliseconds: 300),
+                                          layoutBuilder:
+                                              (currentChild, previousChildren) {
+                                            return Stack(
+                                              fit: StackFit.expand,
+                                              alignment: Alignment.topCenter,
+                                              children: [
+                                                ...previousChildren,
+                                                if (currentChild != null)
+                                                  currentChild,
+                                              ],
+                                            );
+                                          },
+                                          transitionBuilder: (Widget child,
+                                              Animation<double> animation) {
+                                            return FadeTransition(
+                                              opacity: animation,
+                                              child: SlideTransition(
+                                                position: Tween<Offset>(
+                                                  begin: const Offset(
+                                                      0.0, 0.05), // 从下方稍微偏移
+                                                  end: Offset.zero,
+                                                ).animate(CurvedAnimation(
+                                                  parent: animation,
+                                                  curve: Curves.easeOutCubic,
+                                                )),
+                                                child: child,
+                                              ),
+                                            );
+                                          },
+                                          child: KeyedSubtree(
+                                            key: ValueKey<int>(
+                                                _tabController.index),
+                                            child: _getPages(authState.status)[
+                                                _tabController.index],
                                           ),
                                         );
                                       },
-                                      child: KeyedSubtree(
-                                        key:
-                                            ValueKey<int>(_tabController.index),
-                                        child: _getPages(authState.status)[
-                                            _tabController.index],
-                                      ),
-                                    );
-                                  },
-                                ),
+                                    ),
                               ),
                             ),
                           ),
@@ -370,6 +399,12 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                   ),
                 );
                 return;
+              }
+              if (widget.navigationShell != null) {
+                widget.navigationShell!.goBranch(
+                  index,
+                  initialLocation: index == widget.navigationShell!.currentIndex,
+                );
               }
             },
             tabs: [

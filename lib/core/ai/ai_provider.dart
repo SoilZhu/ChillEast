@@ -420,3 +420,6 @@ final aiAssistantProvider =
     StateNotifierProvider<AiAssistantNotifier, AiAssistantState>((ref) {
   return AiAssistantNotifier(ref);
 });
+
+/// AI 交互悬浮遮罩开关状态
+final aiOverlayOpenProvider = StateProvider<bool>((ref) => false);

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/core/mcp/tools/open_page_tool.dart';
-import 'package:ChillEast/core/services/app_navigator.dart';
+import 'package:ChillEast/app/router/app_navigator.dart';
 
 void main() {
   group('OpenPageTool MCP Tests', () {

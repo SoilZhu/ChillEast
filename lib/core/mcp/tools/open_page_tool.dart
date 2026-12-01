@@ -1,4 +1,4 @@
-import '../../services/app_navigator.dart';
+import '../../../app/router/app_navigator.dart';
 import '../models/mcp_tool.dart';
 
 typedef PageNavigationHandler = Future<bool> Function(
