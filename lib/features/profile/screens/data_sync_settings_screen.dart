@@ -1,11 +1,12 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/webview_cache_service.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/brand_switch.dart';
-import '../../cloudisk/services/cloud_backup_manager.dart';
+import '../providers/profile_hooks.dart';
 import '../providers/settings_provider.dart';
 import '../services/backup_export_service.dart';
 import '../services/backup_provider_refresh.dart';
@@ -45,11 +46,11 @@ class _DataSyncSettingsScreenState
         content: Text(l10n.clearWebViewCacheConfirmMessage),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => ctx.pop(false),
             child: Text(l10n.cancel),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => ctx.pop(true),
             child: Text(l10n.confirm),
           ),
         ],
@@ -201,11 +202,11 @@ class _DataSyncSettingsScreenState
         content: Text(l10n.dataImportConfirmMessage),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => ctx.pop(false),
             child: Text(l10n.cancel),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => ctx.pop(true),
             child: Text(l10n.confirm),
           ),
         ],
@@ -297,7 +298,7 @@ class _DataSyncSettingsScreenState
                   .setCloudBackupAutoSyncEnabled(v);
               // 开启后若从云端拉了最新，先刷新界面再提示
               if (v &&
-                  result?.outcome == InitialSyncOutcome.pulled &&
+                  result?.outcome == CloudSyncOutcome.pulled &&
                   result?.backup != null &&
                   context.mounted) {
                 await BackupProviderRefresh.refreshAfterRestore(

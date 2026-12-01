@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/home_widget_service.dart';
-import '../../cloudisk/services/cloud_backup_manager.dart';
 import '../models/appearance_state.dart';
+import 'profile_hooks.dart';
 
 final appearanceProvider =
     NotifierProvider<AppearanceNotifier, AppearanceState>(
@@ -546,7 +546,7 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     } catch (e) {
       debugPrint('Error syncing widget items to HomeWidgetService: $e');
     }
-    CloudBackupManager.instance.markDirty();
+    ref.read(profileCloudBackupMarkDirtyProvider)();
   }
 
   void toggleItemVisibility(String listType, String itemId) {
@@ -714,6 +714,6 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     state = state.copyWith(feedAutoSort: value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_feedAutoSortKey, value);
-    CloudBackupManager.instance.markDirty();
+    ref.read(profileCloudBackupMarkDirtyProvider)();
   }
 }

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/brand_switch.dart';
-import '../../timetable/services/timetable_subscription_service.dart';
+import '../providers/profile_hooks.dart';
 import '../providers/settings_provider.dart';
 
 /// 课表订阅与在线同步页：管理调停后课表的 Cloudflare R2 云端日历订阅。
@@ -69,11 +70,11 @@ class _TimetableSubscriptionScreenState
         content: Text(l10n.resetSubscriptionConfirmMessage),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => ctx.pop(false),
             child: Text(l10n.cancel),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => ctx.pop(true),
             child: Text(
               l10n.confirm,
               style: const TextStyle(color: Colors.red),
@@ -113,7 +114,9 @@ class _TimetableSubscriptionScreenState
     final isEnabled = state.timetableSubscriptionEnabled;
     final uuid = state.timetableSubscriptionUuid ?? '';
     final subscriptionUrl = uuid.isNotEmpty
-        ? TimetableSubscriptionService.buildSubscriptionUrl(uuid)
+        ? ref
+            .read(profileTimetableSubscriptionHookProvider)
+            .buildSubscriptionUrl(uuid)
         : '';
 
     return Scaffold(

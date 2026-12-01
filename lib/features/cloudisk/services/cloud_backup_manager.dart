@@ -7,8 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/secure_storage_helper.dart';
-import '../../auth/services/http_login_service.dart';
-import '../../profile/services/backup_export_service.dart';
+import 'cloud_backup_contracts.dart';
 import 'cloudisk_service.dart';
 
 /// 开启时的首次同步结果：下拉覆盖 / 本地推上 / 失败。
@@ -25,14 +24,20 @@ final cloudBackupManagerProvider = Provider<CloudBackupManager>((ref) {
   final secureStorage = ref.watch(secureStorageHelperProvider);
   final cookieManager = ref.watch(appCookieManagerProvider);
   final cloudisk = ref.watch(cloudiskServiceProvider);
+  final onRelogin = ref.watch(cloudReloginCallbackProvider);
+  final serializer = ref.watch(cloudBackupSerializerProvider);
   if (identical(secureStorage, SecureStorageHelper()) &&
-      identical(cookieManager, AppCookieManager())) {
+      identical(cookieManager, AppCookieManager()) &&
+      onRelogin == null &&
+      serializer is DefaultCloudBackupSerializer) {
     return CloudBackupManager.instance;
   }
   return CloudBackupManager.withDeps(
     secureStorage: secureStorage,
     cookieManager: cookieManager,
     cloudisk: cloudisk,
+    onRelogin: onRelogin,
+    serializer: serializer,
   );
 });
 
@@ -48,10 +53,23 @@ class CloudBackupManager {
     SecureStorageHelper? secureStorage,
     AppCookieManager? cookieManager,
     CloudiskService? cloudisk,
+    CloudSessionReloginCallback? onRelogin,
+    CloudBackupSerializer? serializer,
   })  : _secureStorage = secureStorage ?? SecureStorageHelper(),
         _cookieManager = cookieManager ?? AppCookieManager(),
-        _cloudisk = cloudisk ?? CloudiskService();
+        _cloudisk = cloudisk ?? CloudiskService(),
+        _onRelogin = onRelogin,
+        _serializer = serializer ?? const DefaultCloudBackupSerializer();
   CloudBackupManager._internal() : this.withDeps();
+
+  /// 由 app 层启动时注入外部依赖（auth 静默重登 + profile 备份序列化器）。
+  static void configure({
+    CloudSessionReloginCallback? onRelogin,
+    CloudBackupSerializer? serializer,
+  }) {
+    if (onRelogin != null) instance._onRelogin = onRelogin;
+    if (serializer != null) instance._serializer = serializer;
+  }
 
   static const String filePrefix = 'chilleast-backup-';
   static const String modernFilePrefix = 'chilleast-modern-';
@@ -69,6 +87,8 @@ class CloudBackupManager {
   final SecureStorageHelper _secureStorage;
   final AppCookieManager _cookieManager;
   final CloudiskService _cloudisk;
+  CloudSessionReloginCallback? _onRelogin;
+  CloudBackupSerializer _serializer;
   Timer? _debounceTimer;
   bool _running = false;
   bool _requeued = false;
@@ -262,10 +282,11 @@ class CloudBackupManager {
   /// 当老版设备产生较新的兼容快照时，将现代全量数据与老版的较新通用修改进行智能合并
   static Map<String, dynamic> mergeModernWithLegacy(
     Map<String, dynamic> modern,
-    Map<String, dynamic> legacy,
-  ) {
+    Map<String, dynamic> legacy, {
+    String modernFormat = 'chilleast-modern',
+  }) {
     final merged = Map<String, dynamic>.from(modern);
-    merged['format'] = BackupExportService.modernBackupFormat;
+    merged['format'] = modernFormat;
 
     final modernSettings = merged['settings'] is Map
         ? Map<String, dynamic>.from(merged['settings'] as Map)
@@ -438,7 +459,7 @@ class CloudBackupManager {
       await prefs.remove(_activeResidKey);
       await prefs.remove(_activeEncryptedIdKey);
       await prefs.remove(_dirtyStorageKey);
-      await BackupExportService.clearUnknownFields();
+      await _serializer.clearUnknownFields();
     } catch (e) {
       _logger.w('☁️ Cloud backup logout reset failed: $e');
     }
@@ -455,8 +476,13 @@ class CloudBackupManager {
       final u = snapshot.username;
       final p = snapshot.password;
       if (u == null || u.isEmpty || p == null || p.isEmpty) return false;
+      final relogin = _onRelogin;
+      if (relogin == null) {
+        _logger.w('☁️ Silent re-login skipped: no relogin callback configured');
+        return false;
+      }
       _logger.i('☁️ Chaoxing session expired, silent re-login…');
-      final result = await HttpLoginService().login(u, p);
+      final cookies = await relogin(u, p);
 
       // 校验世代与用户，若登出或换号则丢弃旧 Cookie，避免覆盖新会话
       final latestSnapshot = await _secureStorage.readAuthSnapshot();
@@ -465,7 +491,7 @@ class CloudBackupManager {
         return false;
       }
 
-      await _cookieManager.saveHttpLoginCookies(result.cookies);
+      await _cookieManager.saveHttpLoginCookies(cookies);
       _logger.i('☁️ Silent re-login ok, cookies refreshed');
       return true;
     } catch (e) {
@@ -610,7 +636,7 @@ class CloudBackupManager {
             : session.puid,
         folderId: session.rootDirId,
       );
-      backup = BackupExportService.parseBackupJson(utf8.decode(bytes));
+      backup = _serializer.parseBackupJson(utf8.decode(bytes));
       activeResid = modernEntry['resid']!;
       activeEncryptedId = modernEntry['encryptedId']!;
       _logger.i('☁️ Modern cloud backup pulled: ${modernEntry['name']}');
@@ -623,7 +649,7 @@ class CloudBackupManager {
             : session.puid,
         folderId: session.rootDirId,
       );
-      backup = BackupExportService.parseBackupJson(utf8.decode(bytes));
+      backup = _serializer.parseBackupJson(utf8.decode(bytes));
       activeSlot = legacyEntry['slot']!;
       activeResid = legacyEntry['resid']!;
       activeEncryptedId = legacyEntry['encryptedId']!;
@@ -648,10 +674,14 @@ class CloudBackupManager {
         folderId: session.rootDirId,
       );
       final modernJson =
-          BackupExportService.parseBackupJson(utf8.decode(modernBytes));
+          _serializer.parseBackupJson(utf8.decode(modernBytes));
       final legacyJson =
-          BackupExportService.parseBackupJson(utf8.decode(legacyBytes));
-      backup = mergeModernWithLegacy(modernJson, legacyJson);
+          _serializer.parseBackupJson(utf8.decode(legacyBytes));
+      backup = mergeModernWithLegacy(
+        modernJson,
+        legacyJson,
+        modernFormat: _serializer.modernBackupFormat,
+      );
       activeResid = modernEntry['resid']!;
       activeEncryptedId = modernEntry['encryptedId']!;
       _logger.i('☁️ Merged modern backup with newer legacy backup');
@@ -662,7 +692,7 @@ class CloudBackupManager {
       return null;
     }
 
-    await BackupExportService.applyBackupData(backup);
+    await _serializer.applyBackupData(backup);
     if (_sessionGeneration != currentGen) {
       return null;
     }
@@ -711,8 +741,8 @@ class CloudBackupManager {
     final now = DateTime.now();
 
     // 1. 现代轨（全量数据，format: 'chilleast-modern'）
-    final modernData = await BackupExportService.buildBackupData(
-      format: BackupExportService.modernBackupFormat,
+    final modernData = await _serializer.buildBackupData(
+      format: _serializer.modernBackupFormat,
     );
     final modernBytes = utf8.encode(const JsonEncoder().convert(modernData));
 
@@ -720,7 +750,7 @@ class CloudBackupManager {
     try {
       final decoded = jsonDecode(utf8.decode(modernBytes));
       if (decoded is! Map<String, dynamic> ||
-          decoded['format'] != BackupExportService.modernBackupFormat) {
+          decoded['format'] != _serializer.modernBackupFormat) {
         throw const FormatException('备份完整性校验失败：缺少合法 modern format 标识');
       }
     } catch (e) {
@@ -746,8 +776,8 @@ class CloudBackupManager {
     // 2. 兼容轨（format: 'chilleast-backup'，供 main 1.0.12 消费）
     String? legacyResid;
     try {
-      final legacyData = await BackupExportService.buildBackupData(
-        format: BackupExportService.legacyBackupFormat,
+      final legacyData = await _serializer.buildBackupData(
+        format: _serializer.legacyBackupFormat,
       );
       final legacyBytes = utf8.encode(const JsonEncoder().convert(legacyData));
       final legacyFilename = buildFileName(fixedSlot, now);
