@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/app_constants.dart';
@@ -12,7 +13,7 @@ final ydjwxtAuthServiceProvider = Provider<YdjwxtAuthService>((ref) {
   );
 });
 
-class YdjwxtAuthService {
+class YdjwxtAuthService implements YdjwxtTokenDelegate {
   YdjwxtAuthService({AppCookieManager? cookieManager})
       : _cookieManager = cookieManager ?? AppCookieManager();
 

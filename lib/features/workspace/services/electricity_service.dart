@@ -2,30 +2,13 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/adapters/host_ports_adapters.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/contracts/backup_contracts.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../../core/storage/local_key_value_store.dart';
-import '../../../../core/utils/app_logger.dart';
 import 'campus_card_service.dart';
 
 final electricityServiceProvider = Provider((ref) => ElectricityService(ref));
-
-class _LocalKeyValueStoreAdapter implements KeyValueStore {
-  const _LocalKeyValueStoreAdapter(this._store);
-
-  final LocalKeyValueStore _store;
-
-  @override
-  Future<String?> getString(String key) => _store.getString(key);
-
-  @override
-  Future<void> setString(String key, String value) =>
-      _store.setString(key, value);
-
-  @override
-  Future<void> remove(String key) => _store.remove(key);
-}
 
 class _CampusCardSessionDelegate implements ElectricitySessionDelegate {
   _CampusCardSessionDelegate(this._ref);
@@ -51,20 +34,6 @@ class _CampusCardSessionDelegate implements ElectricitySessionDelegate {
   }
 }
 
-void _logToAppLogger(CampusLogLevel level, String message) {
-  final logger = AppLogger.instance;
-  switch (level) {
-    case CampusLogLevel.debug:
-      logger.d(message);
-    case CampusLogLevel.info:
-      logger.i(message);
-    case CampusLogLevel.warning:
-      logger.w(message);
-    case CampusLogLevel.error:
-      logger.e(message);
-  }
-}
-
 class ElectricityService {
   final Ref _ref;
 
@@ -76,10 +45,8 @@ class ElectricityService {
   ElectricityGatewayImpl _buildGateway(Dio dio) => ElectricityGatewayImpl(
         dio: dio,
         sessionDelegate: _CampusCardSessionDelegate(_ref),
-        keyValueStore: _LocalKeyValueStoreAdapter(
-          _ref.read(localKeyValueStoreProvider),
-        ),
-        logger: _logToAppLogger,
+        keyValueStore: _ref.read(keyValueStoreProvider),
+        logger: appCampusLogger,
         onPersistedStateChanged: () =>
             _ref.read(backupDirtyNotifierProvider).markDirty(),
         userAgent: AppConstants.campusCardUA,
