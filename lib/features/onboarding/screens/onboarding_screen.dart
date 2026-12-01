@@ -60,7 +60,7 @@ class OnboardingScreen extends ConsumerWidget {
 
   Widget _buildLoginButton(BuildContext context, dynamic l10n) {
     return Material(
-      color: Colors.white.withOpacity(0.16),
+      color: Colors.white.withValues(alpha: 0.16),
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
         key: const Key('welcome_login_button'),
@@ -75,7 +75,7 @@ class OnboardingScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: Colors.white.withOpacity(0.3),
+              color: Colors.white.withValues(alpha: 0.3),
               width: 1,
             ),
           ),

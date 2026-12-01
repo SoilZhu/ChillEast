@@ -96,7 +96,7 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
         borderSide: BorderSide(color: theme.primaryColor, width: 2),
       ),
       filled: true,
-      fillColor: Theme.of(context).brightness == Brightness.dark ? Colors.white.withOpacity(0.05) : Colors.white,
+      fillColor: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
     );
 
     return PopScope(
@@ -208,8 +208,8 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.primaryColor,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: theme.primaryColor.withOpacity(0.12),
-                    disabledForegroundColor: theme.primaryColor.withOpacity(0.38),
+                    disabledBackgroundColor: theme.primaryColor.withValues(alpha: 0.12),
+                    disabledForegroundColor: theme.primaryColor.withValues(alpha: 0.38),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     minimumSize: const Size(88, 36),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),

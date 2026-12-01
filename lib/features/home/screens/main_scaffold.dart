@@ -482,7 +482,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                       UserAccountsDrawerHeader(
                         decoration: BoxDecoration(
                           color:
-                              Theme.of(context).primaryColor.withOpacity(0.8),
+                              Theme.of(context).primaryColor.withValues(alpha: 0.8),
                         ),
                         accountName: Text(context.l10n.appTitle),
                         accountEmail: const Text('v1.0.0'),
@@ -587,7 +587,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                                 top: BorderSide(
                                     color: Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? Colors.white.withOpacity(0.05)
+                                        ? Colors.white.withValues(alpha: 0.05)
                                         : const Color(0x0D000000),
                                     width: 0.5),
                               ),
@@ -1102,16 +1102,16 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withOpacity(0.5)
-                : Colors.black.withOpacity(0.2),
+                ? Colors.black.withValues(alpha: 0.5)
+                : Colors.black.withValues(alpha: 0.2),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
         ],
         border: Border.all(
           color: isDark
-              ? Colors.white.withOpacity(0.12)
-              : Colors.grey.withOpacity(0.1),
+              ? Colors.white.withValues(alpha: 0.12)
+              : Colors.grey.withValues(alpha: 0.1),
           width: 1.0,
         ),
       ),
@@ -1179,11 +1179,11 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                     padding: const EdgeInsets.only(left: 3, right: 8),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? Colors.white.withOpacity(0.08)
-                          : Colors.black.withOpacity(0.05),
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : Colors.black.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: const Color(0xFF09C489).withOpacity(0.4),
+                        color: const Color(0xFF09C489).withValues(alpha: 0.4),
                         width: 1.0,
                       ),
                     ),
@@ -1254,7 +1254,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                           color: canSend
                               ? const Color(0xFF09C489)
                               : (isDark
-                                  ? Colors.white.withOpacity(0.1)
+                                  ? Colors.white.withValues(alpha: 0.1)
                                   : Colors.grey[300]),
                           shape: BoxShape.circle,
                         ),

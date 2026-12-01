@@ -331,23 +331,23 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   color: isDark ? Colors.white38 : Colors.grey[400],
                 ),
                 filled: isDark,
-                fillColor: isDark ? Colors.white.withOpacity(0.05) : null,
+                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : null,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: BorderSide(
                     color: isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.3),
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : Colors.grey.withValues(alpha: 0.3),
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: BorderSide(
                     color: isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.3),
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : Colors.grey.withValues(alpha: 0.3),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -382,23 +382,23 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   color: isDark ? Colors.white38 : Colors.grey[400],
                 ),
                 filled: isDark,
-                fillColor: isDark ? Colors.white.withOpacity(0.05) : null,
+                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : null,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: BorderSide(
                     color: isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.3),
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : Colors.grey.withValues(alpha: 0.3),
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: BorderSide(
                     color: isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.3),
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : Colors.grey.withValues(alpha: 0.3),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -460,23 +460,23 @@ class _AiSettingsScreenState extends ConsumerState<AiSettingsScreen> {
                   color: isDark ? Colors.white38 : Colors.grey[400],
                 ),
                 filled: isDark,
-                fillColor: isDark ? Colors.white.withOpacity(0.05) : null,
+                fillColor: isDark ? Colors.white.withValues(alpha: 0.05) : null,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: BorderSide(
                     color: isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.3),
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : Colors.grey.withValues(alpha: 0.3),
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                   borderSide: BorderSide(
                     color: isDark
-                        ? Colors.white.withOpacity(0.1)
-                        : Colors.grey.withOpacity(0.3),
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : Colors.grey.withValues(alpha: 0.3),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -771,7 +771,7 @@ class _ModelSelectionModalState extends State<_ModelSelectionModal> {
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 filled: isDark,
                 fillColor:
-                    isDark ? Colors.white.withOpacity(0.06) : Colors.grey[100],
+                    isDark ? Colors.white.withValues(alpha: 0.06) : Colors.grey[100],
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide.none,

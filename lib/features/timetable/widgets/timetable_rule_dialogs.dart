@@ -115,7 +115,7 @@ class TimetableRuleDialogs {
               height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: iconColor.withOpacity(0.15),
+                color: iconColor.withValues(alpha: 0.15),
               ),
               child: Icon(icon, color: iconColor, size: 22),
             ),
@@ -522,10 +522,10 @@ class TimetableRuleDialogs {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.08),
+                            color: Colors.blue.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
                             border:
-                                Border.all(color: Colors.blue.withOpacity(0.3)),
+                                Border.all(color: Colors.blue.withValues(alpha: 0.3)),
                           ),
                           child: Text(
                             context.l10n.courseSummaryText(
@@ -1397,7 +1397,7 @@ class TimetableRuleDialogs {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: typeColor.withOpacity(0.15),
+                                color: typeColor.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(

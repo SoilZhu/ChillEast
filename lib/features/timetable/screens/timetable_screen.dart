@@ -688,7 +688,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.event_busy_rounded,
-                size: 48, color: Theme.of(context).hintColor.withOpacity(0.3)),
+                size: 48, color: Theme.of(context).hintColor.withValues(alpha: 0.3)),
             const SizedBox(height: 16),
             Text(context.l10n.noCoursesThisSemester,
                 style: TextStyle(color: Theme.of(context).hintColor)),

@@ -97,16 +97,16 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
           boxShadow: [
             BoxShadow(
               color: isDark
-                  ? Colors.black.withOpacity(0.5)
-                  : Colors.black.withOpacity(0.18),
+                  ? Colors.black.withValues(alpha: 0.5)
+                  : Colors.black.withValues(alpha: 0.18),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
           border: Border.all(
             color: isDark
-                ? Colors.white.withOpacity(0.12)
-                : Colors.grey.withOpacity(0.1),
+                ? Colors.white.withValues(alpha: 0.12)
+                : Colors.grey.withValues(alpha: 0.1),
             width: 1.0,
           ),
         ),
@@ -288,13 +288,13 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.orangeAccent.withOpacity(0.12)
+            ? Colors.orangeAccent.withValues(alpha: 0.12)
             : const Color(0xFFFFF8E1),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isDark
-              ? Colors.orangeAccent.withOpacity(0.3)
-              : Colors.orangeAccent.withOpacity(0.4),
+              ? Colors.orangeAccent.withValues(alpha: 0.3)
+              : Colors.orangeAccent.withValues(alpha: 0.4),
           width: 0.8,
         ),
       ),
@@ -367,10 +367,10 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.redAccent.withOpacity(isDark ? 0.2 : 0.08),
+            color: Colors.redAccent.withValues(alpha: isDark ? 0.2 : 0.08),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: Colors.redAccent.withOpacity(isDark ? 0.4 : 0.3),
+              color: Colors.redAccent.withValues(alpha: isDark ? 0.4 : 0.3),
               width: 0.8,
             ),
           ),
@@ -553,7 +553,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFF09C489).withOpacity(isDark ? 0.25 : 0.12),
+                color: const Color(0xFF09C489).withValues(alpha: isDark ? 0.25 : 0.12),
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(8),
                   topRight: Radius.circular(8),
@@ -561,7 +561,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
                   bottomRight: Radius.circular(2),
                 ),
                 border: Border.all(
-                  color: const Color(0xFF09C489).withOpacity(isDark ? 0.4 : 0.2),
+                  color: const Color(0xFF09C489).withValues(alpha: isDark ? 0.4 : 0.2),
                   width: 0.8,
                 ),
               ),
@@ -674,7 +674,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
                 ),
                 code: TextStyle(
                   fontSize: 12,
-                  backgroundColor: isDark ? Colors.white10 : Colors.black.withOpacity(0.06),
+                  backgroundColor: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
                   color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF09C489),
                   fontFamily: 'monospace',
                 ),
@@ -687,7 +687,7 @@ class _AiResponseCardState extends ConsumerState<AiResponseCard> {
                   ),
                 ),
                 blockquoteDecoration: BoxDecoration(
-                  color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.03),
+                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
                   borderRadius: BorderRadius.circular(2),
                   border: const Border(
                     left: BorderSide(

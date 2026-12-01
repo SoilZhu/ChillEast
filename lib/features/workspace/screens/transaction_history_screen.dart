@@ -320,8 +320,8 @@ class _TransactionHistoryScreenState
     required bool isDark,
   }) {
     final borderColor = isDark
-        ? Colors.white.withOpacity(0.38)
-        : Colors.black.withOpacity(0.38);
+        ? Colors.white.withValues(alpha: 0.38)
+        : Colors.black.withValues(alpha: 0.38);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
@@ -334,7 +334,7 @@ class _TransactionHistoryScreenState
             floatingLabelBehavior: FloatingLabelBehavior.always,
             filled: true,
             fillColor:
-                isDark ? Colors.white.withOpacity(0.05) : Colors.white,
+                isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             border: OutlineInputBorder(
@@ -457,7 +457,7 @@ class _TransactionHistoryScreenState
   /// 灰框账单：透明背景 + 灰色边框（左/上/右），底部直通屏幕底边
   Widget _buildBillBox(Color themeColor, bool isDark) {
     final borderColor =
-        isDark ? Colors.white.withOpacity(0.15) : Colors.grey.withOpacity(0.4);
+        isDark ? Colors.white.withValues(alpha: 0.15) : Colors.grey.withValues(alpha: 0.4);
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -552,7 +552,7 @@ class _TransactionHistoryScreenState
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: style.color.withOpacity(0.12),
+                    color: style.color.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(style.icon, size: 20, color: style.color),

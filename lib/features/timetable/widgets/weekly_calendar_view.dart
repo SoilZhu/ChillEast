@@ -88,7 +88,7 @@ class WeeklyCalendarViewState extends State<WeeklyCalendarView> {
           context.l10n.noTimetableFound,
           style: TextStyle(
             fontSize: 14,
-            color: Theme.of(context).hintColor.withOpacity(0.5),
+            color: Theme.of(context).hintColor.withValues(alpha: 0.5),
           ),
         ),
       );

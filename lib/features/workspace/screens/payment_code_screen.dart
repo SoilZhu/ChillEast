@@ -374,7 +374,7 @@ class _PaymentCodeScreenState extends ConsumerState<PaymentCodeScreen> with Widg
                       Text(
                         context.l10n.balanceAmount(_getBalance()),
                         style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black.withOpacity(0.6), // 稍微灰一点的文字
+                          color: isDark ? Colors.white70 : Colors.black.withValues(alpha: 0.6), // 稍微灰一点的文字
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                         ),
@@ -409,8 +409,8 @@ class _PaymentCodeScreenState extends ConsumerState<PaymentCodeScreen> with Widg
                           : Colors.white,
                       border: Border.all(
                         color: isDark
-                            ? Colors.white.withOpacity(0.12)
-                            : Colors.grey.withOpacity(0.3),
+                            ? Colors.white.withValues(alpha: 0.12)
+                            : Colors.grey.withValues(alpha: 0.3),
                       ),
                       borderRadius: BorderRadius.circular(8),
                     ),

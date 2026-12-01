@@ -107,7 +107,7 @@ class HelpFeedbackScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[100],
+                color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[100],
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, size: 22, color: isDark ? Colors.white70 : Colors.grey[700]),
