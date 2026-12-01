@@ -1,14 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/services/notification_service.dart';
 import '../services/homework_notification_scheduler.dart';
-import '../../profile/providers/settings_provider.dart';
 import '../models/homework_model.dart';
 import '../services/homework_service.dart';
 import '../services/homework_storage.dart';
 
 export '../services/homework_service.dart' show homeworkServiceProvider;
+
+/// Overridable hook to trigger global notification rescheduling without
+/// importing `features/profile`.
+final homeworkRescheduleNotificationsProvider =
+    Provider<Future<void> Function()?>((ref) => null);
 
 final homeworkStorageProvider = Provider((ref) => HomeworkStorage());
 
@@ -215,7 +220,12 @@ class HomeworkNotifier extends Notifier<AsyncValue<List<HomeworkModel>>> {
   void _rescheduleAll() {
     // 统一走全局重调度，避免幽灵闹钟残留
     try {
-      _ref.read(settingsProvider.notifier).rescheduleNotifications();
+      final reschedule = _ref.read(homeworkRescheduleNotificationsProvider);
+      if (reschedule != null) {
+        reschedule();
+      } else {
+        _scheduleReminders(state.valueOrNull ?? []);
+      }
     } catch (e) {
       _logger.w('⚠️ reschedule after homework change failed: $e');
       // 降级：至少重调度当前作业列表
@@ -223,15 +233,20 @@ class HomeworkNotifier extends Notifier<AsyncValue<List<HomeworkModel>>> {
     }
   }
 
-  void _scheduleReminders(List<HomeworkModel> list) {
+  Future<void> _scheduleReminders(List<HomeworkModel> list) async {
     if (list.isEmpty) return;
-    final settings = _ref.read(settingsProvider);
+    final prefs = await SharedPreferences.getInstance();
+    final hours = prefs.getDouble('homework_reminder_hours') ?? 0;
+    final repeatEnabled = prefs.getBool('homework_repeat_enabled') ?? false;
+    final repeatIntervalMinutes =
+        prefs.getInt('homework_repeat_interval_minutes') ?? 60;
+    final remindAfterDue = prefs.getBool('homework_remind_after_due') ?? false;
     _ref.read(notificationServiceProvider).scheduleHomeworkReminders(
-      list,
-      settings.homeworkReminderHours,
-      repeatEnabled: settings.homeworkRepeatEnabled,
-      repeatIntervalMinutes: settings.homeworkRepeatIntervalMinutes,
-      remindAfterDue: settings.homeworkRemindAfterDue,
-    );
+          list,
+          hours,
+          repeatEnabled: repeatEnabled,
+          repeatIntervalMinutes: repeatIntervalMinutes,
+          remindAfterDue: remindAfterDue,
+        );
   }
 }

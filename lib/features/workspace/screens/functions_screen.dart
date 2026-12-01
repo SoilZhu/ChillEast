@@ -1,32 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/router/app_navigator.dart';
-import '../../sunshine/screens/sunshine_screen.dart';
-import '../../repairs/screens/repair_screen.dart';
-import '../../questionnaire/screens/questionnaire_list_screen.dart';
-import '../../leave/screens/leave_list_screen.dart';
+import 'package:go_router/go_router.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/state/auth_state.dart';
-import '../../auth/screens/login_screen.dart';
-import '../../score/screens/score_screen.dart';
-import '../../home/screens/bus_tracking_screen.dart';
-import 'webview_detail_screen.dart';
-import 'vpn_converter_screen.dart';
-import 'classroom_inquiry_screen.dart';
-import 'payment_code_screen.dart';
-import 'campus_card_recharge_screen.dart';
-import 'electricity_recharge_screen.dart';
-import '../services/campus_card_service.dart';
-import '../../profile/providers/appearance_provider.dart';
-import '../../profile/models/appearance_state.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/location_helper.dart';
-import 'package:permission_handler/permission_handler.dart';
-import '../../library/screens/library_home_screen.dart';
-import '../../campus_bus/screens/campus_bus_map_screen.dart';
-import '../../dormitory/screens/dormitory_screen.dart';
-import '../../exam/screens/exam_screen.dart';
 import '../../../core/widgets/embedded_detail_pane.dart';
+import '../providers/workspace_functions_provider.dart';
+import '../services/campus_card_service.dart';
 
 /// 功能页 - 展示各种功能入口
 class FunctionsScreen extends ConsumerStatefulWidget {
@@ -40,6 +22,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
   bool _isNavigating = false;
   Widget? _embeddedScreen;
   String? _selectedFunctionId;
+  Map<String, dynamic>? _selectedExtra;
   bool _isTransitioningToRoute = false;
 
   @override
@@ -65,26 +48,34 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     return pageWidth >= 600;
   }
 
-  void _safeNavigate(Widget screen, {String? id}) async {
+  String _resolveRouteId(String id) =>
+      id == 'ele_recharge' ? 'electricity_recharge' : id;
+
+  Future<void> _navigateToRoute(
+    String routePath, {
+    String? id,
+    Map<String, dynamic>? extra,
+  }) async {
     if (_isNavigating) return;
 
     if (_canSplitScreen()) {
-      setState(() {
-        _embeddedScreen = screen;
-        _selectedFunctionId = id;
-      });
-      return;
+      final builder = ref.read(functionEmbeddedBuilderProvider);
+      final embedded = builder?.call(
+        routePath.startsWith('/') ? routePath.substring(1) : routePath,
+        extra,
+      );
+      if (embedded != null) {
+        setState(() {
+          _embeddedScreen = embedded;
+          _selectedFunctionId = id;
+          _selectedExtra = extra;
+        });
+        return;
+      }
     }
 
     setState(() => _isNavigating = true);
-
-    final routeId = id == 'ele_recharge' ? 'electricity_recharge' : id;
-    await AppNavigator.push(
-      context,
-      '/$routeId',
-      fallbackBuilder: (_) => screen,
-    );
-
+    await context.push(routePath, extra: extra);
     if (mounted) {
       setState(() => _isNavigating = false);
     }
@@ -100,34 +91,32 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       );
       return;
     }
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => const LoginScreen(),
-    );
+    context.push('/login');
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
     final isLoggedIn = authState.status == AuthStatus.authenticated;
-    final appearance = ref.watch(appearanceProvider);
+    final config = ref.watch(workspaceFunctionsConfigProvider);
     final visibleItems =
-        appearance.functionItems.where((item) => item.isVisible).toList();
-    final hiddenGroups = appearance.hiddenFunctionGroups.toSet();
-    final groupOrder = appearance.functionGroupOrder;
+        config.functionItems.where((item) => item.isVisible).toList();
+    final hiddenGroups = config.hiddenFunctionGroups.toSet();
+    final groupOrder = config.functionGroupOrder;
+    final allGroups = config.groups;
 
-    // 按用户排好的分组顺序，只保留未隐藏且有可见成员的分组
-    final orderedGroups = [
-      for (final key in groupOrder)
-        functionGroups.firstWhere(
-          (g) => g.titleKey == key,
-          orElse: () => functionGroups.first,
-        ),
-      for (final g in functionGroups)
-        if (!groupOrder.contains(g.titleKey)) g,
-    ];
+    final orderedGroups = allGroups.isEmpty
+        ? const <WorkspaceFunctionGroup>[]
+        : [
+            for (final key in groupOrder)
+              allGroups.firstWhere(
+                (g) => g.titleKey == key,
+                orElse: () => allGroups.first,
+              ),
+            for (final g in allGroups)
+              if (!groupOrder.contains(g.titleKey)) g,
+          ];
+
     final visibleGroups = orderedGroups
         .where((group) => !hiddenGroups.contains(group.titleKey))
         .map((group) => (
@@ -147,29 +136,26 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             _embeddedScreen != null &&
             !_isTransitioningToRoute) {
           _isTransitioningToRoute = true;
-          final screenToOpen = _embeddedScreen!;
-          final idToOpen = _selectedFunctionId ?? '_screen';
-          final routeId = idToOpen == 'ele_recharge'
-              ? 'electricity_recharge'
-              : idToOpen;
+          final idToOpen = _selectedFunctionId;
+          final extraToOpen = _selectedExtra;
+          final routeId =
+              idToOpen != null ? _resolveRouteId(idToOpen) : null;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
             setState(() {
               _embeddedScreen = null;
               _selectedFunctionId = null;
+              _selectedExtra = null;
               _isTransitioningToRoute = false;
             });
-            AppNavigator.push(
-              context,
-              '/$routeId',
-              extra: routeId == '_screen' ? screenToOpen : null,
-              fallbackBuilder: (_) => screenToOpen,
-            );
+            if (routeId != null) {
+              context.push('/$routeId', extra: extraToOpen);
+            }
           });
         }
 
         final listContent =
-            _buildFunctionsList(context, visibleGroups, isLoggedIn);
+            _buildFunctionsList(context, config, visibleGroups, isLoggedIn);
 
         if (isLargeScreen && _embeddedScreen != null) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -180,6 +166,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
               setState(() {
                 _embeddedScreen = null;
                 _selectedFunctionId = null;
+                _selectedExtra = null;
               });
             },
             child: Row(
@@ -204,6 +191,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
                       setState(() {
                         _embeddedScreen = null;
                         _selectedFunctionId = null;
+                        _selectedExtra = null;
                       });
                     },
                     child: _embeddedScreen!,
@@ -221,7 +209,8 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
 
   Widget _buildFunctionsList(
     BuildContext context,
-    List<({List<FunctionItem> items, String titleKey})> visibleGroups,
+    WorkspaceFunctionsConfig config,
+    List<({List<WorkspaceFunctionItem> items, String titleKey})> visibleGroups,
     bool isLoggedIn,
   ) {
     return SingleChildScrollView(
@@ -235,7 +224,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
-                  functionGroupTitle(context, visibleGroups[gi].titleKey),
+                  config.resolveGroupTitle(context, visibleGroups[gi].titleKey),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -276,156 +265,159 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     );
   }
 
-  void _handleFunctionTap(
+  Future<void> _handleFunctionTap(
       BuildContext context, String id, bool isLoggedIn) async {
     switch (id) {
       case 'payment_code':
         isLoggedIn
-            ? _safeNavigate(const PaymentCodeScreen(), id: id)
+            ? _navigateToRoute('/payment_code', id: id)
             : _showLoginDialog();
         break;
       case 'recharge':
         isLoggedIn
-            ? _safeNavigate(const CampusCardRechargeScreen(), id: id)
+            ? _navigateToRoute('/recharge', id: id)
             : _showLoginDialog();
         break;
       case 'ele_recharge':
         isLoggedIn
-            ? _safeNavigate(const ElectricityRechargeScreen(), id: id)
+            ? _navigateToRoute('/electricity_recharge', id: id)
             : _showLoginDialog();
         break;
       case 'library':
         isLoggedIn
-            ? _safeNavigate(const LibraryHomeScreen(), id: id)
+            ? _navigateToRoute('/library', id: id)
             : _showLoginDialog();
         break;
       case 'empty_classroom':
         isLoggedIn
-            ? _safeNavigate(const ClassroomInquiryScreen(), id: id)
+            ? _navigateToRoute('/empty_classroom', id: id)
             : _showLoginDialog();
         break;
       case 'sunshine':
         isLoggedIn
-            ? _safeNavigate(const SunshineScreen(), id: id)
+            ? _navigateToRoute('/sunshine', id: id)
             : _showLoginDialog();
         break;
       case 'questionnaire':
         isLoggedIn
-            ? _safeNavigate(const QuestionnaireListScreen(), id: id)
+            ? _navigateToRoute('/questionnaire', id: id)
             : _showLoginDialog();
         break;
       case 'leave':
         isLoggedIn
-            ? _safeNavigate(const LeaveListScreen(), id: id)
+            ? _navigateToRoute('/leave', id: id)
             : _showLoginDialog();
         break;
       case 'repairs':
         isLoggedIn
-            ? _safeNavigate(
-                const RepairScreen(),
-                id: id,
-              )
+            ? _navigateToRoute('/repairs', id: id)
             : _showLoginDialog();
         break;
       case 'dormitory':
         isLoggedIn
-            ? _safeNavigate(const DormitoryScreen(), id: id)
+            ? _navigateToRoute('/dormitory', id: id)
             : _showLoginDialog();
         break;
       case 'gym':
         isLoggedIn
-            ? _safeNavigate(
-                WebViewDetailScreen(
-                  title: context.l10n.funcGym,
-                  url: AppConstants.gymReservationUrl,
-                  showWebBack: true,
-                ),
+            ? _navigateToRoute(
+                '/webview',
                 id: id,
+                extra: {
+                  'title': context.l10n.funcGym,
+                  'url': AppConstants.gymReservationUrl,
+                  'showWebBack': true,
+                },
               )
             : _showLoginDialog();
         break;
       case 'physical_test':
         isLoggedIn
-            ? _safeNavigate(
-                WebViewDetailScreen(
-                  title: context.l10n.funcPhysicalTest,
-                  url: AppConstants.physicalTestReservationUrl,
-                  showWebBack: true,
-                ),
+            ? _navigateToRoute(
+                '/webview',
                 id: id,
+                extra: {
+                  'title': context.l10n.funcPhysicalTest,
+                  'url': AppConstants.physicalTestReservationUrl,
+                  'showWebBack': true,
+                },
               )
             : _showLoginDialog();
         break;
       case 'ehall':
         isLoggedIn
-            ? _safeNavigate(
-                WebViewDetailScreen(
-                  title: context.l10n.funcEhall,
-                  url: AppConstants.ehallUrl,
-                  userAgent: AppConstants.ehallUA,
-                  showAppBar: false,
-                  showWebBack: false,
-                  appBarColor: const Color(0xFF1E88E5),
-                ),
+            ? _navigateToRoute(
+                '/webview',
                 id: id,
+                extra: {
+                  'title': context.l10n.funcEhall,
+                  'url': AppConstants.ehallUrl,
+                  'userAgent': AppConstants.ehallUA,
+                  'showAppBar': false,
+                  'showWebBack': false,
+                  'appBarColor': const Color(0xFF1E88E5),
+                },
               )
             : _showLoginDialog();
         break;
       case 'info_portal':
         isLoggedIn
-            ? _safeNavigate(
-                WebViewDetailScreen(
-                  title: context.l10n.funcInfoPortal,
-                  url: AppConstants.infoPortalUrl,
-                  homeUrl: AppConstants.infoPortalUrl,
-                  userAgent: AppConstants.infoPortalUA,
-                  showAppBar: false,
-                  showWebBack: false,
-                  appBarColor: Colors.white,
-                  allowExternalLinks: true,
-                ),
+            ? _navigateToRoute(
+                '/webview',
                 id: id,
+                extra: {
+                  'title': context.l10n.funcInfoPortal,
+                  'url': AppConstants.infoPortalUrl,
+                  'homeUrl': AppConstants.infoPortalUrl,
+                  'userAgent': AppConstants.infoPortalUA,
+                  'showAppBar': false,
+                  'showWebBack': false,
+                  'appBarColor': Colors.white,
+                  'allowExternalLinks': true,
+                },
               )
             : _showLoginDialog();
         break;
       case 'xgxt':
         isLoggedIn
-            ? _safeNavigate(
-                WebViewDetailScreen(
-                  title: context.l10n.funcXgxt,
-                  url: AppConstants.xgxtWapUrl,
-                  showAppBar: false,
-                  showWebBack: false,
-                  appBarColor: const Color(0xFF3C8DBC),
-                ),
+            ? _navigateToRoute(
+                '/webview',
                 id: id,
+                extra: {
+                  'title': context.l10n.funcXgxt,
+                  'url': AppConstants.xgxtWapUrl,
+                  'showAppBar': false,
+                  'showWebBack': false,
+                  'appBarColor': const Color(0xFF3C8DBC),
+                },
               )
             : _showLoginDialog();
         break;
       case 'teaching_eval':
         isLoggedIn
-            ? _safeNavigate(
-                WebViewDetailScreen(
-                  title: context.l10n.funcEvaluation,
-                  url: AppConstants.teachingEvalUrl,
-                  showAppBar: false,
-                  showWebBack: false,
-                  appBarColor: Colors.white,
-                ),
+            ? _navigateToRoute(
+                '/webview',
                 id: id,
+                extra: {
+                  'title': context.l10n.funcEvaluation,
+                  'url': AppConstants.teachingEvalUrl,
+                  'showAppBar': false,
+                  'showWebBack': false,
+                  'appBarColor': Colors.white,
+                },
               )
             : _showLoginDialog();
         break;
       case 'score':
         isLoggedIn
-            ? _safeNavigate(const ScoreScreen(), id: id)
+            ? _navigateToRoute('/score', id: id)
             : _showLoginDialog();
         break;
       case 'exam':
-        _safeNavigate(const ExamScreen(), id: id);
+        _navigateToRoute('/exam', id: id);
         break;
       case 'vpn':
-        _safeNavigate(const VpnConverterScreen(), id: id);
+        _navigateToRoute('/vpn', id: id);
         break;
       case 'campus_card':
         if (isLoggedIn) {
@@ -436,26 +428,27 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
           final url = service.getCampusCardHomeUrl();
 
           if (!mounted) return;
-          _safeNavigate(
-            WebViewDetailScreen(
-              title: campusCardTitle,
-              url: url,
-              userAgent: AppConstants.campusCardUA,
-              showWebBack: false,
-              showAppBar: false,
-              appBarColor: const Color(0xFF008268),
-            ),
+          _navigateToRoute(
+            '/webview',
             id: id,
+            extra: {
+              'title': campusCardTitle,
+              'url': url,
+              'userAgent': AppConstants.campusCardUA,
+              'showWebBack': false,
+              'showAppBar': false,
+              'appBarColor': const Color(0xFF008268),
+            },
           );
         } else {
           _showLoginDialog();
         }
         break;
       case 'bus':
-        _safeNavigate(const BusTrackingScreen(), id: id);
+        _navigateToRoute('/bus', id: id);
         break;
       case 'campus_bus_route':
-        _safeNavigate(const CampusBusMapScreen(), id: id);
+        _navigateToRoute('/campus_bus_route', id: id);
         break;
       case 'cs_bus':
         final csBusTitle = context.l10n.funcCsBus;
@@ -463,15 +456,16 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         final hasPermission = await LocationHelper.requestPermission();
         if (!mounted) return;
         if (hasPermission) {
-          _safeNavigate(
-            WebViewDetailScreen(
-              title: csBusTitle,
-              url: AppConstants.changshaBusUrl,
-              showWebBack: true,
-              showAppBar: true,
-              appBarColor: const Color(0xFFF4F4F4),
-            ),
+          _navigateToRoute(
+            '/webview',
             id: id,
+            extra: {
+              'title': csBusTitle,
+              'url': AppConstants.changshaBusUrl,
+              'showWebBack': true,
+              'showAppBar': true,
+              'appBarColor': const Color(0xFFF4F4F4),
+            },
           );
         } else {
           if (context.mounted) {

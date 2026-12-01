@@ -6,7 +6,11 @@ import '../models/library_book_models.dart';
 import '../services/library_service.dart';
 import '../services/library_book_service.dart';
 import '../services/library_storage.dart';
-import '../../profile/providers/settings_provider.dart';
+
+/// Overridable hook to trigger global notification rescheduling without
+/// importing `features/profile`.
+final libraryRescheduleNotificationsProvider =
+    Provider<Future<void> Function()?>((ref) => null);
 
 final libraryServiceProvider = Provider<LibraryService>((ref) {
   return LibraryService(dioClient: ref.watch(dioClientProvider));
@@ -46,7 +50,7 @@ class CachedLibraryReserveNotifier
       } else {
         await LibraryStorage.clearReserves();
       }
-      ref.read(settingsProvider.notifier).rescheduleNotifications();
+      ref.read(libraryRescheduleNotificationsProvider)?.call();
     } catch (_) {
       // 发生网络错误时，保留本地已有的缓存数据，不做清除
     }
@@ -66,7 +70,7 @@ class CachedLibraryReserveNotifier
     ];
     state = AsyncValue.data(updatedList);
     await LibraryStorage.saveReserves(updatedList);
-    ref.read(settingsProvider.notifier).rescheduleNotifications();
+    ref.read(libraryRescheduleNotificationsProvider)?.call();
   }
 
   /// 取消预约（及时移除该项，下一个预约自动顶上来）
@@ -83,7 +87,7 @@ class CachedLibraryReserveNotifier
       }
       // 同时通知 indexProvider 刷新并重新安排通知
       ref.read(libraryIndexProvider.notifier).refresh();
-      ref.read(settingsProvider.notifier).rescheduleNotifications();
+      ref.read(libraryRescheduleNotificationsProvider)?.call();
     }
     return success;
   }
@@ -98,7 +102,7 @@ class CachedLibraryReserveNotifier
     } else {
       await LibraryStorage.clearReserves();
     }
-    ref.read(settingsProvider.notifier).rescheduleNotifications();
+    ref.read(libraryRescheduleNotificationsProvider)?.call();
   }
 
   /// 签到

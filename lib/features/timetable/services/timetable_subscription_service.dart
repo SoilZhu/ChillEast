@@ -2,7 +2,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../cloudisk/services/cloud_backup_manager.dart';
+import '../../../core/services/app_settings_service.dart';
 import 'timetable_storage.dart';
 import 'timetable_rule_service.dart';
 
@@ -69,7 +69,7 @@ class TimetableSubscriptionService {
     uuid = generateUuid();
     await prefs.setString(subscriptionUuidKey, uuid);
     _logger.i('Generated new timetable subscription UUID: $uuid');
-    CloudBackupManager.instance.markDirty();
+    AppSettingsRegistry.instance.notifyCloudBackupDirty();
     return uuid;
   }
 
@@ -112,7 +112,7 @@ class TimetableSubscriptionService {
       await deleteRemoteTimetable();
     }
 
-    CloudBackupManager.instance.markDirty();
+    AppSettingsRegistry.instance.notifyCloudBackupDirty();
     return enabled;
   }
 
@@ -132,7 +132,7 @@ class TimetableSubscriptionService {
       await uploadTimetable();
     }
 
-    CloudBackupManager.instance.markDirty();
+    AppSettingsRegistry.instance.notifyCloudBackupDirty();
     return newUuid;
   }
 

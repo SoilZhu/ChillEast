@@ -7,13 +7,17 @@ import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/single_flight_session_coordinator.dart';
 import '../../../core/state/session_lifecycle_registry.dart';
-import '../../xgxt/services/xgxt_login_service.dart';
 import '../models/leave_models.dart';
+
+/// Overridable hook for XGXT CAS re-login, wired at app startup so
+/// `features/leave` never imports `features/xgxt`.
+final leaveXgxtReloginProvider =
+    Provider<Future<void> Function()?>((ref) => null);
 
 final leaveServiceProvider = Provider((ref) => LeaveService(
       dioClient: ref.watch(dioClientProvider),
       reauthenticate: ref.read(sessionAuthGatewayProvider).silentLogin,
-      xgxtLogin: ref.watch(xgxtLoginServiceProvider),
+      xgxtRelogin: ref.watch(leaveXgxtReloginProvider),
     ));
 
 class LeaveException implements Exception {
@@ -37,7 +41,7 @@ class LeaveService {
   final Dio? _client;
   final DioClient? _dioClient;
   final Future<void> Function()? _reauthenticate;
-  final XgxtLoginService _xgxtLogin;
+  final Future<void> Function()? _xgxtRelogin;
   late final SingleFlightSessionCoordinator _sessionCoordinator =
       SingleFlightSessionCoordinator(
     establishSession: ({required bool force}) => _relogin(),
@@ -47,11 +51,11 @@ class LeaveService {
     Dio? dio,
     DioClient? dioClient,
     Future<void> Function()? reauthenticate,
-    XgxtLoginService? xgxtLogin,
+    Future<void> Function()? xgxtRelogin,
   })  : _client = dio,
         _dioClient = dioClient,
         _reauthenticate = reauthenticate,
-        _xgxtLogin = xgxtLogin ?? XgxtLoginService();
+        _xgxtRelogin = xgxtRelogin;
 
   Dio get _dio => _client ?? (_dioClient ?? DioClient()).dio;
 
@@ -104,8 +108,12 @@ class LeaveService {
         throw const LeaveException('统一认证已过期,请返回个人中心重新登录');
       }
     }
+    final xgxtRelogin = _xgxtRelogin;
+    if (xgxtRelogin == null) {
+      throw const LeaveException('学工系统登录已失效,请返回个人中心重新登录后重试');
+    }
     try {
-      await _xgxtLogin.performXgxtCasLogin();
+      await xgxtRelogin();
     } on NetworkException catch (e) {
       throw LeaveException(e.message);
     } catch (_) {

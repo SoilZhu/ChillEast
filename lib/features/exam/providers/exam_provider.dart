@@ -8,7 +8,11 @@ import '../services/exam_service.dart';
 import '../services/exam_storage.dart';
 
 import 'package:intl/intl.dart';
-import '../../profile/providers/settings_provider.dart';
+
+/// Overridable hook to trigger global notification rescheduling without
+/// importing `features/profile`.
+final examRescheduleNotificationsProvider =
+    Provider<Future<void> Function()?>((ref) => null);
 
 final examServiceProvider =
     Provider((ref) => ExamService(dioClient: ref.watch(dioClientProvider)));
@@ -235,7 +239,7 @@ class ExamNotifier extends Notifier<AsyncValue<List<ExamScheduleModel>>> {
 
   void _rescheduleReminders() {
     try {
-      _ref.read(settingsProvider.notifier).rescheduleNotifications();
+      _ref.read(examRescheduleNotificationsProvider)?.call();
     } catch (e) {
       _logger.w('⚠️ Reschedule notifications after exam change failed: $e');
     }
