@@ -9,7 +9,9 @@ environment:
 dependencies:
   dio: ^5.4.0
   encrypt: ^5.0.3
+  html: ^0.15.4
   meta: ^1.11.0
+  pointycastle: ^3.7.4
 
 dev_dependencies:
   lints: ^3.0.0
