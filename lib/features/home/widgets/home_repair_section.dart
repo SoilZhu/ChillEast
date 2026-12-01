@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/router/app_navigator.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../repairs/models/repair_models.dart';
-import '../../repairs/providers/repair_cache_provider.dart';
-import '../../repairs/screens/repair_detail_screen.dart';
-import '../../repairs/screens/repair_screen.dart';
 import '../controllers/home_split_navigation.dart';
+import '../models/home_feed_models.dart';
+import '../providers/home_hooks.dart';
 import 'home_section_card.dart';
 
 /// Displays up to 3 ongoing repair work orders on the home feed.
@@ -20,13 +18,13 @@ class HomeRepairSection extends ConsumerWidget {
 
   /// Returns true when there is at least one ongoing repair work order.
   static bool hasContent(WidgetRef ref) {
-    final list = ref.watch(repairCacheProvider).valueOrNull ?? [];
+    final list = ref.watch(homeRepairsProvider).valueOrNull ?? [];
     return list.isNotEmpty;
   }
 
-  String _repairDateLabel(RepairOrder order) {
+  String _repairDateLabel(HomeRepairItem order) {
     final createdAt = order.createdAt;
-    if (createdAt == null) return '';
+    if (createdAt == null) return order.submitTime;
     final m = createdAt.month.toString().padLeft(2, '0');
     final d = createdAt.day.toString().padLeft(2, '0');
     return '${createdAt.year}/$m/$d';
@@ -34,7 +32,7 @@ class HomeRepairSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cachedAsync = ref.watch(repairCacheProvider);
+    final cachedAsync = ref.watch(homeRepairsProvider);
     final ongoing = cachedAsync.valueOrNull ?? [];
     if (ongoing.isEmpty) return const SizedBox.shrink();
 
@@ -43,7 +41,7 @@ class HomeRepairSection extends ConsumerWidget {
     return HomeMergedSection(
       title: context.l10n.repairWorkOrders,
       onMore: () {
-        onNavigate(const RepairScreen(), id: 'repairs');
+        onNavigate('/repairs', id: 'repairs');
       },
       items: display
           .map((order) => HomeSectionItem(
@@ -55,7 +53,7 @@ class HomeRepairSection extends ConsumerWidget {
                       ? context.l10n.repairsUnnamedOrder
                       : order.title,
                   time: _repairDateLabel(order),
-                  status: order.status,
+                  status: order.statusName,
                 ),
               ))
           .toList(),
@@ -65,23 +63,19 @@ class HomeRepairSection extends ConsumerWidget {
   Future<void> _openRepairDetail(
     BuildContext context,
     WidgetRef ref,
-    RepairOrder order,
+    HomeRepairItem order,
   ) async {
     if (canHomeSplitScreen(context)) {
       onNavigate(
-        RepairDetailScreen(order: order),
+        '/repair_detail',
+        extra: order.rawPayload,
         id: 'repair_${order.id}',
       );
       return;
     }
-    await AppNavigator.push(
-      context,
-      '/repair_detail',
-      extra: order,
-      fallbackBuilder: (_) => RepairDetailScreen(order: order),
-    );
+    await context.push('/repair_detail', extra: order.rawPayload);
     if (context.mounted) {
-      ref.read(repairCacheProvider.notifier).refresh();
+      ref.read(homeRefreshDetailCachesProvider)?.call();
     }
   }
 }

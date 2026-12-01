@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/contracts/settings_contracts.dart';
 import '../../../core/services/hitokoto_service.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/state/widget_action_provider.dart';
-import '../../cloudisk/screens/cloud_sync_prompt_screen.dart';
-import '../../cloudisk/services/cloud_backup_manager.dart';
-import '../../profile/providers/settings_provider.dart';
+import '../providers/home_hooks.dart';
 import '../widgets/quick_action_router.dart';
+
+const String _kLastSeenGuideVersionKey = 'last_seen_onboarding_guide_version';
+const int _kCurrentOnboardingGuideVersion = 1;
 
 /// Coordinates side effects and app lifecycle events for [MainScaffold].
 ///
@@ -69,7 +71,7 @@ class MainLifecycleCoordinator {
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       // 当应用切入后台时，若有未同步的离线修改，立刻触发一次同步
-      CloudBackupManager.instance.syncNow();
+      ref.read(homeSyncCloudBackupProvider)?.call();
     }
   }
 
@@ -80,19 +82,19 @@ class MainLifecycleCoordinator {
 
     final authState = ref.read(authStateProvider);
     if (!authState.hasAccount) return;
-    if (_promptPushed || ref.read(cloudSyncPromptPendingProvider)) return;
+    if (_promptPushed || ref.read(homeCloudSyncPromptPendingProvider)) return;
 
     try {
-      final lastSeen = await CloudBackupManager.instance.getLastSeenGuideVersion(
-        CloudSyncPromptScreen.kLastSeenGuideVersionKey,
-      );
-      if (lastSeen < CloudSyncPromptScreen.kCurrentOnboardingGuideVersion) {
+      final getLastSeen = ref.read(homeGetLastSeenGuideVersionProvider);
+      if (getLastSeen == null) return;
+      final lastSeen = await getLastSeen(_kLastSeenGuideVersionKey);
+      if (lastSeen < _kCurrentOnboardingGuideVersion) {
         if (!isMounted()) return;
         // 等待界面首帧过渡稳定
         await Future.delayed(const Duration(milliseconds: 300));
         if (!isMounted() ||
             _promptPushed ||
-            ref.read(cloudSyncPromptPendingProvider)) {
+            ref.read(homeCloudSyncPromptPendingProvider)) {
           return;
         }
         _promptPushed = true;
@@ -165,7 +167,7 @@ class MainLifecycleCoordinator {
     _promptPushed = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!isMounted()) return;
-      if (!ref.read(cloudSyncPromptPendingProvider)) {
+      if (!ref.read(homeCloudSyncPromptPendingProvider)) {
         _promptPushed = false;
         return;
       }
@@ -180,17 +182,9 @@ class MainLifecycleCoordinator {
     if (now.difference(_lastReschedule).inMinutes < 5) return;
     _lastReschedule = now;
     try {
-      final settingsNotifier = ref.read(settingsProvider.notifier);
-      if (await settingsNotifier.needsNotificationReschedule()) {
-        // 延迟一帧确保 ref 可用
-        await Future.delayed(const Duration(milliseconds: 300));
-        if (!isMounted()) return;
-        try {
-          await settingsNotifier.rescheduleNotifications();
-        } catch (_) {
-          // ignore, 下次 resumed 再试
-        }
-      }
+      await Future.delayed(const Duration(milliseconds: 300));
+      if (!isMounted()) return;
+      await ref.read(notificationReschedulerProvider).rescheduleNotifications();
     } catch (_) {}
   }
 }

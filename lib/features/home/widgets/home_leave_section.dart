@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/router/app_navigator.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../leave/models/leave_models.dart';
-import '../../leave/providers/leave_cache_provider.dart';
-import '../../leave/screens/leave_detail_screen.dart';
-import '../../leave/screens/leave_list_screen.dart';
 import '../controllers/home_split_navigation.dart';
+import '../models/home_feed_models.dart';
+import '../providers/home_hooks.dart';
 import 'home_section_card.dart';
 
 DateTime? _parseLeaveDate(String str) {
@@ -15,19 +13,18 @@ DateTime? _parseLeaveDate(String str) {
       DateTime.tryParse(str.replaceFirst(' ', 'T'));
 }
 
-bool _isOngoingLeave(LeaveRecord record, DateTime now) {
+bool _isOngoingLeave(HomeLeaveItem record, DateTime now) {
   final start = _parseLeaveDate(record.startTime);
   final end = _parseLeaveDate(record.endTime);
   if (start == null || end == null) return false;
   return start.isBefore(now) && end.isAfter(now);
 }
 
-bool _isLeaveWithin7Days(LeaveRecord record, DateTime now) {
+bool _isLeaveWithin7Days(HomeLeaveItem record, DateTime now) {
   final start = _parseLeaveDate(record.startTime);
   final end = _parseLeaveDate(record.endTime);
   if (start == null) return false;
 
-  // 如果当前时间已经过了请假的目标时间（结束时间），则不显示
   if (end != null && !end.isAfter(now)) {
     return false;
   }
@@ -36,27 +33,23 @@ bool _isLeaveWithin7Days(LeaveRecord record, DateTime now) {
   }
 
   final sevenDaysLater = now.add(const Duration(days: 7));
-  // 7天内即将开始或正在进行中
   return start.isBefore(sevenDaysLater);
 }
 
-/// Returns whether a [LeaveRecord] should be shown on the home feed.
-bool shouldDisplayHomeLeave(LeaveRecord record, {DateTime? now}) {
+/// Returns whether a [HomeLeaveItem] should be shown on the home feed.
+bool shouldDisplayHomeLeave(HomeLeaveItem record, {DateTime? now}) {
   final current = now ?? DateTime.now();
-  // 待审核 (0) 和 审核中 (8)：展示 7 天内的
   if (record.auditStatus == '0' ||
       record.auditStatus == '8' ||
       record.auditStatusName == '待审核' ||
       record.auditStatusName == '审核中') {
     return _isLeaveWithin7Days(record, current);
   }
-  // 驳回 / 不通过的不在首页展示
   if (record.auditResultName.contains('不通过') ||
       record.auditResultName.contains('驳回') ||
       record.auditResultName.contains('拒绝')) {
     return false;
   }
-  // 已通过：保持现在的已通过展示（即进行中的请假）
   return _isOngoingLeave(record, current);
 }
 
@@ -71,13 +64,13 @@ class HomeLeaveSection extends ConsumerWidget {
 
   /// Returns true when there is at least one leave record to show on home.
   static bool hasContent(WidgetRef ref) {
-    final list = ref.watch(leaveCacheProvider).valueOrNull ?? [];
+    final list = ref.watch(homeLeavesProvider).valueOrNull ?? [];
     return list.any((record) => shouldDisplayHomeLeave(record));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cachedAsync = ref.watch(leaveCacheProvider);
+    final cachedAsync = ref.watch(homeLeavesProvider);
     final leaves = (cachedAsync.valueOrNull ?? [])
         .where((record) => shouldDisplayHomeLeave(record))
         .toList()
@@ -89,7 +82,7 @@ class HomeLeaveSection extends ConsumerWidget {
     return HomeMergedSection(
       title: context.l10n.funcLeave,
       onMore: () {
-        onNavigate(const LeaveListScreen(), id: 'leave');
+        onNavigate('/leave', id: 'leave');
       },
       items: display.map((record) {
         final duration = record.getLocalizedDuration(context);
@@ -115,23 +108,22 @@ class HomeLeaveSection extends ConsumerWidget {
   Future<void> _openLeaveDetail(
     BuildContext context,
     WidgetRef ref,
-    LeaveRecord record,
+    HomeLeaveItem record,
   ) async {
     if (canHomeSplitScreen(context)) {
       onNavigate(
-        LeaveDetailScreen(item: record),
-        id: 'leave_${record.hashCode}',
+        '/leave_detail',
+        extra: record.rawPayload,
+        id: 'leave_detail_${record.id}',
       );
       return;
     }
-    final changed = await AppNavigator.push<bool>(
-      context,
+    final changed = await context.push<bool>(
       '/leave_detail',
-      extra: record,
-      fallbackBuilder: (_) => LeaveDetailScreen(item: record),
+      extra: record.rawPayload,
     );
-    if (changed == true && context.mounted) {
-      ref.read(leaveCacheProvider.notifier).refresh();
+    if (changed == true) {
+      ref.read(homeRefreshDetailCachesProvider)?.call();
     }
   }
 }

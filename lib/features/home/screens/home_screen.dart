@@ -1,17 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../app/router/app_navigator.dart';
-import '../../exam/providers/exam_provider.dart';
-import '../../homework/providers/homework_provider.dart';
-import '../../leave/providers/leave_cache_provider.dart';
-import '../../library/providers/library_provider.dart';
-import '../../profile/providers/appearance_provider.dart';
-import '../../timetable/models/course_model.dart';
-import '../../timetable/providers/timetable_status_provider.dart';
-import '../../workspace/providers/electricity_cache_provider.dart';
+import 'package:go_router/go_router.dart';
 import '../controllers/home_side_effects.dart';
 import '../controllers/home_split_navigation.dart';
 import '../controllers/home_timetable_loader.dart';
+import '../models/home_feed_models.dart';
+import '../providers/home_hooks.dart';
 import '../utils/feed_sorter.dart';
 import '../widgets/home_balance_section.dart';
 import '../widgets/home_homework_section.dart';
@@ -32,10 +26,9 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  List<CourseModel> _todayCourses = [];
+  List<HomeCourseItem> _todayCourses = [];
   bool _isLoadingTimetable = false;
   bool _isShowingTomorrow = false;
-  // 预览的目标日期（22 点后为明天），作业按此日期匹配截止时间
   DateTime _previewDate = DateTime.now();
   final HomeWidgetSyncThrottler _widgetSyncThrottler =
       HomeWidgetSyncThrottler();
@@ -43,21 +36,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _selectedActionId;
   bool _isTransitioningToRoute = false;
 
-  void _safeNavigate(BuildContext context, Widget screen, {String? id}) {
+  void _safeNavigate(
+    BuildContext context,
+    String routePath, {
+    Object? extra,
+    String? id,
+  }) {
     if (canHomeSplitScreen(context)) {
-      setState(() {
-        _embeddedScreen = screen;
-        _selectedActionId = id;
-      });
-      return;
+      final builder = ref.read(homeEmbeddedBuilderProvider);
+      final embedded = builder?.call(routePath, extra);
+      if (embedded != null) {
+        setState(() {
+          _embeddedScreen = embedded;
+          _selectedActionId = id;
+        });
+        return;
+      }
     }
 
-    AppNavigator.push(
-      context,
-      '/_screen',
-      extra: screen,
-      fallbackBuilder: (_) => screen,
-    );
+    context.push(routePath, extra: extra);
   }
 
   @override
@@ -67,14 +64,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     prewarmPaymentCode(ref);
   }
 
-  /// 加载预览课程（晚上10点后展示明天，0点后恢复今天）
   Future<void> _loadPreviewCourses() async {
     setState(() {
       _isLoadingTimetable = true;
     });
 
     try {
-      final result = await HomeTimetableLoader.loadPreviewCourses();
+      final loader = ref.read(homeTimetablePreviewLoaderProvider);
+      final result = await HomeTimetableLoader.loadPreviewCourses(loader: loader);
       if (!mounted) return;
       setState(() {
         _todayCourses = result.courses;
@@ -99,15 +96,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 监听全局课表状态刷新（云备份恢复/后台同步完成），立即重载预览课程
-    ref.listen(timetableStatusProvider, (_, __) {
+    ref.listen(homeTimetableStatusTickProvider, (_, __) {
       if (mounted) {
         _loadPreviewCourses();
       }
     });
 
-    // 作业后到时也同步一次小组件（与课表加载时的同步共用 30 秒节流）
-    ref.listen(homeworkProvider, (previous, next) {
+    ref.listen(homeHomeworksProvider, (previous, next) {
       next.whenData((list) {
         if (list.isNotEmpty && !_isLoadingTimetable && mounted) {
           _widgetSyncThrottler.syncDebounced();
@@ -147,20 +142,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   List<String> _resolveOrderedSectionIds() {
-    final appearance = ref.watch(appearanceProvider);
-    final manualOrder = appearance.feedItems
-        .where((e) => e.isVisible)
-        .map((e) => e.id)
-        .toList();
+    final appearance = ref.watch(homeAppearanceConfigProvider);
+    final manualOrder = appearance.feedOrder;
     if (!appearance.feedAutoSort) {
       return manualOrder;
     }
 
-    final reserves = ref.watch(cachedLibraryReserveProvider).valueOrNull ?? [];
-    final leaves = ref.watch(leaveCacheProvider).valueOrNull ?? [];
-    final exams = ref.watch(examProvider).valueOrNull ?? [];
-    final homeworks = ref.watch(homeworkProvider).valueOrNull ?? [];
-    final eleState = ref.watch(electricityCacheProvider);
+    final reserves = ref.watch(homeLibraryReservesProvider).valueOrNull ?? [];
+    final leaves = ref.watch(homeLeavesProvider).valueOrNull ?? [];
+    final exams = ref.watch(homeExamsProvider).valueOrNull ?? [];
+    final homeworks = ref.watch(homeHomeworksProvider).valueOrNull ?? [];
+    final balance = ref.watch(homeBalanceProvider);
 
     return FeedSorter.sortFeedItems(
       autoSort: true,
@@ -173,16 +165,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         previewDate: _previewDate,
       ),
       hasHomeworkP3: FeedSorter.checkHomeworkP3(homeworks: homeworks),
-      hasBalanceP4: FeedSorter.checkBalanceP4(
-        balances: eleState.balances,
-        balanceInfo: eleState.balanceInfo,
-      ),
+      hasBalanceP4: FeedSorter.checkBalanceP4(balance: balance),
     );
   }
 
   Widget? _buildFeedSection(String sectionId, BuildContext context) {
-    void onNavigate(Widget screen, {String? id}) =>
-        _safeNavigate(context, screen, id: id);
+    void onNavigate(String routePath, {Object? extra, String? id}) =>
+        _safeNavigate(context, routePath, extra: extra, id: id);
 
     switch (sectionId) {
       case 'feed_quick':
@@ -236,8 +225,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _navigateToTab(int index) {
-    if (widget.onNavigateToTab != null) {
-      widget.onNavigateToTab!(index);
-    }
+    widget.onNavigateToTab?.call(index);
   }
 }

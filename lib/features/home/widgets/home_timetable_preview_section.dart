@@ -1,24 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../../app/router/app_navigator.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
-import '../../exam/models/exam_schedule_model.dart';
-import '../../exam/providers/exam_provider.dart';
-import '../../exam/services/exam_storage.dart';
-import '../../timetable/models/course_model.dart';
-import '../../timetable/utils/course_color_utils.dart';
-import '../../timetable/utils/date_calculator.dart';
-import '../../workspace/screens/webview_detail_screen.dart';
+import '../models/home_feed_models.dart';
+import '../providers/home_hooks.dart';
 
 /// Displays today's (or tomorrow's after 22:00) courses and exams on the home feed.
 class HomeTimetablePreviewSection extends ConsumerWidget {
   final bool isLoading;
   final bool isShowingTomorrow;
   final DateTime previewDate;
-  final List<CourseModel> courses;
+  final List<HomeCourseItem> courses;
   final VoidCallback onMoreTap;
 
   const HomeTimetablePreviewSection({
@@ -34,7 +29,7 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
   static bool hasContent(
     WidgetRef ref, {
     required bool isLoading,
-    required List<CourseModel> courses,
+    required List<HomeCourseItem> courses,
     required DateTime previewDate,
   }) {
     final authState = ref.watch(authStateProvider);
@@ -44,10 +39,10 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
     }
     if (isLoading || courses.isNotEmpty) return true;
 
-    final exams = ref.watch(examProvider).valueOrNull ?? [];
+    final exams = ref.watch(homeExamsProvider).valueOrNull ?? [];
     return exams.any((e) =>
-        !ExamStorage.isManualExamExpired(e) &&
-        (e.isCurrentSemester() || e.isManual) &&
+        !e.isExpired &&
+        e.isCurrentSemester &&
         e.time != null &&
         e.time!.year == previewDate.year &&
         e.time!.month == previewDate.month &&
@@ -79,23 +74,27 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
       );
     }
 
-    // 当天考试日程（只显示本学期的考试）
-    final examAsync = ref.watch(examProvider);
+    final examAsync = ref.watch(homeExamsProvider);
     final dayExams = examAsync.maybeWhen(
       data: (list) {
         final items = list
             .where((e) =>
-                !ExamStorage.isManualExamExpired(e) &&
-                (e.isCurrentSemester() || e.isManual) &&
+                !e.isExpired &&
+                e.isCurrentSemester &&
                 e.time != null &&
                 e.time!.year == previewDate.year &&
                 e.time!.month == previewDate.month &&
                 e.time!.day == previewDate.day)
             .toList();
-        items.sort(ExamScheduleModel.compareTime);
+        items.sort((a, b) {
+          if (a.time == null && b.time == null) return 0;
+          if (a.time == null) return 1;
+          if (b.time == null) return -1;
+          return a.time!.compareTo(b.time!);
+        });
         return items;
       },
-      orElse: () => <ExamScheduleModel>[],
+      orElse: () => <HomeExamItem>[],
     );
 
     if (!isLoading && courses.isEmpty && dayExams.isEmpty) {
@@ -162,7 +161,7 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
 
 /// 考试卡片（红色底 + 考试时间与地点，严格显示第一个出现的时间）
 class HomeExamTaskCard extends StatelessWidget {
-  final ExamScheduleModel item;
+  final HomeExamItem item;
 
   const HomeExamTaskCard({super.key, required this.item});
 
@@ -188,17 +187,12 @@ class HomeExamTaskCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         if (item.detailUrl.isNotEmpty) {
-          AppNavigator.push(
-            context,
+          context.push(
             '/webview',
             extra: {
               'url': item.detailUrl,
               'title': item.title,
             },
-            fallbackBuilder: (_) => WebViewDetailScreen(
-              url: item.detailUrl,
-              title: item.title,
-            ),
           );
         }
       },
@@ -284,27 +278,20 @@ class HomeExamTaskCard extends StatelessWidget {
 
 /// Course preview bar showing course name, time range, and classroom.
 class HomeCourseItemCard extends StatelessWidget {
-  final CourseModel course;
+  final HomeCourseItem course;
 
   const HomeCourseItemCard({super.key, required this.course});
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = CourseColorUtils.getColorForCourse(course.name);
-    final startTime =
-        DateCalculator.getSectionTime(course.startPeriod)['start']!;
-    final endTime = DateCalculator.getSectionTime(course.endPeriod)['end']!;
-
-    final timeRange =
-        '${startTime.hour.toString().padLeft(2, '0')}:${startTime.minute.toString().padLeft(2, '0')}-'
-        '${endTime.hour.toString().padLeft(2, '0')}:${endTime.minute.toString().padLeft(2, '0')}';
+    final timeRange = '${course.startTimeText}-${course.endTimeText}';
 
     return Container(
       width: double.infinity,
       height: 60,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: baseColor,
+        color: course.color,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
