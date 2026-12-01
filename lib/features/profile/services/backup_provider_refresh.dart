@@ -2,14 +2,9 @@ import '../../../core/ai/ai_provider.dart';
 import '../../../core/ai/providers/ai_memory_provider.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/state/locale_provider.dart';
-import '../../homework/providers/homework_provider.dart';
 import '../providers/appearance_provider.dart';
+import '../providers/profile_hooks.dart';
 import '../providers/settings_provider.dart';
-import '../../exam/providers/exam_provider.dart';
-import '../../timetable/utils/course_color_utils.dart';
-import '../../timetable/providers/timetable_status_provider.dart';
-import '../../workspace/providers/campus_card_cache_provider.dart';
-import '../../workspace/providers/electricity_cache_provider.dart';
 
 /// 备份写回后的 Provider 刷新（导入 / 云端下拉共用），界面立即生效。
 class BackupProviderRefresh {
@@ -39,25 +34,18 @@ class BackupProviderRefresh {
       await ref.read(aiMemoryProvider.notifier).reloadFromStorage();
     } catch (_) {}
     try {
-      await ref.read(homeworkProvider.notifier).reloadFromStorage();
-    } catch (_) {}
-    try {
-      await CourseColorUtils.reload();
-    } catch (_) {}
-    try {
-      await ref.read(examProvider.notifier).reloadFromStorage();
-    } catch (_) {}
-    try {
       await HomeWidgetService().syncWidgets();
     } catch (_) {}
+
+    // 刷新其他业务 feature（homework / exam / timetable / workspace 等）
     try {
-      await ref.read(electricityCacheProvider.notifier).refresh();
-    } catch (_) {}
-    try {
-      await ref.read(campusCardCacheProvider.notifier).refresh();
-    } catch (_) {}
-    try {
-      await ref.read(timetableStatusProvider.notifier).refresh();
+      final List<BackupExtraRefreshHook> hooks =
+          ref.read(profileBackupExtraRefreshHooksProvider);
+      for (final hook in hooks) {
+        try {
+          await hook(ref, backup);
+        } catch (_) {}
+      }
     } catch (_) {}
   }
 }

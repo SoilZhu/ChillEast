@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/state/auth_state.dart';
-import '../../auth/screens/login_screen.dart';
 import '../../../core/utils/l10n_extension.dart';
+import '../providers/profile_hooks.dart';
 
 
 
@@ -31,7 +31,7 @@ class ProfileScreen extends ConsumerWidget {
         child: Column(
           children: [
             // 用户信息区域
-            _buildUserInfo(context, authState),
+            _buildUserInfo(context, ref, authState),
             
             const SizedBox(height: 20),
             
@@ -83,9 +83,12 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildUserInfo(BuildContext context, AuthState authState) {
+  Widget _buildUserInfo(
+    BuildContext context,
+    WidgetRef ref,
+    AuthState authState,
+  ) {
     final isUnauthenticated = authState.status == AuthStatus.unauthenticated;
-    final isAuthenticating = authState.status == AuthStatus.authenticating;
     
     ImageProvider? avatarImage;
     if (!isUnauthenticated && authState.avatarUrl != null) {
@@ -100,7 +103,7 @@ class ProfileScreen extends ConsumerWidget {
     }
 
     return InkWell(
-      onTap: isUnauthenticated ? () => _showLoginDialog(context) : null,
+      onTap: isUnauthenticated ? () => _showLoginDialog(context, ref) : null,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         width: double.infinity,
@@ -183,13 +186,18 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _showLoginDialog(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => const LoginScreen(),
-    );
+  void _showLoginDialog(BuildContext context, WidgetRef ref) {
+    final sheetBuilder = ref.read(profileLoginSheetBuilderProvider);
+    if (sheetBuilder != null) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: sheetBuilder,
+      );
+      return;
+    }
+    context.push('/login');
   }
 
   Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
@@ -208,7 +216,7 @@ class ProfileScreen extends ConsumerWidget {
         actionsPadding: const EdgeInsets.only(right: 12, bottom: 12),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => context.pop(false),
             style: TextButton.styleFrom(
               foregroundColor: const Color(0xFF5F6368),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
@@ -216,7 +224,7 @@ class ProfileScreen extends ConsumerWidget {
             child: Text(context.l10n.cancel, style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => context.pop(true),
             style: TextButton.styleFrom(
               foregroundColor: Colors.redAccent,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
@@ -230,7 +238,7 @@ class ProfileScreen extends ConsumerWidget {
     if (confirmed == true) {
       await ref.read(authStateProvider.notifier).logout();
       if (context.mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        context.go('/home');
       }
     }
   }

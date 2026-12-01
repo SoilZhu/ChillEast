@@ -1,21 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../core/services/notification_service.dart';
-import '../../exam/services/exam_notification_scheduler.dart';
-import '../../homework/services/homework_notification_scheduler.dart';
-import '../../library/services/library_notification_scheduler.dart';
-import '../../timetable/services/course_notification_scheduler.dart';
-import '../../timetable/services/course_reminder_storage.dart';
 import '../../../core/services/background_worker.dart';
 import '../../../core/services/live_scheduler.dart';
-import '../../cloudisk/services/cloud_backup_manager.dart';
-import '../../timetable/models/course_model.dart';
-import '../../timetable/services/timetable_storage.dart';
-import '../../timetable/services/timetable_subscription_service.dart';
-import '../../homework/services/homework_storage.dart';
-import '../../library/services/library_storage.dart';
-import '../../exam/services/exam_storage.dart';
+import '../../../core/services/notification_service.dart';
+import 'profile_hooks.dart';
 
 class SettingsState {
   final int reminderMinutes; // 0: 不通知, 5, 10, 20, 30, 40, 50, 60
@@ -115,15 +104,18 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   /// 课表自动同步开关的持久化 key（默认开）。
   /// auth 层的静默同步直接读 SharedPreferences，避免依赖 settings 加载时序。
-  /// 实际 key 定义在 TimetableStorage，这里只做别名。
-  static const String timetableAutoSyncKey = TimetableStorage.autoSyncKey;
+  static const String timetableAutoSyncKey = 'timetable_auto_sync';
 
   /// 云备份自动同步开关的持久化 key（默认关）。
-  /// 与 CloudBackupManager.toggleKey 同值，单源以 SharedPreferences 为准。
-  static const String cloudBackupAutoSyncKey = CloudBackupManager.toggleKey;
+  static const String cloudBackupAutoSyncKey = 'cloud_backup_auto_sync';
+
+  static const String _timetableSubEnabledKey = 'timetable_subscription_enabled';
+  static const String _timetableSubUuidKey = 'timetable_subscription_uuid';
 
   /// 周视图中显示下课时间的持久化 key（默认关）。
   static const String timetableShowEndTimeKey = 'timetable_show_end_time';
+
+  void _markCloudBackupDirty() => ref.read(profileCloudBackupMarkDirtyProvider)();
 
   @override
   SettingsState build() {
@@ -149,13 +141,11 @@ class SettingsNotifier extends Notifier<SettingsState> {
     final autoSyncEnabled = prefs.getBool(timetableAutoSyncKey) ?? true;
     final cloudBackupEnabled = prefs.getBool(cloudBackupAutoSyncKey) ?? false;
     final showEndTime = prefs.getBool(timetableShowEndTimeKey) ?? false;
-    final subEnabled =
-        prefs.getBool(TimetableSubscriptionService.subscriptionEnabledKey) ??
-            false;
-    final subUuid =
-        prefs.getString(TimetableSubscriptionService.subscriptionUuidKey);
-    final storage = TimetableStorage();
-    final manualMonday = await storage.readManualFirstWeekMonday();
+    final subEnabled = prefs.getBool(_timetableSubEnabledKey) ?? false;
+    final subUuid = prefs.getString(_timetableSubUuidKey);
+    final manualMonday = await ref
+        .read(profileTimetableStorageHookProvider)
+        .readManualFirstWeekMonday();
     // 用户已在加载期间修改设置时，不能用旧快照覆盖新 state。
     if (revision != _settingsRevision) return;
     state = state.copyWith(
@@ -190,7 +180,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
     // 更改设置后，立即重新安排通知
     await rescheduleNotifications();
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   Future<void> setHomeworkReminderHours(double hours) async {
@@ -201,7 +191,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
     // 更改设置后，立即重新安排通知
     await rescheduleNotifications();
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   Future<void> setHomeworkRepeatEnabled(bool enabled) async {
@@ -211,7 +201,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(homeworkRepeatEnabled: enabled);
 
     await rescheduleNotifications();
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   Future<void> setHomeworkRepeatIntervalMinutes(int minutes) async {
@@ -221,7 +211,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(homeworkRepeatIntervalMinutes: minutes);
 
     await rescheduleNotifications();
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   Future<void> setHomeworkRemindAfterDue(bool enabled) async {
@@ -231,7 +221,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(homeworkRemindAfterDue: enabled);
 
     await rescheduleNotifications();
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   Future<void> setLibraryReminderMinutes(int minutes) async {
@@ -242,7 +232,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
     // 更改设置后，立即重新安排通知
     await rescheduleNotifications();
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   /// Android 16+ Live Updates 实时活动总开关（仅做持久化，不触碰旧排程）。
@@ -259,7 +249,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
     }
     // 传统通知静默/恢复 + 实时闹钟重编排都在 reschedule 里一并处理
     await rescheduleNotifications();
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   /// Flyme 12+ 实况通知总开关（仅做持久化）。
@@ -275,7 +265,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
       state = state.copyWith(flymeLiveEnabled: false);
     }
     await rescheduleNotifications();
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   /// 课表自动同步总开关（默认开）。
@@ -289,27 +279,26 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(timetableAutoSyncEnabled: enabled);
 
     if (!enabled) {
-      final storage = TimetableStorage();
-      await storage.deleteTimetable();
-      await storage.deleteCourseList();
-      await storage.deleteRawCourseList();
+      await ref
+          .read(profileTimetableStorageHookProvider)
+          .clearTimetableOnAutoSyncDisabled();
       // 注意：保留 timetable_rules.json 和元数据（firstWeekMonday）
       await rescheduleNotifications();
     }
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   /// 手动指定本学期第一周周一（仅自动同步关闭时可在课表设置页修改）。
   /// 先写持久化再更新 state，保证监听者重载时能读到新值。
   Future<void> setManualFirstWeekMonday(DateTime monday) async {
     _settingsRevision++;
-    final storage = TimetableStorage();
-    await storage.saveManualFirstWeekMonday(monday);
-    final saved = await storage.readManualFirstWeekMonday();
+    final hook = ref.read(profileTimetableStorageHookProvider);
+    await hook.saveManualFirstWeekMonday(monday);
+    final saved = await hook.readManualFirstWeekMonday();
     state = state.copyWith(
       manualFirstWeekMondayIso: saved?.toIso8601String(),
     );
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   /// 设置是否在周视图中显示下课时间（默认关）。
@@ -318,21 +307,21 @@ class SettingsNotifier extends Notifier<SettingsState> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(timetableShowEndTimeKey, value);
     state = state.copyWith(timetableShowEndTime: value);
-    CloudBackupManager.instance.markDirty();
+    _markCloudBackupDirty();
   }
 
   /// 云备份自动同步总开关（默认关）。
   /// 打开后先拉云端最新覆盖本地，云上没有才推本地上去；
   /// 之后本地数据变更经 markDirty 去抖同步。
   /// 返回首次同步结果，调用方在 pulled 时刷新 Provider。
-  Future<InitialSyncResult?> setCloudBackupAutoSyncEnabled(bool enabled) async {
+  Future<CloudSyncResult?> setCloudBackupAutoSyncEnabled(bool enabled) async {
     _settingsRevision++;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(cloudBackupAutoSyncKey, enabled);
     state = state.copyWith(cloudBackupAutoSyncEnabled: enabled);
 
     if (enabled) {
-      return CloudBackupManager.instance.initialSync();
+      return ref.read(profileCloudBackupInitialSyncProvider)();
     }
     return null;
   }
@@ -371,35 +360,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
   }
 
   Future<void> _doRescheduleNotifications() async {
-    // 开了实时/实况就静默课程+图书馆的传统定时通知（由实时卡接管），作业不受影响
-    final liveOn = state.courseLiveEnabled || state.flymeLiveEnabled;
-
-    // 预先准备课程与开学周一（#33, #34：在 cancelAll 之前安全解析并准备，避免解析异常导致整批排程中断）
-    List<CourseModel>? coursesToSchedule;
-    DateTime? firstWeekMonday;
-
-    if (!liveOn) {
-      try {
-        final storage = TimetableStorage();
-        final hasTimetable = await storage.hasLocalTimetable();
-        if (hasTimetable) {
-          final courses = await storage.readCourseList();
-          if (courses.isNotEmpty) {
-            try {
-              firstWeekMonday = await storage.resolveFirstWeekMonday();
-              coursesToSchedule = courses;
-            } catch (e) {
-              debugPrint('⚠️ 解析开学周一失败: $e');
-            }
-          }
-        }
-      } catch (e) {
-        debugPrint('⚠️ 准备课程排程数据异常: $e');
-      }
-    }
-
     final notificationService = ref.read(notificationServiceProvider);
-    final reminderStorage = ref.read(courseReminderStorageProvider);
 
     // 0. 先取消所有旧通知，防止重复或残留
     try {
@@ -408,68 +369,14 @@ class SettingsNotifier extends Notifier<SettingsState> {
       debugPrint('⚠️ 取消旧通知失败: $e');
     }
 
-    // 1. 安排课程通知
-    if (coursesToSchedule != null &&
-        coursesToSchedule.isNotEmpty &&
-        firstWeekMonday != null) {
+    // 1-3. 由各业务 feature 注册的通知重排程钩子（课程、考试、作业、图书馆）
+    final hooks = ref.read(profileNotificationRescheduleHooksProvider);
+    for (final hook in hooks) {
       try {
-        await notificationService.scheduleCourseReminders(
-          coursesToSchedule,
-          firstWeekMonday,
-          state.reminderMinutes,
-          reminderStorage: reminderStorage,
-        );
+        await hook(notificationService, state);
       } catch (e) {
-        debugPrint('⚠️ 安排课程提醒失败: $e');
+        debugPrint('⚠️ 执行通知重排程钩子失败: $e');
       }
-    } else if (!liveOn && state.reminderMinutes > 0) {
-      debugPrint('⚠️ 课程列表为空或开学周一不可用，跳过课程提醒排程');
-    }
-
-    // 1.1 安排考试通知（跟上课通知一起走，按 reminderMinutes 提醒）
-    if (state.reminderMinutes > 0) {
-      try {
-        final examStorage = ExamStorage();
-        final exams = await examStorage.readExamList();
-        if (exams.isNotEmpty) {
-          await notificationService.scheduleExamReminders(
-            exams,
-            state.reminderMinutes,
-          );
-        }
-      } catch (e) {
-        debugPrint('⚠️ 安排考试提醒失败: $e');
-      }
-    }
-
-    // 2. 安排作业通知
-    try {
-      final hwStorage = HomeworkStorage();
-      final homeworks = await hwStorage.readHomeworkList();
-      if (homeworks.isNotEmpty) {
-        await notificationService.scheduleHomeworkReminders(
-          homeworks,
-          state.homeworkReminderHours,
-          repeatEnabled: state.homeworkRepeatEnabled,
-          repeatIntervalMinutes: state.homeworkRepeatIntervalMinutes,
-          remindAfterDue: state.homeworkRemindAfterDue,
-        );
-      }
-    } catch (e) {
-      debugPrint('⚠️ 安排作业提醒失败: $e');
-    }
-
-    // 3. 安排图书馆预约通知（实时接管时同样静默）
-    try {
-      final libReserves = await LibraryStorage.getCachedReserves();
-      if (!liveOn && libReserves.isNotEmpty) {
-        await notificationService.scheduleLibraryReminders(
-          libReserves,
-          state.libraryReminderMinutes,
-        );
-      }
-    } catch (e) {
-      debugPrint('⚠️ 安排图书馆提醒失败: $e');
     }
 
     // 4. 同步后台周期任务注册状态（BackgroundWorker 内部已合并/节流，避免启动期重复注册）
@@ -494,9 +401,9 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   Future<void> setTimetableSubscriptionEnabled(bool enabled) async {
     _settingsRevision++;
-    final service = TimetableSubscriptionService();
-    await service.setEnabled(enabled);
-    final uuid = await service.getUuid();
+    final hook = ref.read(profileTimetableSubscriptionHookProvider);
+    await hook.setEnabled(enabled);
+    final uuid = await hook.getUuid();
     state = state.copyWith(
       timetableSubscriptionEnabled: enabled,
       timetableSubscriptionUuid: uuid,
@@ -505,8 +412,8 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
   Future<String> resetTimetableSubscriptionUuid() async {
     _settingsRevision++;
-    final service = TimetableSubscriptionService();
-    final newUuid = await service.resetUuid();
+    final newUuid =
+        await ref.read(profileTimetableSubscriptionHookProvider).resetUuid();
     state = state.copyWith(timetableSubscriptionUuid: newUuid);
     return newUuid;
   }
