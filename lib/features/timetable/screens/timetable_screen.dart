@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/timetable_agenda_controller.dart';
 import '../models/course_model.dart';
+import '../models/timetable_agenda_item.dart';
 import '../models/timetable_rule_model.dart';
+import '../providers/timetable_settings_provider.dart';
 import '../providers/timetable_status_provider.dart';
 import '../services/timetable_rule_service.dart';
 import '../services/timetable_service.dart';
@@ -15,11 +17,6 @@ import '../widgets/timetable_agenda_view.dart';
 import '../widgets/timetable_rule_dialogs.dart';
 import '../widgets/timetable_sub_header.dart';
 import '../widgets/weekly_calendar_view.dart';
-import '../../exam/models/exam_schedule_model.dart';
-import '../../exam/providers/exam_provider.dart';
-import '../../homework/models/homework_model.dart';
-import '../../homework/providers/homework_provider.dart';
-import '../../profile/providers/settings_provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -162,20 +159,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
   void _generateAgendaTimeline() {
     if (_firstWeekMonday == null) return;
 
-    final homeworkList = ref.read(homeworkProvider).maybeWhen(
-          data: (list) => list,
-          orElse: () => <HomeworkModel>[],
-        );
-    final examList = ref.read(examProvider).maybeWhen(
-          data: (list) => list,
-          orElse: () => <ExamScheduleModel>[],
-        );
+    final externalItems = ref.read(timetableExternalAgendaItemsProvider);
 
     final result = TimetableAgendaController.buildAgendaTimeline(
       firstWeekMonday: _firstWeekMonday!,
       courses: _courses,
-      homeworkList: homeworkList,
-      examList: examList,
+      externalItems: externalItems,
     );
 
     setState(() {
@@ -207,21 +196,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
   }
 
   void _performScroll({bool animate = false}) {
-    final examList = ref.read(examProvider).maybeWhen(
-          data: (list) => list,
-          orElse: () => <ExamScheduleModel>[],
-        );
-    final homeworkList = ref.read(homeworkProvider).maybeWhen(
-          data: (list) => list,
-          orElse: () => <HomeworkModel>[],
-        );
+    final externalItems = ref.read(timetableExternalAgendaItemsProvider);
 
     final offset = TimetableAgendaController.computeTodayScrollOffset(
       timeline: _agendaTimeline,
       todayIndex: _todayIndex,
-      firstWeekMonday: _firstWeekMonday,
-      examList: examList,
-      homeworkList: homeworkList,
+      externalItems: externalItems,
     );
 
     final maxExtent = _agendaScrollController.position.maxScrollExtent;
@@ -255,9 +235,9 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
       );
 
       await _loadLocalTimetable();
-      ref.read(examProvider.notifier).refresh();
+      ref.read(timetablePostRefreshHookProvider)?.call();
       ref.read(timetableStatusProvider.notifier).refresh();
-      await ref.read(settingsProvider.notifier).rescheduleNotifications();
+      await ref.read(timetableRescheduleNotificationsProvider)?.call();
 
       if (mounted) {
         messenger.showSnackBar(
@@ -294,7 +274,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
       onRuleApplied: () async {
         await _loadLocalTimetable();
         ref.read(timetableStatusProvider.notifier).refresh();
-        await ref.read(settingsProvider.notifier).rescheduleNotifications();
+        await ref.read(timetableRescheduleNotificationsProvider)?.call();
       },
     );
   }
@@ -339,21 +319,15 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
       }
     });
 
-    ref.listen(homeworkProvider, (_, __) {
-      if (_courses.isNotEmpty && _firstWeekMonday != null) {
-        _generateAgendaTimeline();
-      }
-    });
-
-    ref.listen(examProvider, (_, __) {
+    ref.listen(timetableExternalAgendaItemsProvider, (_, __) {
       if (_firstWeekMonday != null) {
         _generateAgendaTimeline();
       }
     });
 
     ref.listen(
-      settingsProvider.select(
-        (s) => (s.timetableAutoSyncEnabled, s.manualFirstWeekMondayIso),
+      timetableDisplaySettingsProvider.select(
+        (s) => (s.autoSyncEnabled, s.manualFirstWeekMondayIso),
       ),
       (prev, next) {
         if (prev != next && mounted) _loadLocalTimetable();
@@ -394,7 +368,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
     if (_errorMessage != null) return _buildErrorState();
     if (!_hasLocalTimetable) {
       final autoSyncEnabled =
-          ref.watch(settingsProvider).timetableAutoSyncEnabled;
+          ref.watch(timetableDisplaySettingsProvider).autoSyncEnabled;
       final isSyncing = ref.watch(timetableSyncInProgressProvider);
       return EmptyTimetableState(
         autoSyncEnabled: autoSyncEnabled,
@@ -405,7 +379,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
     if (_firstWeekMonday == null) return _buildMetadataMissingState();
 
     final showEndTime =
-        ref.watch(settingsProvider.select((s) => s.timetableShowEndTime));
+        ref.watch(timetableDisplaySettingsProvider.select((s) => s.showEndTime));
 
     return TabBarView(
       controller: _tabController,

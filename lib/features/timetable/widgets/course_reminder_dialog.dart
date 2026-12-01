@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/notification_service.dart';
 import '../services/course_notification_scheduler.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/brand_switch.dart';
-import '../../profile/providers/settings_provider.dart';
 import '../models/course_model.dart';
 import '../models/course_reminder_rule.dart';
 import '../services/course_reminder_storage.dart';
@@ -64,7 +64,8 @@ class _CourseReminderDialogState extends ConsumerState<CourseReminderDialog> {
   }
 
   Future<void> _loadData() async {
-    _globalDefaultMinutes = ref.read(settingsProvider).reminderMinutes;
+    final prefs = await SharedPreferences.getInstance();
+    _globalDefaultMinutes = prefs.getInt('course_reminder_minutes') ?? 0;
 
     _existingRules = await _storage.readRules();
     _currentEffectiveRule = CourseReminderStorage.resolveEffectiveRule(
@@ -132,7 +133,8 @@ class _CourseReminderDialogState extends ConsumerState<CourseReminderDialog> {
       final timetableStorage = TimetableStorage();
       final courses = await timetableStorage.readCourseList();
       final monday = await timetableStorage.resolveFirstWeekMonday();
-      final defMin = ref.read(settingsProvider).reminderMinutes;
+      final prefs = await SharedPreferences.getInstance();
+      final defMin = prefs.getInt('course_reminder_minutes') ?? 0;
       if (courses.isNotEmpty) {
         await ref.read(notificationServiceProvider).scheduleCourseReminders(
               courses,

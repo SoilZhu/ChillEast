@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../../../../features/cloudisk/services/cloud_backup_manager.dart';
+import '../../../../core/services/app_settings_service.dart';
 import 'campus_card_service.dart';
 
 final electricityServiceProvider = Provider((ref) => ElectricityService(ref));
@@ -84,7 +84,8 @@ class ElectricityService {
         sessionDelegate: _CampusCardSessionDelegate(_ref),
         keyValueStore: const _SharedPrefsKeyValueStore(),
         logger: _logToAppLogger,
-        onPersistedStateChanged: () => CloudBackupManager.instance.markDirty(),
+        onPersistedStateChanged: () =>
+            AppSettingsRegistry.instance.notifyCloudBackupDirty(),
         userAgent: AppConstants.campusCardUA,
       );
 

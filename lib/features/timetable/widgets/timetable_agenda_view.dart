@@ -3,13 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../models/course_model.dart';
+import '../models/timetable_agenda_item.dart';
 import '../utils/course_color_utils.dart';
 import '../utils/date_calculator.dart';
-import '../../exam/models/exam_schedule_model.dart';
-import '../../exam/providers/exam_provider.dart';
-import '../../exam/services/exam_storage.dart';
-import '../../homework/models/homework_model.dart';
-import '../../homework/providers/homework_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// Scrollable agenda list displaying courses, exams, and pending homework
@@ -239,29 +235,30 @@ class TimetableAgendaView extends ConsumerWidget {
     WidgetRef ref,
     DateTime date,
   ) {
-    final examState = ref.watch(examProvider);
-    return examState.maybeWhen(
-      data: (list) {
-        final dayExams = list
-            .where((e) =>
-                !ExamStorage.isManualExamExpired(e) &&
-                e.isCurrentSemester(firstWeekMonday: firstWeekMonday) &&
-                e.time != null &&
-                e.time!.year == date.year &&
-                e.time!.month == date.month &&
-                e.time!.day == date.day)
-            .toList()
-          ..sort(ExamScheduleModel.compareTime);
+    final items = ref.watch(timetableExternalAgendaItemsProvider);
+    final dayExams = items
+        .where((e) =>
+            e.kind == TimetableAgendaItemKind.exam &&
+            !e.isExpired &&
+            e.isCurrentSemester &&
+            e.time != null &&
+            e.time!.year == date.year &&
+            e.time!.month == date.month &&
+            e.time!.day == date.day)
+        .toList()
+      ..sort((a, b) {
+        if (a.time == null && b.time == null) return 0;
+        if (a.time == null) return 1;
+        if (b.time == null) return -1;
+        return a.time!.compareTo(b.time!);
+      });
 
-        return dayExams
-            .map((e) => _buildExamAgendaTask(context, e))
-            .toList();
-      },
-      orElse: () => [],
-    );
+    return dayExams
+        .map((e) => _buildExamAgendaTask(context, e))
+        .toList();
   }
 
-  Widget _buildExamAgendaTask(BuildContext context, ExamScheduleModel item) {
+  Widget _buildExamAgendaTask(BuildContext context, TimetableAgendaItem item) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final timeStr =
         item.time != null ? DateFormat('HH:mm').format(item.time!) : '';
@@ -378,30 +375,26 @@ class TimetableAgendaView extends ConsumerWidget {
     WidgetRef ref,
     DateTime date,
   ) {
-    final homeworkState = ref.watch(homeworkProvider);
-    return homeworkState.maybeWhen(
-      data: (list) {
-        final dayHomework = list
-            .where((h) =>
-                h.status == HomeworkStatus.pending &&
-                h.endTime != null &&
-                h.endTime?.year == date.year &&
-                h.endTime?.month == date.month &&
-                h.endTime?.day == date.day)
-            .toList()
-          ..sort((a, b) => a.endTime!.compareTo(b.endTime!));
+    final items = ref.watch(timetableExternalAgendaItemsProvider);
+    final dayHomework = items
+        .where((h) =>
+            h.kind == TimetableAgendaItemKind.homework &&
+            h.isPending &&
+            h.time != null &&
+            h.time?.year == date.year &&
+            h.time?.month == date.month &&
+            h.time?.day == date.day)
+        .toList()
+      ..sort((a, b) => a.time!.compareTo(b.time!));
 
-        return dayHomework
-            .map((h) => _buildHomeworkAgendaTask(context, h))
-            .toList();
-      },
-      orElse: () => [],
-    );
+    return dayHomework
+        .map((h) => _buildHomeworkAgendaTask(context, h))
+        .toList();
   }
 
   Widget _buildHomeworkAgendaTask(
     BuildContext context,
-    HomeworkModel item,
+    TimetableAgendaItem item,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
@@ -435,7 +428,7 @@ class TimetableAgendaView extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '${item.courseName} · ${context.l10n.deadlinePrefix} ${item.endTime != null ? DateFormat('HH:mm').format(item.endTime!) : context.l10n.noDeadline}',
+                  '${item.courseName} · ${context.l10n.deadlinePrefix} ${item.time != null ? DateFormat('HH:mm').format(item.time!) : context.l10n.noDeadline}',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark ? Colors.white70 : const Color(0xFF7F8C8D),

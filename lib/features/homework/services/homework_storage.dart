@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/utils/atomic_storage_helper.dart';
-import '../../cloudisk/services/cloud_backup_manager.dart';
+import '../../../core/services/app_settings_service.dart';
 import '../models/homework_model.dart';
 
 class HomeworkStorage {
@@ -18,7 +18,7 @@ class HomeworkStorage {
       final file = await _getFile();
       final jsonList = homeworks.map((h) => h.toJson()).toList();
       await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
-      CloudBackupManager.instance.markDirty();
+      AppSettingsRegistry.instance.notifyCloudBackupDirty();
     } catch (e) {
       // 忽略
     }

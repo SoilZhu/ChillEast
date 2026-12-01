@@ -14,15 +14,7 @@ final timetableRuleServiceProvider =
 
 /// 课表规则管理与应用服务
 class TimetableRuleService {
-  static final TimetableRuleService _instance =
-      TimetableRuleService._internal();
-  factory TimetableRuleService({TimetableStorage? storage}) {
-    if (storage != null) {
-      return TimetableRuleService._internal(storage: storage);
-    }
-    return _instance;
-  }
-  TimetableRuleService._internal({TimetableStorage? storage})
+  TimetableRuleService({TimetableStorage? storage})
       : _storage = storage ?? TimetableStorage();
 
   final Logger _logger = Logger();

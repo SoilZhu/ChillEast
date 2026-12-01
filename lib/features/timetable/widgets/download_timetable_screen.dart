@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/state/auth_state.dart';
 import '../../../../core/utils/date_format_utils.dart';
 import '../../../../core/utils/l10n_extension.dart';
+import '../providers/timetable_settings_provider.dart';
 import '../services/timetable_service.dart';
-import '../../profile/providers/settings_provider.dart';
 
 /// 导入课表页面
 class DownloadTimetableScreen extends ConsumerStatefulWidget {
@@ -300,7 +300,7 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
       );
       
       // ✨ 导入成功后，重新安排上课提醒通知
-      await ref.read(settingsProvider.notifier).rescheduleNotifications();
+      await ref.read(timetableRescheduleNotificationsProvider)?.call();
       
       if (mounted) {
         // 先返回 true 给上一级页面，通知导入成功
