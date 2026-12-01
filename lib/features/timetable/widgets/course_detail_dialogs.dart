@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/course_model.dart';
 import '../utils/date_calculator.dart';
 import '../utils/week_parser.dart';
 import '../utils/course_color_utils.dart';
 import 'course_reminder_dialog.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 Widget _buildCourseDetailRow(
@@ -289,6 +291,13 @@ class MaterialCourseColorPickerDialog extends StatelessWidget {
                           await CourseColorUtils.setCourseColor(
                             courseName,
                             item.color,
+                            onDirty: () {
+                              try {
+                                ProviderScope.containerOf(context, listen: false)
+                                    .read(backupDirtyNotifierProvider)
+                                    .markDirty();
+                              } catch (_) {}
+                            },
                           );
                           if (context.mounted) {
                             Navigator.pop(context);

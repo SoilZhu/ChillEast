@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../contracts/backup_contracts.dart';
 import '../models/ai_memory_item.dart';
 import '../services/ai_memory_storage.dart';
 
@@ -45,7 +46,9 @@ class AiMemoryNotifier extends Notifier<List<AiMemoryItem>> {
 }
 
 final aiMemoryStorageProvider = Provider<AiMemoryStorage>((ref) {
-  return AiMemoryStorage();
+  return AiMemoryStorage(
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  );
 });
 
 final aiMemoryProvider =

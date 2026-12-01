@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/services/notification_service.dart';
 import '../services/homework_notification_scheduler.dart';
@@ -15,7 +16,11 @@ export '../services/homework_service.dart' show homeworkServiceProvider;
 final homeworkRescheduleNotificationsProvider =
     Provider<Future<void> Function()?>((ref) => null);
 
-final homeworkStorageProvider = Provider((ref) => HomeworkStorage());
+final homeworkStorageProvider = Provider(
+  (ref) => HomeworkStorage(
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  ),
+);
 
 /// 作业列表提供者
 final homeworkProvider =

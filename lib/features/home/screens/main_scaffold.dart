@@ -81,11 +81,11 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   }
 
   void _enterAiMode() {
-    ref.read(aiOverlayOpenProvider.notifier).state = true;
+    ref.read(aiOverlayOpenProvider.notifier).setOpen(true);
   }
 
   void _exitAiMode() {
-    ref.read(aiOverlayOpenProvider.notifier).state = false;
+    ref.read(aiOverlayOpenProvider.notifier).setOpen(false);
   }
 
   void _handleAiOverlayChange(bool isOpen) {

@@ -90,7 +90,6 @@ void main() {
   });
 
   tearDown(() {
-    SessionLifecycleRegistry.instance.reset();
     FlutterSecureStorage.setMockInitialValues({});
   });
 
@@ -98,11 +97,7 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  test('SessionLifecycleRegistry defaults to safe no-op hooks and supports reset', () async {
-    final registry = SessionLifecycleRegistry.instance;
-    registry.reset();
-    expect(registry.isConfigured, isFalse);
-
+  test('sessionLifecycleHooksProvider defaults to safe no-op hooks', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
@@ -113,11 +108,6 @@ void main() {
     await gateway.login('u', 'p');
     await gateway.silentLogin(username: 'u', password: 'p');
     await gateway.logout();
-
-    registry.configure(const SessionLifecycleHooks());
-    expect(registry.isConfigured, isTrue);
-    registry.reset();
-    expect(registry.isConfigured, isFalse);
   });
 
   test('AuthNotifier works safely without bootstrap configured', () async {

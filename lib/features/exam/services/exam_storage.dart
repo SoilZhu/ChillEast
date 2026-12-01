@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/utils/atomic_storage_helper.dart';
-import '../../../core/services/app_settings_service.dart';
 import '../models/exam_schedule_model.dart';
 
 class ExamStorage {
@@ -10,8 +9,9 @@ class ExamStorage {
   static const String _expiredIdsFileName = 'expired_exam_ids.json';
 
   final Directory? baseDirectory;
+  final void Function()? onDirty;
 
-  ExamStorage({this.baseDirectory});
+  ExamStorage({this.baseDirectory, this.onDirty});
 
   Future<File> _getFile() async {
     final directory = baseDirectory ?? await getApplicationDocumentsDirectory();
@@ -56,7 +56,7 @@ class ExamStorage {
       final file = await _getFile();
       final jsonList = validList.map((e) => e.toJson()).toList();
       await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
-      AppSettingsRegistry.instance.notifyCloudBackupDirty();
+      onDirty?.call();
     } catch (_) {
       // 忽略写入失败
     }

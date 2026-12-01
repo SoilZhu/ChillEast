@@ -41,6 +41,7 @@ void main() {
       overrides: [
         appCookieManagerProvider.overrideWithValue(manager),
         dioClientProvider.overrideWithValue(dioClient),
+        sessionLifecycleHooksProvider.overrideWithValue(buildSessionLifecycleHooks()),
         ...extraOverrides,
       ],
     );
@@ -61,7 +62,6 @@ void main() {
     webview.InAppWebViewPlatform.instance = _BrowserPlatform(browserCookies);
     await manager.initialize();
     await dioClient.initialize();
-    bootstrapSessionLifecycle();
   });
 
   setUp(() async {
@@ -77,7 +77,6 @@ void main() {
   });
 
   tearDownAll(() async {
-    SessionLifecycleRegistry.instance.reset();
     await manager.clearAllCookies();
     await directory.delete(recursive: true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

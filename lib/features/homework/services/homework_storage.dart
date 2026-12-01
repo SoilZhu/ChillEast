@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/utils/atomic_storage_helper.dart';
-import '../../../core/services/app_settings_service.dart';
 import '../models/homework_model.dart';
 
 class HomeworkStorage {
   static const String _fileName = 'homework_list.json';
+  final void Function()? onDirty;
+
+  HomeworkStorage({this.onDirty});
 
   Future<File> _getFile() async {
     final directory = await getApplicationDocumentsDirectory();
@@ -18,7 +20,7 @@ class HomeworkStorage {
       final file = await _getFile();
       final jsonList = homeworks.map((h) => h.toJson()).toList();
       await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
-      AppSettingsRegistry.instance.notifyCloudBackupDirty();
+      onDirty?.call();
     } catch (e) {
       // 忽略
     }

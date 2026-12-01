@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 enum PaymentResultType {
@@ -173,7 +174,7 @@ class PaymentResultSheet extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: type == PaymentResultType.confirm 
                     ? onConfirm 
-                    : () => Navigator.of(context).popUntil((route) => route.isFirst),
+                    : () => AppNavigator.popToRoot(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: themeColor,
                     shape: RoundedRectangleBorder(

@@ -1,36 +1,30 @@
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/contracts/backup_contracts.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/storage/local_key_value_store.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../../../../core/services/app_settings_service.dart';
 import 'campus_card_service.dart';
 
 final electricityServiceProvider = Provider((ref) => ElectricityService(ref));
 
-class _SharedPrefsKeyValueStore implements KeyValueStore {
-  const _SharedPrefsKeyValueStore();
+class _LocalKeyValueStoreAdapter implements KeyValueStore {
+  const _LocalKeyValueStoreAdapter(this._store);
+
+  final LocalKeyValueStore _store;
 
   @override
-  Future<String?> getString(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(key);
-  }
+  Future<String?> getString(String key) => _store.getString(key);
 
   @override
-  Future<void> setString(String key, String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(key, value);
-  }
+  Future<void> setString(String key, String value) =>
+      _store.setString(key, value);
 
   @override
-  Future<void> remove(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(key);
-  }
+  Future<void> remove(String key) => _store.remove(key);
 }
 
 class _CampusCardSessionDelegate implements ElectricitySessionDelegate {
@@ -82,10 +76,12 @@ class ElectricityService {
   ElectricityGatewayImpl _buildGateway(Dio dio) => ElectricityGatewayImpl(
         dio: dio,
         sessionDelegate: _CampusCardSessionDelegate(_ref),
-        keyValueStore: const _SharedPrefsKeyValueStore(),
+        keyValueStore: _LocalKeyValueStoreAdapter(
+          _ref.read(localKeyValueStoreProvider),
+        ),
         logger: _logToAppLogger,
         onPersistedStateChanged: () =>
-            AppSettingsRegistry.instance.notifyCloudBackupDirty(),
+            _ref.read(backupDirtyNotifierProvider).markDirty(),
         userAgent: AppConstants.campusCardUA,
       );
 

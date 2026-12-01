@@ -74,3 +74,33 @@ class WeChatPayStatusResult {
   String toString() =>
       'WeChatPayStatusResult(isSuccess: $isSuccess, isPending: $isPending, message: $message)';
 }
+
+/// 校园卡付款码结果
+class CampusCardPaymentCode {
+  final String qrBase64;
+  final String paycode;
+  final String? info;
+  final String? openid;
+
+  const CampusCardPaymentCode({
+    required this.qrBase64,
+    required this.paycode,
+    this.info,
+    this.openid,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'qrBase64': qrBase64,
+        'paycode': paycode,
+        'info': info,
+        'openid': openid,
+      };
+
+  factory CampusCardPaymentCode.fromJson(Map<String, dynamic> json) =>
+      CampusCardPaymentCode(
+        qrBase64: (json['qrBase64'] ?? '').toString(),
+        paycode: (json['paycode'] ?? '').toString(),
+        info: json['info']?.toString(),
+        openid: json['openid']?.toString(),
+      );
+}

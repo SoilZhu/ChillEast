@@ -3,16 +3,21 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/utils/atomic_storage_helper.dart';
-import '../../../core/services/app_settings_service.dart';
 import '../models/course_reminder_rule.dart';
 
-final courseReminderStorageProvider =
-    Provider<CourseReminderStorage>((ref) => CourseReminderStorage());
+final courseReminderStorageProvider = Provider<CourseReminderStorage>(
+  (ref) => CourseReminderStorage(
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  ),
+);
 
 /// 课程个性化提醒规则的存储与匹配服务
 class CourseReminderStorage {
-  CourseReminderStorage();
+  final void Function()? onDirty;
+
+  CourseReminderStorage({this.onDirty});
 
   static const String _rulesFileName = 'course_reminder_rules.json';
 
@@ -50,7 +55,7 @@ class CourseReminderStorage {
         file,
         jsonEncode(jsonList),
       );
-      AppSettingsRegistry.instance.notifyCloudBackupDirty();
+      onDirty?.call();
     } catch (e) {
       debugPrint('⚠️ 保存课程提醒规则失败: $e');
       throw Exception('保存课程提醒规则失败: $e');
@@ -118,7 +123,7 @@ class CourseReminderStorage {
       if (await tmp.exists()) {
         await tmp.delete();
       }
-      AppSettingsRegistry.instance.notifyCloudBackupDirty();
+      onDirty?.call();
     } catch (e) {
       debugPrint('⚠️ 清空课程提醒规则失败: $e');
     }
