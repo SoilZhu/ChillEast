@@ -3,10 +3,14 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'middleware.dart';
+import 'request_helpers.dart';
 
 final RegExp _roomFloorPattern = RegExp(r'^[A-Za-z]?(\d{1,2})\d{2}(?:\D.*)?$');
 
 /// Registers electricity HTTP endpoints on [router] backed by [gateway].
+///
+/// Supports both the legacy `/api/v1/electricity/*` paths and the
+/// `chilleast-browser`-aligned `/api/campus/electricity/*` paths.
 void registerElectricityRoutes(Router router, ElectricityGateway gateway) {
   final handler = _ElectricityRouteHandler(gateway);
   router.get('/api/v1/electricity', handler.handleDefaultBalance);
@@ -15,6 +19,15 @@ void registerElectricityRoutes(Router router, ElectricityGateway gateway) {
   router.get('/api/v1/electricity/floors', handler.handleGetFloors);
   router.get('/api/v1/electricity/rooms', handler.handleGetRooms);
   router.get('/api/v1/electricity/balance', handler.handleGetBalance);
+
+  // chilleast-browser aligned routes
+  router.get('/api/campus/electricity', handler.handleCampusElectricity);
+  router.get('/api/campus/electricity/areas', handler.handleGetAreas);
+  router.get('/api/campus/electricity/buildings', handler.handleGetBuildings);
+  router.get('/api/campus/electricity/floors', handler.handleGetFloors);
+  router.get('/api/campus/electricity/rooms', handler.handleGetRooms);
+  router.get('/api/campus/electricity/balance', handler.handleGetBalance);
+  router.post('/api/campus/electricity/preorder', handler.handlePreOrder);
 }
 
 class _ElectricityRouteHandler {
@@ -28,22 +41,24 @@ class _ElectricityRouteHandler {
   }
 
   Future<Response> handleGetBuildings(Request request) async {
-    final areaId = _requireParam(request, 'areaId');
+    final areaId = _requireAnyParam(request, const ['areaName', 'areaId']);
     final buildings = await _gateway.getBuildings(areaId);
     return jsonOkResponse(buildings.map((b) => b.toJson()).toList());
   }
 
   Future<Response> handleGetFloors(Request request) async {
-    final areaId = _requireParam(request, 'areaId');
-    final buildingId = _requireParam(request, 'buildingId');
+    final areaId = _requireAnyParam(request, const ['areaName', 'areaId']);
+    final buildingId =
+        _requireAnyParam(request, const ['buildingName', 'buildingId']);
     final rooms = await _gateway.getRooms(areaId, buildingId);
     final floors = _deriveFloors(rooms);
     return jsonOkResponse(floors.map((f) => f.toJson()).toList());
   }
 
   Future<Response> handleGetRooms(Request request) async {
-    final areaId = _requireParam(request, 'areaId');
-    final buildingId = _requireParam(request, 'buildingId');
+    final areaId = _requireAnyParam(request, const ['areaName', 'areaId']);
+    final buildingId =
+        _requireAnyParam(request, const ['buildingName', 'buildingId']);
     final floorId = _normalizeFloorId(_param(request, 'floorId'));
 
     final rooms = await _gateway.getRooms(areaId, buildingId);
@@ -54,9 +69,10 @@ class _ElectricityRouteHandler {
   }
 
   Future<Response> handleGetBalance(Request request) async {
-    final areaId = _requireParam(request, 'areaId');
-    final buildingId = _requireParam(request, 'buildingId');
-    final roomId = _requireParam(request, 'roomId');
+    final areaId = _requireAnyParam(request, const ['areaName', 'areaId']);
+    final buildingId =
+        _requireAnyParam(request, const ['buildingName', 'buildingId']);
+    final roomId = _requireAnyParam(request, const ['roomId', 'room']);
     final floorId = _normalizeFloorId(_param(request, 'floorId'));
     final mertype = _param(request, 'mertype');
     final slotIndex = _parseSlotParam(request);
@@ -69,6 +85,98 @@ class _ElectricityRouteHandler {
       mertype: mertype,
       slotIndex: slotIndex,
     );
+  }
+
+  /// Handles `GET /api/campus/electricity` aligned with `chilleast-browser`.
+  ///
+  /// When `area`/`areaName`/`areaId`, `building`/`buildingName`/`buildingId`,
+  /// or `room`/`roomId` are missing, returns `{isSelection: true, areas: [...]}`.
+  Future<Response> handleCampusElectricity(Request request) async {
+    final areaName = _anyParam(request, const ['area', 'areaName', 'areaId']);
+    final buildingName =
+        _anyParam(request, const ['building', 'buildingName', 'buildingId']);
+    final roomId = _anyParam(request, const ['roomId', 'room']);
+    final roomName = _anyParam(request, const ['room', 'roomName']);
+    final mertype = _param(request, 'mertype');
+    final slotIndex = _parseSlotParam(request);
+
+    if (areaName == null || buildingName == null || roomId == null) {
+      final areas = await _gateway.getAreas();
+      return jsonOkResponse(<String, Object?>{
+        'isSelection': true,
+        'areas': areas.map((a) => a.toJson()).toList(),
+      });
+    }
+
+    return _queryAndRespondBalance(
+      areaId: areaName,
+      buildingId: buildingName,
+      roomId: roomId,
+      roomName: roomName,
+      mertype: mertype,
+      slotIndex: slotIndex,
+    );
+  }
+
+  /// Handles `POST /api/campus/electricity/preorder`.
+  Future<Response> handlePreOrder(Request request) async {
+    final body = await readJsonBody(request);
+    final areaName = optionalStringField(body, 'areaName') ??
+        optionalStringField(body, 'areaId');
+    final buildingName = optionalStringField(body, 'buildingName') ??
+        optionalStringField(body, 'buildingId');
+    final roomId = optionalStringField(body, 'roomId');
+    if (areaName == null || buildingName == null || roomId == null) {
+      throw const BadRequestException(
+        'Missing required fields: areaName, buildingName, roomId',
+        code: 'missing_params',
+      );
+    }
+
+    final rawAmount = body['amount'];
+    if (rawAmount is! int || rawAmount < 1 || rawAmount > 1000) {
+      throw const BadRequestException(
+        'Recharge amount must be an integer between 1 and 1000',
+        code: 'invalid_amount',
+      );
+    }
+
+    final roomName = optionalStringField(body, 'roomName');
+    var mertype = optionalStringField(body, 'mertype');
+    if (mertype == null) {
+      final rooms = await _gateway.getRooms(areaName, buildingName);
+      for (final room in rooms) {
+        if (room.id == roomId || room.name == roomId) {
+          mertype = room.mertype;
+          break;
+        }
+      }
+    }
+    mertype ??= 'yk';
+
+    final ok = await _gateway.recharge(
+      areaName: areaName,
+      buildingName: buildingName,
+      roomId: roomId,
+      roomName: roomName ?? roomId,
+      mertype: mertype,
+      amount: rawAmount.toDouble(),
+    );
+
+    if (!ok) {
+      throw const CampusException(
+        'Electricity recharge pre-order failed',
+        code: 'preorder_failed',
+      );
+    }
+
+    return jsonOkResponse(<String, Object?>{
+      'success': true,
+      'areaName': areaName,
+      'buildingName': buildingName,
+      'roomId': roomId,
+      'amount': rawAmount,
+    });
   }
 
   Future<Response> handleDefaultBalance(Request request) async {
@@ -264,10 +372,22 @@ String? _param(Request request, String name) {
   return value;
 }
 
-String _requireParam(Request request, String name) {
-  final value = _param(request, name);
+String? _anyParam(Request request, List<String> names) {
+  for (final name in names) {
+    final value = _param(request, name);
+    if (value != null) {
+      return value;
+    }
+  }
+  return null;
+}
+
+String _requireAnyParam(Request request, List<String> names) {
+  final value = _anyParam(request, names);
   if (value == null) {
-    throw BadRequestException('Missing required query parameter: $name');
+    throw BadRequestException(
+      'Missing required query parameter: ${names.first}',
+    );
   }
   return value;
 }

@@ -11,13 +11,23 @@ Future<void> main(List<String> arguments) async {
     ..addOption(
       'host',
       defaultsTo: '127.0.0.1',
-      help: 'Host interface to bind the HTTP server to.',
+      help: 'Loopback host interface to bind the HTTP server to.',
     )
     ..addOption(
       'port',
       abbr: 'p',
       defaultsTo: '8080',
       help: 'TCP port to listen on.',
+    )
+    ..addOption(
+      'token',
+      help: 'Optional local IPC guard token (or CHILLEAST_LOCAL_TOKEN env var).',
+    )
+    ..addFlag(
+      'restrict-cors',
+      defaultsTo: false,
+      negatable: true,
+      help: 'Restrict CORS Access-Control-Allow-Origin to loopback origins.',
     )
     ..addFlag(
       'mock',
@@ -49,6 +59,15 @@ Future<void> main(List<String> arguments) async {
   }
 
   final host = args.option('host')!;
+  if (!isLoopbackHost(host)) {
+    stderr.writeln(
+      'Security error: chilleast_server is local-only and refuses non-loopback '
+      'host "$host". Use 127.0.0.1, localhost, or ::1.',
+    );
+    exitCode = 64;
+    return;
+  }
+
   final rawPort = args.option('port')!;
   final port = int.tryParse(rawPort);
   if (port == null || port < 0 || port > 65535) {
@@ -56,6 +75,10 @@ Future<void> main(List<String> arguments) async {
     exitCode = 64;
     return;
   }
+
+  final localToken =
+      args.option('token') ?? Platform.environment['CHILLEAST_LOCAL_TOKEN'];
+  final restrictCors = args.flag('restrict-cors');
 
   final useMock = args.flag('mock');
   if (!useMock) {
@@ -71,7 +94,13 @@ Future<void> main(List<String> arguments) async {
   final gateway = MockElectricityGateway();
   final handler = const Pipeline()
       .addMiddleware(logRequests())
-      .addHandler(createCampusServerHandler(electricityGateway: gateway));
+      .addHandler(
+        createCampusServerHandler(
+          electricityGateway: gateway,
+          localToken: localToken,
+          restrictCorsToLocalhost: restrictCors,
+        ),
+      );
 
   final server = await shelf_io.serve(handler, host, port);
   stdout.writeln(
