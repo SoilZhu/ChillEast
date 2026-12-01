@@ -329,13 +329,13 @@ Middleware localTokenGuardMiddleware({
 }
 
 /// Middleware enforcing JSON `Content-Type` headers on responses that do not
-/// already specify a non-empty JSON content type.
+/// already specify a content type.
 Middleware jsonContentTypeMiddleware() {
   return createMiddleware(
     responseHandler: (Response response) {
+      final existing = response.headers['content-type'];
       if (response.statusCode == 204 ||
-          response.headers['content-type']?.contains('application/json') ==
-              true) {
+          (existing != null && existing.isNotEmpty)) {
         return response;
       }
       return response.change(headers: jsonContentTypeHeaders);
