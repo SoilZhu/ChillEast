@@ -46,11 +46,11 @@ void main() {
       expect(container.read(timetableSyncInProgressProvider), isFalse);
 
       // 模拟进入同步
-      container.read(timetableSyncInProgressProvider.notifier).state = true;
+      container.read(timetableSyncInProgressProvider.notifier).setInProgress(true);
       expect(container.read(timetableSyncInProgressProvider), isTrue);
 
       // 模拟同步结束
-      container.read(timetableSyncInProgressProvider.notifier).state = false;
+      container.read(timetableSyncInProgressProvider.notifier).setInProgress(false);
       expect(container.read(timetableSyncInProgressProvider), isFalse);
     });
 

@@ -91,11 +91,9 @@ class SettingsState {
 }
 
 final settingsProvider =
-    StateNotifierProvider<SettingsNotifier, SettingsState>((ref) {
-  return SettingsNotifier(ref);
-});
+    NotifierProvider<SettingsNotifier, SettingsState>(SettingsNotifier.new);
 
-class SettingsNotifier extends StateNotifier<SettingsState> {
+class SettingsNotifier extends Notifier<SettingsState> {
   // 多个 Provider 可能同时触发重排程（例如课表/作业/图书馆同步）。
   // 串行化 cancelAll + schedule，避免后一个调用在前一个调用排程期间把通知清空。
   Future<void>? _rescheduleInFlight;
@@ -122,13 +120,14 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   /// 周视图中显示下课时间的持久化 key（默认关）。
   static const String timetableShowEndTimeKey = 'timetable_show_end_time';
 
-  SettingsNotifier([Ref? _])
-      : super(SettingsState(
-          reminderMinutes: 0,
-          homeworkReminderHours: 0,
-          libraryReminderMinutes: 0,
-        )) {
-    _loadSettings();
+  @override
+  SettingsState build() {
+    Future.microtask(_loadSettings);
+    return SettingsState(
+      reminderMinutes: 0,
+      homeworkReminderHours: 0,
+      libraryReminderMinutes: 0,
+    );
   }
 
   Future<void> _loadSettings() async {

@@ -16,9 +16,9 @@ final examStorageProvider = Provider((ref) => ExamStorage());
 
 /// 考试日程全量列表提供者
 final examProvider =
-    StateNotifierProvider<ExamNotifier, AsyncValue<List<ExamScheduleModel>>>((ref) {
-  return ExamNotifier(ref);
-});
+    NotifierProvider<ExamNotifier, AsyncValue<List<ExamScheduleModel>>>(
+  ExamNotifier.new,
+);
 
 /// 本学期考试日程列表提供者（本学期超星考试 + 手动添加的未过期考试）
 final currentSemesterExamsProvider =
@@ -48,21 +48,23 @@ final currentSemesterExamsProvider =
   return AsyncValue.data(filtered ?? []);
 });
 
-class ExamNotifier extends StateNotifier<AsyncValue<List<ExamScheduleModel>>> {
-  final Ref _ref;
+class ExamNotifier extends Notifier<AsyncValue<List<ExamScheduleModel>>> {
   final _logger = Logger();
+  Ref get _ref => ref;
 
-  ExamNotifier(this._ref) : super(const AsyncValue.loading()) {
+  @override
+  AsyncValue<List<ExamScheduleModel>> build() {
     _init();
 
-    // 监听登录状态，登录成功后自动静默刷新
-    _ref.listen<AuthState>(authStateProvider, (previous, next) {
-      if (previous?.status != AuthStatus.authenticated &&
-          next.status == AuthStatus.authenticated) {
+    // 仅监听认证布尔态变化，避免无关 AuthState 字段抖动触发刷新
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous != true && next) {
         _logger.i('🔐 Login success detected, auto-refreshing exams...');
         _silentRefresh();
       }
     });
+
+    return const AsyncValue.loading();
   }
 
   Future<void> _init() async {
@@ -74,8 +76,7 @@ class ExamNotifier extends StateNotifier<AsyncValue<List<ExamScheduleModel>>> {
       _rescheduleReminders();
     }
 
-    final auth = _ref.read(authStateProvider);
-    if (auth.status == AuthStatus.authenticated) {
+    if (ref.read(isAuthenticatedProvider)) {
       _silentRefresh();
     } else {
       if (local.isEmpty) {

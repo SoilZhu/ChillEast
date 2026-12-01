@@ -7,11 +7,11 @@ import '../../cloudisk/services/cloud_backup_manager.dart';
 import '../models/appearance_state.dart';
 
 final appearanceProvider =
-    StateNotifierProvider<AppearanceNotifier, AppearanceState>((ref) {
-  return AppearanceNotifier();
-});
+    NotifierProvider<AppearanceNotifier, AppearanceState>(
+  AppearanceNotifier.new,
+);
 
-class AppearanceNotifier extends StateNotifier<AppearanceState> {
+class AppearanceNotifier extends Notifier<AppearanceState> {
   /// 供桌面小组件配置页复用的全量功能池（含图标与配色）。
   static List<FunctionItem> get masterPool =>
       List<FunctionItem>.unmodifiable(_masterPool);
@@ -142,16 +142,17 @@ class AppearanceNotifier extends StateNotifier<AppearanceState> {
         color: Color(0xFF5C6BC0)),
   ];
 
-  AppearanceNotifier()
-      : super(AppearanceState(
-          homeItems: _getDefaultHomeItems(),
-          functionItems: _getDefaultFunctionItems(),
-          feedItems: _getDefaultFeedItems(),
-          widgetItems: _getDefaultWidgetItems(),
-          functionGroupOrder: _defaultGroupOrder(),
-          hiddenFunctionGroups: const [],
-        )) {
-    _loadSettings();
+  @override
+  AppearanceState build() {
+    Future.microtask(_loadSettings);
+    return AppearanceState(
+      homeItems: _getDefaultHomeItems(),
+      functionItems: _getDefaultFunctionItems(),
+      feedItems: _getDefaultFeedItems(),
+      widgetItems: _getDefaultWidgetItems(),
+      functionGroupOrder: _defaultGroupOrder(),
+      hiddenFunctionGroups: const [],
+    );
   }
 
   static List<String> _defaultGroupOrder() {

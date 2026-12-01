@@ -7,36 +7,39 @@ import '../services/questionnaire_storage.dart';
 
 /// 学工问卷列表缓存（首页“待完成的问卷”数据源）
 /// 登录成功后自动静默拉取并缓存；首页只展示其中待填写的。
-final questionnaireCacheProvider = StateNotifierProvider<
-    QuestionnaireCacheNotifier, AsyncValue<List<QuestionnaireItem>>>((ref) {
-  return QuestionnaireCacheNotifier(ref);
-});
+final questionnaireCacheProvider = NotifierProvider<
+    QuestionnaireCacheNotifier, AsyncValue<List<QuestionnaireItem>>>(
+  QuestionnaireCacheNotifier.new,
+);
 
 class QuestionnaireCacheNotifier
-    extends StateNotifier<AsyncValue<List<QuestionnaireItem>>> {
-  final Ref _ref;
+    extends Notifier<AsyncValue<List<QuestionnaireItem>>> {
   final _logger = Logger();
+  bool _disposed = false;
+  bool get mounted => !_disposed;
 
-  QuestionnaireCacheNotifier(this._ref)
-      : super(const AsyncValue.loading()) {
-    _init();
+  @override
+  AsyncValue<List<QuestionnaireItem>> build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    Future.microtask(_init);
 
-    // 监听登录状态，登录成功后自动静默拉取
-    _ref.listen<AuthState>(authStateProvider, (previous, next) {
-      if (previous?.status != AuthStatus.authenticated &&
-          next.status == AuthStatus.authenticated) {
+    // 仅监听认证布尔态变化，避免无关 AuthState 字段抖动触发刷新
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous != true && next) {
         _logger.i('🔐 Login success detected, auto-refreshing questionnaires...');
         _silentRefresh();
       }
     });
+
+    return const AsyncValue.loading();
   }
 
   Future<void> _init() async {
     final cached = await QuestionnaireStorage.getCachedItems();
     if (mounted) state = AsyncValue.data(cached);
 
-    final auth = _ref.read(authStateProvider);
-    if (auth.status == AuthStatus.authenticated) {
+    if (ref.read(isAuthenticatedProvider)) {
       // 已登录时读完缓存再静默刷一下（无感）
       _silentRefresh();
     }
@@ -45,7 +48,7 @@ class QuestionnaireCacheNotifier
   /// 无感刷新（登录后自动调用，失败静默保留缓存）
   Future<void> _silentRefresh() async {
     try {
-      final items = await _ref.read(questionnaireServiceProvider).fetchList();
+      final items = await ref.read(questionnaireServiceProvider).fetchList();
       await QuestionnaireStorage.saveItems(items);
       if (mounted) state = AsyncValue.data(items);
     } catch (e) {

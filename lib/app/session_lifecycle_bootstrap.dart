@@ -146,7 +146,7 @@ Future<void> _onManualLoginSuccess(Ref ref) async {
   final lastSeen =
       prefs.getInt(CloudSyncPromptScreen.kLastSeenGuideVersionKey) ?? 0;
   if (lastSeen < CloudSyncPromptScreen.kCurrentOnboardingGuideVersion) {
-    ref.read(cloudSyncPromptPendingProvider.notifier).state = true;
+    ref.read(cloudSyncPromptPendingProvider.notifier).setPending(true);
   }
 }
 
@@ -188,7 +188,7 @@ Future<void> _syncTimetableSilently(Ref ref) async {
       return;
     }
 
-    ref.read(timetableSyncInProgressProvider.notifier).state = true;
+    ref.read(timetableSyncInProgressProvider.notifier).setInProgress(true);
     logger.i('📅 Starting background timetable sync...');
 
     await TimetableService().downloadAndSaveTimetable(
@@ -207,7 +207,7 @@ Future<void> _syncTimetableSilently(Ref ref) async {
   } catch (e) {
     logger.w('⚠️ Background timetable sync failed: $e');
   } finally {
-    ref.read(timetableSyncInProgressProvider.notifier).state = false;
+    ref.read(timetableSyncInProgressProvider.notifier).setInProgress(false);
     // 无论后台同步成功或失败完成，均显式调用 refresh 广播课表状态变更，退出转圈
     try {
       await ref.read(timetableStatusProvider.notifier).refresh();

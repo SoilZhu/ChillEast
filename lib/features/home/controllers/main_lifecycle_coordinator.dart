@@ -125,7 +125,7 @@ class MainLifecycleCoordinator {
     try {
       final action = await HomeWidgetService().consumeInitialWidgetAction();
       if (action != null && action.isNotEmpty && isMounted()) {
-        ref.read(widgetActionProvider.notifier).state = action;
+        ref.read(widgetActionProvider.notifier).setAction(action);
       }
     } catch (_) {}
   }
@@ -135,10 +135,10 @@ class MainLifecycleCoordinator {
   Future<void> handleWidgetAction(String action) async {
     if (action == 'agenda') {
       if (isMounted()) onSwitchTab(1);
-      ref.read(widgetActionProvider.notifier).state = null;
+      ref.read(widgetActionProvider.notifier).setAction(null);
     } else if (action == 'homework') {
       if (isMounted()) onSwitchTab(2);
-      ref.read(widgetActionProvider.notifier).state = null;
+      ref.read(widgetActionProvider.notifier).setAction(null);
     } else if (HomeWidgetService.allFunctionIds.contains(action)) {
       final authed =
           ref.read(authStateProvider).status == AuthStatus.authenticated;
@@ -152,9 +152,9 @@ class MainLifecycleCoordinator {
       await Future.delayed(const Duration(milliseconds: 350));
       if (!isMounted()) return;
       await openFunctionById(getContext(), ref, action);
-      ref.read(widgetActionProvider.notifier).state = null;
+      ref.read(widgetActionProvider.notifier).setAction(null);
     } else {
-      ref.read(widgetActionProvider.notifier).state = null;
+      ref.read(widgetActionProvider.notifier).setAction(null);
     }
   }
 

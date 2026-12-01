@@ -39,8 +39,12 @@ class FakeElectricityService extends ElectricityService {
   }
 }
 
-class FakeAuthNotifier extends StateNotifier<AuthState> implements AuthNotifier {
-  FakeAuthNotifier(super.state);
+class FakeAuthNotifier extends Notifier<AuthState> implements AuthNotifier {
+  final AuthState _initialState;
+  FakeAuthNotifier(this._initialState);
+
+  @override
+  AuthState build() => _initialState;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -172,7 +176,7 @@ void main() {
         overrides: [
           electricityServiceProvider.overrideWith((ref) => FakeElectricityService(ref)),
           // Set unauthenticated so silentRefresh does not run automatically during test
-          authStateProvider.overrideWith((ref) => FakeAuthNotifier(const AuthState.initial())),
+          authStateProvider.overrideWith(() => FakeAuthNotifier(const AuthState.initial())),
         ],
       );
 

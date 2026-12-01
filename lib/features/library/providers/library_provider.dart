@@ -237,11 +237,16 @@ class LibraryBookSearchState {
   }
 }
 
-class LibraryBookSearchNotifier extends StateNotifier<LibraryBookSearchState> {
-  final LibraryBookService _service;
+class LibraryBookSearchNotifier extends Notifier<LibraryBookSearchState> {
+  late LibraryBookService _service;
   CancelToken? _cancelToken;
 
-  LibraryBookSearchNotifier(this._service) : super(const LibraryBookSearchState());
+  @override
+  LibraryBookSearchState build() {
+    _service = ref.read(libraryBookServiceProvider);
+    ref.onDispose(cancel);
+    return const LibraryBookSearchState();
+  }
 
   void setSearchType(String searchType) {
     state = state.copyWith(searchType: searchType);
@@ -328,16 +333,9 @@ class LibraryBookSearchNotifier extends StateNotifier<LibraryBookSearchState> {
     cancel();
     state = const LibraryBookSearchState();
   }
-
-  @override
-  void dispose() {
-    cancel();
-    super.dispose();
-  }
 }
 
 final libraryBookSearchProvider =
-    StateNotifierProvider<LibraryBookSearchNotifier, LibraryBookSearchState>((ref) {
-  final service = ref.read(libraryBookServiceProvider);
-  return LibraryBookSearchNotifier(service);
-});
+    NotifierProvider<LibraryBookSearchNotifier, LibraryBookSearchState>(
+  LibraryBookSearchNotifier.new,
+);

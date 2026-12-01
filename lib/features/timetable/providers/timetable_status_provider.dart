@@ -1,17 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/timetable_storage.dart';
 
+class TimetableSyncInProgressNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setInProgress(bool value) => state = value;
+}
+
 /// 标记是否正在执行后台静默课表同步
-final timetableSyncInProgressProvider = StateProvider<bool>((ref) => false);
+final timetableSyncInProgressProvider =
+    NotifierProvider<TimetableSyncInProgressNotifier, bool>(
+  TimetableSyncInProgressNotifier.new,
+);
 
 final timetableStatusProvider =
-    StateNotifierProvider<TimetableStatusNotifier, bool>((ref) {
-      return TimetableStatusNotifier();
-    });
+    NotifierProvider<TimetableStatusNotifier, bool>(
+  TimetableStatusNotifier.new,
+);
 
-class TimetableStatusNotifier extends StateNotifier<bool> {
-  TimetableStatusNotifier() : super(false) {
-    checkStatus();
+class TimetableStatusNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    Future.microtask(checkStatus);
+    return false;
   }
 
   Future<void> checkStatus({bool forceNotify = false}) async {

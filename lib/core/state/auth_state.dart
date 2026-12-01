@@ -134,22 +134,40 @@ class AuthState {
   bool get hasAccount => username != null && username!.isNotEmpty;
 }
 
-/// AuthState Provider
-final authStateProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref);
+/// 轻量认证状态派生 Provider，仅在已登录/未登录切换时通知订阅方，
+/// 避免资料字段或中间态变化触发缓存刷新。
+final isAuthenticatedProvider = Provider<bool>((ref) {
+  return ref.watch(
+    authStateProvider.select((s) => s.status == AuthStatus.authenticated),
+  );
 });
 
+/// AuthState Provider
+final authStateProvider = NotifierProvider<AuthNotifier, AuthState>(
+  AuthNotifier.new,
+);
+
 /// AuthNotifier - 管理认证状态
-class AuthNotifier extends StateNotifier<AuthState> {
-  final Ref _ref;
+class AuthNotifier extends Notifier<AuthState> {
   final _logger = Logger();
 
   Timer? _splashTimeoutTimer;
+  bool _disposed = false;
+  bool get mounted => !_disposed;
 
-  SessionLifecycleHooks get _hooks => _ref.read(sessionLifecycleHooksProvider);
-  SessionAuthGateway get _authGateway => _hooks.resolveAuthGateway(_ref);
+  Ref get _ref => ref;
+  SessionLifecycleHooks get _hooks => ref.read(sessionLifecycleHooksProvider);
+  SessionAuthGateway get _authGateway => _hooks.resolveAuthGateway(ref);
 
-  AuthNotifier(this._ref) : super(const AuthState.authenticating()) {
+  @override
+  AuthState build() {
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+      _splashTimeoutTimer?.cancel();
+      _splashTimeoutTimer = null;
+    });
+
     // 5 秒超时保底，防止极端异常或底层平台通道死锁导致闪屏卡住
     _splashTimeoutTimer = Timer(const Duration(seconds: 5), () {
       FlutterNativeSplash.remove();
@@ -170,13 +188,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         FlutterNativeSplash.remove();
       }
     });
-  }
 
-  @override
-  void dispose() {
-    _splashTimeoutTimer?.cancel();
-    _splashTimeoutTimer = null;
-    super.dispose();
+    return const AuthState.authenticating();
   }
 
   Future<void> checkAuthStatus() async {

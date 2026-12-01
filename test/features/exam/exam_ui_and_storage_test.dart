@@ -106,7 +106,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            examProvider.overrideWith((ref) => _MockExamNotifier(ref, [mockExam])),
+            examProvider.overrideWith(() => _MockExamNotifier([mockExam])),
           ],
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -150,7 +150,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            examProvider.overrideWith((ref) => _MockExamNotifier(ref, [mockExam])),
+            examProvider.overrideWith(() => _MockExamNotifier([mockExam])),
           ],
           child: const MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -197,8 +197,7 @@ void main() {
         ProviderScope(
           overrides: [
             examProvider.overrideWith(
-              (ref) => _MockExamNotifier(
-                ref,
+              () => _MockExamNotifier(
                 [mockExam],
                 errorMessage: '网络连接超时，请检查网络设置',
               ),
@@ -286,14 +285,20 @@ void main() {
 }
 
 class _MockExamNotifier extends ExamNotifier {
-  _MockExamNotifier(super.ref, List<ExamScheduleModel> initial, {String? errorMessage}) {
-    if (errorMessage != null) {
-      state = AsyncValue<List<ExamScheduleModel>>.error(
-        errorMessage,
+  final List<ExamScheduleModel> _initial;
+  final String? _errorMessage;
+
+  _MockExamNotifier(this._initial, {String? errorMessage})
+      : _errorMessage = errorMessage;
+
+  @override
+  AsyncValue<List<ExamScheduleModel>> build() {
+    if (_errorMessage != null) {
+      return AsyncValue<List<ExamScheduleModel>>.error(
+        _errorMessage!,
         StackTrace.empty,
-      ).copyWithPrevious(AsyncValue.data(initial));
-    } else {
-      state = AsyncValue.data(initial);
+      ).copyWithPrevious(AsyncValue.data(_initial));
     }
+    return AsyncValue.data(_initial);
   }
 }

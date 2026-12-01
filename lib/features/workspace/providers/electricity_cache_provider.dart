@@ -58,30 +58,34 @@ class DormitoryElectricityState {
   }
 }
 
-final electricityCacheProvider = StateNotifierProvider<
-    ElectricityCacheNotifier, DormitoryElectricityState>((ref) {
-  return ElectricityCacheNotifier(ref);
-});
+final electricityCacheProvider =
+    NotifierProvider<ElectricityCacheNotifier, DormitoryElectricityState>(
+  ElectricityCacheNotifier.new,
+);
 
-class ElectricityCacheNotifier
-    extends StateNotifier<DormitoryElectricityState> {
-  final Ref _ref;
+class ElectricityCacheNotifier extends Notifier<DormitoryElectricityState> {
   final _logger = AppLogger.instance;
+  bool _disposed = false;
+  bool get mounted => !_disposed;
+  Ref get _ref => ref;
 
   Future<void>? _runningRefresh;
 
-  ElectricityCacheNotifier(this._ref)
-      : super(const DormitoryElectricityState(isLoading: true)) {
-    _init();
+  @override
+  DormitoryElectricityState build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    Future.microtask(_init);
 
-    // 监听登录状态，登录成功后自动静默拉取电费
-    _ref.listen<AuthState>(authStateProvider, (previous, next) {
-      if (previous?.status != AuthStatus.authenticated &&
-          next.status == AuthStatus.authenticated) {
+    // 仅监听认证布尔态变化，避免无关 AuthState 字段抖动触发刷新
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous != true && next) {
         _logger.i('🔐 Login success detected, auto-refreshing electricity...');
         _silentRefresh();
       }
     });
+
+    return const DormitoryElectricityState(isLoading: true);
   }
 
   Future<void> _init() async {
@@ -119,8 +123,7 @@ class ElectricityCacheNotifier
       }
     }
 
-    final auth = _ref.read(authStateProvider);
-    if (auth.status == AuthStatus.authenticated && rooms.any((r) => r != null)) {
+    if (ref.read(isAuthenticatedProvider) && rooms.any((r) => r != null)) {
       _silentRefresh();
     }
   }

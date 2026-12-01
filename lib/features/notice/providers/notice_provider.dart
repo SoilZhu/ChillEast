@@ -39,11 +39,12 @@ class NoticeState {
   }
 }
 
-class NoticeNotifier extends StateNotifier<NoticeState> {
+class NoticeNotifier extends Notifier<NoticeState> {
   final NoticeService _service = NoticeService();
   final Logger _logger = Logger();
 
-  NoticeNotifier() : super(NoticeState());
+  @override
+  NoticeState build() => NoticeState();
 
   Future<void> refresh() async {
     if (state.isLoading) return;
@@ -113,6 +114,5 @@ class NoticeNotifier extends StateNotifier<NoticeState> {
   }
 }
 
-final noticeProvider = StateNotifierProvider<NoticeNotifier, NoticeState>((ref) {
-  return NoticeNotifier();
-});
+final noticeProvider =
+    NotifierProvider<NoticeNotifier, NoticeState>(NoticeNotifier.new);

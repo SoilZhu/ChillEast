@@ -38,8 +38,10 @@ class FakeElectricityService extends ElectricityService {
   Future<List<ElectricityRoom>> getRooms(String areaName, String buildingName) async => [];
 }
 
-class FakeAuthNotifier extends StateNotifier<AuthState> implements AuthNotifier {
-  FakeAuthNotifier() : super(const AuthState(status: AuthStatus.authenticated, username: 'test_user'));
+class FakeAuthNotifier extends Notifier<AuthState> implements AuthNotifier {
+  @override
+  AuthState build() =>
+      const AuthState(status: AuthStatus.authenticated, username: 'test_user');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -53,7 +55,7 @@ void main() {
   Widget buildTestWidget() {
     return ProviderScope(
       overrides: [
-        authStateProvider.overrideWith((ref) => FakeAuthNotifier()),
+        authStateProvider.overrideWith(FakeAuthNotifier.new),
         campusCardServiceProvider.overrideWith((ref) => FakeCampusCardService()),
         electricityServiceProvider.overrideWith((ref) => FakeElectricityService(ref)),
       ],
