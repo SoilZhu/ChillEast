@@ -102,7 +102,8 @@ class ExamGatewayImpl implements ExamGateway {
     }
   }
 
-  Future<({String html, String finalUrl})?> _fetchExamDetailContent(
+  /// Fetches raw HTML and resolved final URL for an exam detail page.
+  Future<({String html, String finalUrl})?> fetchExamDetailContent(
     String taskUrl,
   ) async {
     try {
@@ -161,7 +162,7 @@ class ExamGatewayImpl implements ExamGateway {
 
   @override
   Future<ExamDetailInfo?> fetchExamDetail(String taskUrl) async {
-    final content = await _fetchExamDetailContent(taskUrl);
+    final content = await fetchExamDetailContent(taskUrl);
     if (content == null) return null;
     return ExamParser.parseExamDetailHtml(content.html);
   }
@@ -188,7 +189,7 @@ class ExamGatewayImpl implements ExamGateway {
       fetchedDetailCount++;
 
       try {
-        final contentResult = await _fetchExamDetailContent(taskUrl);
+        final contentResult = await fetchExamDetailContent(taskUrl);
         if (contentResult != null) {
           final detailInfo = ExamParser.parseExamDetailHtml(contentResult.html);
           if (detailInfo != null) {

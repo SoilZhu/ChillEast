@@ -1,6 +1,5 @@
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
-import 'package:html/dom.dart' as dom;
 
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
@@ -44,67 +43,21 @@ class ExamService {
   static bool isNotStartedOrInProgress(String status) =>
       ExamParser.isPendingOrUnfinished(status);
 
-  static void excludeDynamicNowTime(dom.Document document) =>
+  static void excludeDynamicNowTime(dynamic document) =>
       ExamParser.excludeDynamicNowTime(document);
 
   static DateTime? parseDateTimeString(String str) =>
       ExamParser.parseDateTimeString(str);
 
-  /// 抓取考试详情页（供单元测试和特定调用方直接传入自定义 Dio）。
+  /// 抓取考试详情页（委托给 [ExamGatewayImpl.fetchExamDetailContent]）。
   Future<({String html, String finalUrl})?> fetchExamDetailContent(
     String taskUrl, {
     Dio? dioClient,
-  }) async {
-    final client = dioClient ?? _dioOverride ?? _dioClient!.dio;
-    try {
-      final response = await client.get(
-        taskUrl,
-        options: Options(
-          followRedirects: true,
-          maxRedirects: 5,
-          validateStatus: (status) => status != null && status < 500,
-          headers: examDetailHeaders,
-          responseType: ResponseType.plain,
-        ),
-      );
-      if (response.statusCode == 200) {
-        return (
-          html: response.data.toString(),
-          finalUrl: response.realUri.toString(),
-        );
-      }
-      if (response.statusCode != null &&
-          response.statusCode! >= 300 &&
-          response.statusCode! < 400) {
-        final location = response.headers.value('location');
-        if (location != null && location.isNotEmpty) {
-          var lookUrl = location.trim();
-          if (!lookUrl.startsWith('http')) {
-            lookUrl = lookUrl.startsWith('/')
-                ? '${ExamParser.hostPrefix}$lookUrl'
-                : '${ExamParser.hostPrefix}/$lookUrl';
-          }
-          final lookResp = await client.get(
-            lookUrl,
-            options: Options(
-              followRedirects: true,
-              headers: examDetailHeaders,
-              responseType: ResponseType.plain,
-              validateStatus: (status) => status != null && status < 500,
-            ),
-          );
-          if (lookResp.statusCode == 200) {
-            return (html: lookResp.data.toString(), finalUrl: lookUrl);
-          }
-        }
-      }
-    } catch (e) {
-      appCampusLogger(
-        CampusLogLevel.warning,
-        'Failed to fetch exam detail from $taskUrl: $e',
-      );
-    }
-    return null;
+  }) {
+    final gw = dioClient != null
+        ? ExamGatewayImpl(dio: dioClient, logger: appCampusLogger)
+        : _gateway;
+    return gw.fetchExamDetailContent(taskUrl);
   }
 
   Future<List<ExamScheduleModel>> fetchExams({
