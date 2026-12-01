@@ -24,8 +24,27 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late io.Directory directory;
   final manager = AppCookieManager();
+  final dioClient = DioClient(cookieManager: manager);
   final browserCookies = _BrowserCookies();
   late _ProfileAdapter profileAdapter;
+
+  AuthService createAuth({HttpLoginService? httpLoginService}) {
+    return AuthService(
+      dioClient: dioClient,
+      cookieManager: manager,
+      httpLoginService: httpLoginService,
+    );
+  }
+
+  ProviderContainer createContainer([List<Override> extraOverrides = const []]) {
+    return ProviderContainer(
+      overrides: [
+        appCookieManagerProvider.overrideWithValue(manager),
+        dioClientProvider.overrideWithValue(dioClient),
+        ...extraOverrides,
+      ],
+    );
+  }
   final sso = Uri.parse('https://sso.hunau.edu.cn/cas/login');
   final portal = Uri.parse('https://portal.hunau.edu.cn/index');
   final passport = Uri.parse('https://passport2.chaoxing.com/');
@@ -41,7 +60,7 @@ void main() {
             (call) async => directory.path);
     webview.InAppWebViewPlatform.instance = _BrowserPlatform(browserCookies);
     await manager.initialize();
-    await DioClient().initialize();
+    await dioClient.initialize();
     bootstrapSessionLifecycle();
   });
 
@@ -53,7 +72,7 @@ void main() {
     browserCookies.maxActive = 0;
     browserCookies.clearedWhileWriting = false;
     profileAdapter = _ProfileAdapter();
-    DioClient().dio.httpClientAdapter = profileAdapter;
+    dioClient.dio.httpClientAdapter = profileAdapter;
     FlutterSecureStorage.setMockInitialValues({});
   });
 
@@ -183,7 +202,7 @@ void main() {
         sso: [io.Cookie('TGC', 'fresh-$attempts')..path = '/cas']
       };
     });
-    final auth = AuthService(httpLoginService: http);
+    final auth = createAuth(httpLoginService: http);
     await manager.dioCookieJar
         .saveFromResponse(sso, [io.Cookie('TGC', 'old')..path = '/cas']);
     await auth.login('test-user', 'test-password');
@@ -202,7 +221,7 @@ void main() {
       'failed authentication never saves credentials and permits a fresh retry',
       () async {
     var fail = true;
-    final auth = AuthService(httpLoginService: _HttpStub((_, __) async {
+    final auth = createAuth(httpLoginService: _HttpStub((_, __) async {
       if (fail) throw const AuthException('认证失败');
       return {
         sso: [io.Cookie('TGC', 'fresh')..path = '/cas']
@@ -222,7 +241,7 @@ void main() {
       () async {
     final started = Completer<void>();
     final result = Completer<Map<Uri, List<io.Cookie>>>();
-    final auth = AuthService(httpLoginService: _HttpStub((_, __) {
+    final auth = createAuth(httpLoginService: _HttpStub((_, __) {
       started.complete();
       return result.future;
     }));
@@ -320,12 +339,12 @@ void main() {
     await SecureStorageHelper().saveUsername('test-user');
     await SecureStorageHelper().savePassword('test-password');
     final attempted = Completer<void>();
-    final auth = AuthService(httpLoginService: _HttpStub((_, __) async {
+    final auth = createAuth(httpLoginService: _HttpStub((_, __) async {
       attempted.complete();
       throw const AuthException('Synthetic stop before background services');
     }));
-    final container = ProviderContainer(
-        overrides: [authServiceProvider.overrideWithValue(auth)]);
+    final container =
+        createContainer([authServiceProvider.overrideWithValue(auth)]);
     addTearDown(container.dispose);
     container.read(authStateProvider);
     await attempted.future;
@@ -342,7 +361,7 @@ void main() {
     await manager.dioCookieJar.saveFromResponse(
         sso, [io.Cookie('TGC', 'kept')..path = '/cas']);
     var attempts = 0;
-    final auth = AuthService(httpLoginService: _HttpStub((_, __) async {
+    final auth = createAuth(httpLoginService: _HttpStub((_, __) async {
       attempts++;
       return {
         sso: [io.Cookie('TGC', 'fresh')..path = '/cas']
@@ -356,8 +375,8 @@ void main() {
       }
       throw StateError('Unexpected probe request: ${options.uri}');
     };
-    final container = ProviderContainer(
-        overrides: [authServiceProvider.overrideWithValue(auth)]);
+    final container =
+        createContainer([authServiceProvider.overrideWithValue(auth)]);
     addTearDown(container.dispose);
     final authenticated = Completer<void>();
     container.listen(authStateProvider, (previous, next) {
@@ -380,7 +399,7 @@ void main() {
     await SecureStorageHelper().savePassword('test-password');
     await manager.dioCookieJar.saveFromResponse(
         sso, [io.Cookie('TGC', 'stale')..path = '/cas']);
-    final auth = AuthService(httpLoginService: _HttpStub((username, password) async {
+    final auth = createAuth(httpLoginService: _HttpStub((username, password) async {
       expect(username, 'test-user');
       expect(password, 'test-password');
       // 静默重登前旧 Cookie 已被清理
@@ -395,8 +414,8 @@ void main() {
         Headers.contentTypeHeader: ['text/html']
       });
     };
-    final container = ProviderContainer(
-        overrides: [authServiceProvider.overrideWithValue(auth)]);
+    final container =
+        createContainer([authServiceProvider.overrideWithValue(auth)]);
     addTearDown(container.dispose);
     final authenticated = Completer<void>();
     container.listen(authStateProvider, (previous, next) {
@@ -414,7 +433,7 @@ void main() {
   test('guest startup still clears stale cookies', () async {
     await manager.dioCookieJar
         .saveFromResponse(sso, [io.Cookie('OLD', 'x')..path = '/cas']);
-    final container = ProviderContainer();
+    final container = createContainer();
     addTearDown(container.dispose);
     final initialized = Completer<void>();
     container.listen(authStateProvider, (previous, next) {
@@ -428,7 +447,7 @@ void main() {
   });
 
   test('profile reuses login HTML and fetches the avatar only once', () async {
-    final auth = AuthService(
+    final auth = createAuth(
         httpLoginService: _ResultStub((_, __) async => HttpLoginResult(
               cookies: {
                 passport: [
@@ -452,7 +471,7 @@ void main() {
 
   test('profile is discarded if logout occurs during avatar download',
       () async {
-    final auth = AuthService(
+    final auth = createAuth(
         httpLoginService: _ResultStub((_, __) async => HttpLoginResult(
               cookies: {
                 passport: [
@@ -482,7 +501,7 @@ void main() {
       () async {
     final started = Completer<void>();
     final release = Completer<HttpLoginResult>();
-    final auth = AuthService(httpLoginService: _ResultStub((_, __) {
+    final auth = createAuth(httpLoginService: _ResultStub((_, __) {
       started.complete();
       return release.future;
     }));
