@@ -180,6 +180,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: '一校通',
     description: '校园卡综合服务门户网站',
   ),
+  'workspace': AppNavPageInfo(
+    id: 'workspace',
+    title: '融合门户',
+    description: '校园融合门户工作台',
+  ),
 
   // 设置与个人
   'settings': AppNavPageInfo(
