@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../cloudisk/screens/cloud_sync_prompt_screen.dart';
 import '../../../core/utils/route_utils.dart';
@@ -143,9 +142,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     if (_promptPushed || ref.read(cloudSyncPromptPendingProvider)) return;
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final lastSeen =
-          prefs.getInt(CloudSyncPromptScreen.kLastSeenGuideVersionKey) ?? 0;
+      final lastSeen = await CloudBackupManager.instance.getLastSeenGuideVersion(
+        CloudSyncPromptScreen.kLastSeenGuideVersionKey,
+      );
       if (lastSeen < CloudSyncPromptScreen.kCurrentOnboardingGuideVersion) {
         if (!mounted) return;
         // 等待界面首帧过渡稳定
@@ -346,22 +345,14 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     if (now.difference(_lastReschedule).inMinutes < 5) return;
     _lastReschedule = now;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final lastTs = prefs.getInt('last_notification_reschedule_ts') ?? 0;
-      final last = DateTime.fromMillisecondsSinceEpoch(lastTs);
-      // 长时间未重调度，或系统中已没有待处理通知时，强制补排。
-      final pendingCount = await ref
-          .read(settingsProvider.notifier)
-          .getPendingNotificationCount();
-      if (now.difference(last).inHours >= 12 || pendingCount == 0) {
+      final settingsNotifier = ref.read(settingsProvider.notifier);
+      if (await settingsNotifier.needsNotificationReschedule()) {
         // 动态 import 避免循环依赖，用 ref 读取
         // 延迟一帧确保 ref 可用
         await Future.delayed(const Duration(milliseconds: 300));
         if (!mounted) return;
         try {
-          await ref.read(settingsProvider.notifier).rescheduleNotifications();
-          await prefs.setInt(
-              'last_notification_reschedule_ts', now.millisecondsSinceEpoch);
+          await settingsNotifier.rescheduleNotifications();
         } catch (_) {
           // ignore, 下次 resumed 再试
         }

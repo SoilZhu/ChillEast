@@ -379,6 +379,22 @@ class CloudBackupManager {
     }
   }
 
+  /// 读取已看过的引导版本号。
+  Future<int> getLastSeenGuideVersion(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(key) ?? 0;
+  }
+
+  /// 记录用户已完成/跳过引导，并保存当前引导版本号。
+  Future<void> markOnboardingGuideSeen({
+    required String versionKey,
+    required int version,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(promptDecidedKey, true);
+    await prefs.setInt(versionKey, version);
+  }
+
   /// 退出登录时重置：取消待同步任务并清除云端备份定位
   ///（槽位/resid/开关），避免下个账号复用上个账号的云盘位置。
   /// 下次登录后开关保持默认关闭，由用户手动开启。

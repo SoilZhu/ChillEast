@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/network/cookie_manager.dart';
+import '../../../core/services/webview_session_service.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/date_format_utils.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -94,7 +94,7 @@ class HomeHomeworkSection extends ConsumerWidget {
         return;
       }
 
-      await AppCookieManager().injectAllChaoxingCookies();
+      await ref.read(webViewSessionServiceProvider).prepareChaoxingSession();
       if (context.mounted) {
         Navigator.push(
           context,

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/network/cookie_manager.dart';
+import '../../../core/services/webview_session_service.dart';
 import '../../../core/utils/secure_storage_helper.dart';
 import 'package:logger/logger.dart';
 import 'dart:async';
@@ -14,7 +15,7 @@ import '../../../core/utils/l10n_extension.dart';
 import '../utils/info_portal_theme.dart';
 
 /// WebView 详情页 - 终极重构版（带小程序胶囊菜单）
-class WebViewDetailScreen extends StatefulWidget {
+class WebViewDetailScreen extends ConsumerStatefulWidget {
   final String title;
   final String url;
   final String? homeUrl;
@@ -79,10 +80,10 @@ class WebViewDetailScreen extends StatefulWidget {
   }
 
   @override
-  State<WebViewDetailScreen> createState() => _WebViewDetailScreenState();
+  ConsumerState<WebViewDetailScreen> createState() => _WebViewDetailScreenState();
 }
 
-class _WebViewDetailScreenState extends State<WebViewDetailScreen> {
+class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
   final Logger _logger = Logger();
   InAppWebViewController? _webViewController;
   bool _isLoading = true;
@@ -564,15 +565,8 @@ class _WebViewDetailScreenState extends State<WebViewDetailScreen> {
                     );
 
                     if (widget.url.isNotEmpty) {
-                      if (widget.url.contains('chaoxing.com')) {
-                        await AppCookieManager().injectAllChaoxingCookies();
-                      } else {
-                        // 快速同步当前目标 URL 与 SSO 的必要 Cookie（毫秒级，避免 20+ 域名全量串行扫描阻塞首屏）
-                        await AppCookieManager().syncCookiesToWebView(widget.url);
-                        if (widget.url.contains('hunau.edu.cn')) {
-                          await AppCookieManager().syncCookiesToWebView(AppConstants.ssoBaseUrl);
-                        }
-                      }
+                      final webViewSession = ref.read(webViewSessionServiceProvider);
+                      await webViewSession.prepareSessionForUrl(widget.url);
                       await controller.loadUrl(
                         urlRequest: URLRequest(
                           url: WebUri(widget.url),
@@ -581,7 +575,7 @@ class _WebViewDetailScreenState extends State<WebViewDetailScreen> {
                       );
 
                       // 全量多域名 Cookie 同步移至后台异步执行，不阻塞页面首屏渲染
-                      unawaited(AppCookieManager().syncMultiDomainCookiesFromWebView());
+                      unawaited(webViewSession.syncSessionFromWebView());
                     }
                   },
                   onLoadStart: (controller, url) {

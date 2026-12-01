@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/brand_switch.dart';
+import '../../profile/providers/settings_provider.dart';
 import '../models/course_model.dart';
 import '../models/course_reminder_rule.dart';
 import '../services/course_reminder_storage.dart';
@@ -10,7 +11,7 @@ import '../services/timetable_storage.dart';
 import '../utils/date_calculator.dart';
 
 /// 课程个性化提醒设置弹窗
-class CourseReminderDialog extends StatefulWidget {
+class CourseReminderDialog extends ConsumerStatefulWidget {
   final CourseModel course;
   final int weekNumber;
   final VoidCallback? onSaved;
@@ -23,7 +24,7 @@ class CourseReminderDialog extends StatefulWidget {
   });
 
   @override
-  State<CourseReminderDialog> createState() => _CourseReminderDialogState();
+  ConsumerState<CourseReminderDialog> createState() => _CourseReminderDialogState();
 }
 
 enum _ReminderModeOption {
@@ -33,7 +34,7 @@ enum _ReminderModeOption {
   disable,
 }
 
-class _CourseReminderDialogState extends State<CourseReminderDialog> {
+class _CourseReminderDialogState extends ConsumerState<CourseReminderDialog> {
   final _storage = CourseReminderStorage();
   final _minuteController = TextEditingController();
 
@@ -62,8 +63,7 @@ class _CourseReminderDialogState extends State<CourseReminderDialog> {
   }
 
   Future<void> _loadData() async {
-    final prefs = await SharedPreferences.getInstance();
-    _globalDefaultMinutes = prefs.getInt('course_reminder_minutes') ?? 0;
+    _globalDefaultMinutes = ref.read(settingsProvider).reminderMinutes;
 
     _existingRules = await _storage.readRules();
     _currentEffectiveRule = CourseReminderStorage.resolveEffectiveRule(
@@ -131,8 +131,7 @@ class _CourseReminderDialogState extends State<CourseReminderDialog> {
       final timetableStorage = TimetableStorage();
       final courses = await timetableStorage.readCourseList();
       final monday = await timetableStorage.resolveFirstWeekMonday();
-      final prefs = await SharedPreferences.getInstance();
-      final defMin = prefs.getInt('course_reminder_minutes') ?? 0;
+      final defMin = ref.read(settingsProvider).reminderMinutes;
       if (courses.isNotEmpty) {
         await NotificationService().scheduleCourseReminders(courses, monday, defMin);
       }

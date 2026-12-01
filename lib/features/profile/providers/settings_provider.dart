@@ -337,6 +337,15 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     return NotificationService().getPendingCount();
   }
 
+  /// 判断是否需要补排通知（距上次重排程超过 12 小时或系统中已无待处理通知）。
+  Future<bool> needsNotificationReschedule() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lastTs = prefs.getInt('last_notification_reschedule_ts') ?? 0;
+    final last = DateTime.fromMillisecondsSinceEpoch(lastTs);
+    final pendingCount = await getPendingNotificationCount();
+    return DateTime.now().difference(last).inHours >= 12 || pendingCount == 0;
+  }
+
   Future<void> rescheduleNotifications() {
     // 多个数据源可能在同一时间请求重排程。合并请求，避免重复执行
     // cancelAll -> schedule，减少日志中的重复清空，也缩短通知缺口窗口。

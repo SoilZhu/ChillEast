@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../../core/services/course_live_service.dart';
 import '../../../core/services/flyme_live_service.dart';
@@ -128,11 +127,9 @@ class _CloudSyncPromptScreenState
 
   Future<void> _recordGuideSeen() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(CloudBackupManager.promptDecidedKey, true);
-      await prefs.setInt(
-        CloudSyncPromptScreen.kLastSeenGuideVersionKey,
-        CloudSyncPromptScreen.kCurrentOnboardingGuideVersion,
+      await CloudBackupManager.instance.markOnboardingGuideSeen(
+        versionKey: CloudSyncPromptScreen.kLastSeenGuideVersionKey,
+        version: CloudSyncPromptScreen.kCurrentOnboardingGuideVersion,
       );
     } catch (_) {}
     ref.read(cloudSyncPromptPendingProvider.notifier).state = false;
