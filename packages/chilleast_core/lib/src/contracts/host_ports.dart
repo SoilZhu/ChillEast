@@ -55,3 +55,10 @@ abstract class ElectricitySessionDelegate {
   /// `openid`. When [force] is `true`, forces a session refresh.
   Future<String?> ensureAuthenticated({bool force = false});
 }
+
+/// Host-provided token delegate for YDJWXT (移动教务系统) API calls.
+abstract class YdjwxtTokenDelegate {
+  /// Returns an active YDJWXT `token`. When [forceRefresh] is `true`, forces
+  /// re-authentication / token refresh.
+  Future<String> getToken({bool forceRefresh = false});
+}
