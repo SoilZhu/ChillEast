@@ -1,6 +1,6 @@
 import '../../../features/leave/models/leave_models.dart';
 import '../../../features/leave/services/leave_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 LeaveService _resolveService(LeaveService? service) =>
     service ?? LeaveService();

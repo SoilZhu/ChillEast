@@ -4,7 +4,7 @@ import '../../../features/timetable/services/timetable_storage.dart';
 import '../../../features/timetable/utils/date_calculator.dart';
 import '../../../features/timetable/utils/week_parser.dart';
 import '../../../core/constants/app_constants.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 课表查询 (query_timetable)
 class TimetableTool {

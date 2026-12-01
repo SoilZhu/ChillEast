@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/services/notification_service.dart';
+import '../services/homework_notification_scheduler.dart';
 import '../../profile/providers/settings_provider.dart';
 import '../models/homework_model.dart';
 import '../services/homework_service.dart';

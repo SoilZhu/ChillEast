@@ -6,11 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
-import '../../features/timetable/models/course_model.dart';
-import '../../features/timetable/services/timetable_storage.dart';
-import '../../features/timetable/utils/date_calculator.dart';
-import '../../features/timetable/utils/week_parser.dart';
-import '../../features/library/services/library_storage.dart';
 import 'course_live_service.dart';
 import 'flyme_live_service.dart';
 
@@ -46,6 +41,14 @@ class LiveScheduler {
   factory LiveScheduler() => _instance;
   LiveScheduler._internal();
 
+  /// Feature-layer hook for collecting upcoming course & library countdown windows.
+  /// Wired at app startup so `core/services/` stays independent of `features/`.
+  static Future<List<LiveWindow>> Function(
+    DateTime now,
+    int reminderMin,
+    int libMin,
+  )? windowCollector;
+
   static const MethodChannel _alarmChannel = MethodChannel('live_alarm');
 
   // 与 SettingsNotifier 保持一致的 key（各自定义一份，避免循环引用）
@@ -53,6 +56,8 @@ class LiveScheduler {
   static const String _kFlymeLive = 'flyme_live_enabled';
   static const String _kReminder = 'course_reminder_minutes';
   static const String _kLibReminder = 'library_reminder_minutes';
+
+  Future<AppLocalizations> getL10n() => _getL10n();
 
   Future<AppLocalizations> _getL10n() async {
     try {
@@ -191,104 +196,9 @@ class LiveScheduler {
     int reminderMin,
     int libMin,
   ) async {
-    final windows = <LiveWindow>[];
-    final horizon = now.add(const Duration(days: 7));
-    final past = now.subtract(const Duration(hours: 3));
-
-    if (reminderMin > 0) {
-      try {
-        final storage = TimetableStorage();
-        if (await storage.hasLocalTimetable()) {
-          final courses = await storage.readCourseList();
-          final meta = await storage.readMetadata();
-          final firstMondayStr = meta?['firstWeekMonday'] as String?;
-          if (courses.isNotEmpty && firstMondayStr != null) {
-            final firstMonday = DateTime.parse(firstMondayStr);
-            for (final c in courses) {
-              windows.addAll(_courseWindows(
-                c, firstMonday, reminderMin, now, horizon, past,
-              ));
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (libMin > 0) {
-      try {
-        final l10n = await _getL10n();
-        final reserves = await LibraryStorage.getCachedReserves();
-        for (final r in reserves) {
-          final start = r.startTime;
-          final ws = start.subtract(Duration(minutes: libMin));
-          if (start.isBefore(past) || ws.isAfter(horizon)) continue;
-          final id = 82000000 +
-              ((r.id.hashCode ^ start.millisecondsSinceEpoch) & 0x7fffffff) %
-                  1000000;
-          windows.add(LiveWindow(
-            id: id,
-            kind: 'library',
-            name: l10n.seatWithNumber(r.seatNum),
-            location: r.fullRoomName,
-            start: start,
-            leadMin: libMin,
-          ));
-        }
-      } catch (_) {}
-    }
-    return windows;
-  }
-
-  List<LiveWindow> _courseWindows(
-    CourseModel c,
-    DateTime firstMonday,
-    int leadMin,
-    DateTime now,
-    DateTime horizon,
-    DateTime past,
-  ) {
-    final out = <LiveWindow>[];
-    late final List<int> weeks;
-    try {
-      weeks = WeekParser.parseWeeks(c.weeks).toList();
-    } catch (_) {
-      return out;
-    }
-    for (final weekNum in weeks) {
-      DateTime date;
-      try {
-        date = DateCalculator.calculateDate(
-          firstWeekMonday: firstMonday,
-          weekNumber: weekNum,
-          dayOfWeek: c.dayOfWeek,
-        );
-      } catch (_) {
-        continue;
-      }
-      Map<String, dynamic> timeMap;
-      try {
-        timeMap = DateCalculator.getSectionTime(c.startPeriod);
-      } catch (_) {
-        continue;
-      }
-      final tod = timeMap['start'];
-      final start = DateTime(date.year, date.month, date.day,
-          (tod.hour as int), (tod.minute as int));
-      final ws = start.subtract(Duration(minutes: leadMin));
-      if (start.isBefore(past) || ws.isAfter(horizon)) continue;
-      final id = 81000000 +
-          ((c.id.hashCode ^ start.millisecondsSinceEpoch) & 0x7fffffff) %
-              1000000;
-      out.add(LiveWindow(
-        id: id,
-        kind: 'course',
-        name: c.name,
-        location: c.classroom,
-        start: start,
-        leadMin: leadMin,
-      ));
-    }
-    return out;
+    final collector = windowCollector;
+    if (collector == null) return [];
+    return collector(now, reminderMin, libMin);
   }
 
   /// 单个窗口的原生闹钟事件：发卡 + 数个更新点 + 到点撤卡（更新点至多 6 个）。

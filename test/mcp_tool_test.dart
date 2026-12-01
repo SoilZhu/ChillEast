@@ -1,5 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/core/mcp/mcp.dart';
+import 'package:ChillEast/app/mcp/tools/campus_card_tool.dart';
+import 'package:ChillEast/app/mcp/tools/classroom_tool.dart';
+import 'package:ChillEast/app/mcp/tools/electricity_tool.dart';
+import 'package:ChillEast/app/mcp/tools/homework_tools.dart';
+import 'package:ChillEast/app/mcp/tools/notice_tool.dart';
+import 'package:ChillEast/app/mcp/tools/score_tool.dart';
+import 'package:ChillEast/app/mcp/tools/timetable_tool.dart';
 import 'package:ChillEast/features/homework/models/homework_model.dart';
 import 'package:ChillEast/features/homework/services/homework_storage.dart';
 import 'package:ChillEast/features/timetable/models/course_model.dart';

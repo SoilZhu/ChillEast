@@ -1,5 +1,5 @@
 import '../../../features/workspace/services/classroom_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 空教室查询 (query_empty_classrooms)
 class ClassroomTool {

@@ -55,6 +55,11 @@ class AppSettingsRegistry {
   void reset() {
     _hooks = const AppSettingsHooks();
   }
+
+  /// Notifies the cloud backup manager (if wired) that local settings changed.
+  void notifyCloudBackupDirty() {
+    _hooks.markCloudBackupDirty?.call();
+  }
 }
 
 final appSettingsServiceProvider = Provider<AppSettingsService>((ref) {

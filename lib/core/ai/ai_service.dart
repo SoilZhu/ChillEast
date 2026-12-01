@@ -2,8 +2,6 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import '../mcp/services/mcp_tool_registry.dart';
-import '../../features/timetable/services/timetable_storage.dart';
-import '../../features/timetable/utils/date_calculator.dart';
 import 'services/ai_memory_storage.dart';
 
 /// AI Message model
@@ -48,6 +46,10 @@ class AiChatMessage {
 
 /// AI Assistant Service
 class AiAssistantService {
+  /// Feature-layer hook for resolving the current academic week number.
+  /// Wired at app startup so `core/ai/` stays independent of `features/`.
+  static Future<int?> Function(DateTime now)? currentWeekResolver;
+
   final Logger _logger = Logger();
   final Dio _dio = Dio(
     BaseOptions(
@@ -163,11 +165,9 @@ class AiAssistantService {
 
     int? currentWeek;
     try {
-      final storage = TimetableStorage();
-      final metadata = await storage.readMetadata();
-      if (metadata != null && metadata['firstWeekMonday'] != null) {
-        final firstWeekMonday = DateTime.parse(metadata['firstWeekMonday'] as String);
-        currentWeek = DateCalculator.getCurrentWeekNumber(firstWeekMonday, now);
+      final resolver = currentWeekResolver;
+      if (resolver != null) {
+        currentWeek = await resolver(now);
       }
     } catch (_) {}
 

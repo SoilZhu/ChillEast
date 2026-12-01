@@ -1,6 +1,6 @@
 import '../../../features/notice/models/message_model.dart';
 import '../../../features/notice/services/notice_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 通知查询 (query_notices)
 class NoticeTool {

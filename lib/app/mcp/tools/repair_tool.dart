@@ -2,7 +2,7 @@ import 'dart:io';
 import '../../../core/state/auth_state.dart';
 import '../../../features/repairs/models/repair_models.dart';
 import '../../../features/repairs/services/repair_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 RepairService _resolveService(RepairService? service) =>
     service ?? RepairService(const AuthState.initial());

@@ -4,7 +4,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:ChillEast/features/timetable/models/course_reminder_rule.dart';
 import 'package:ChillEast/features/timetable/services/course_reminder_storage.dart';
-import 'package:ChillEast/core/mcp/tools/course_reminder_tool.dart';
+import 'package:ChillEast/app/mcp/tools/course_reminder_tool.dart';
 
 class MockPathProviderPlatform extends Fake
     with MockPlatformInterfaceMixin

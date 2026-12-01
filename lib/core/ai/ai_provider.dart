@@ -5,8 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../state/locale_provider.dart';
 import '../mcp/services/mcp_tool_registry.dart';
-import '../mcp/tools/repair_tool.dart';
-import '../../features/cloudisk/services/cloud_backup_manager.dart';
+import '../services/app_settings_service.dart';
 import '../utils/secure_storage_helper.dart';
 import 'ai_service.dart';
 import 'providers/ai_memory_provider.dart';
@@ -117,6 +116,9 @@ class AiAssistantState {
 
 /// AI Assistant Notifier
 class AiAssistantNotifier extends Notifier<AiAssistantState> {
+  /// Feature-layer hook invoked when an image is attached to a chat message.
+  static void Function(String path)? onImageAttached;
+
   final AiAssistantService _service = AiAssistantService();
   final SecureStorageHelper _storage = SecureStorageHelper();
 
@@ -152,7 +154,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
   Future<void> setApiKey(String apiKey) async {
     await _storage.saveAiApiKey(apiKey);
     state = state.copyWith(apiKey: apiKey.trim());
-    CloudBackupManager.instance.markDirty();
+    AppSettingsRegistry.instance.notifyCloudBackupDirty();
   }
 
   /// 更新并保存 API URL（空字符串表示跟随默认）
@@ -163,7 +165,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
       await _storage.clearAiApiUrl();
     }
     state = state.copyWith(apiUrl: url.trim());
-    CloudBackupManager.instance.markDirty();
+    AppSettingsRegistry.instance.notifyCloudBackupDirty();
   }
 
   /// 更新并保存模型（空字符串表示跟随默认）
@@ -174,7 +176,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
       await _storage.clearAiModel();
     }
     state = state.copyWith(model: model.trim());
-    CloudBackupManager.instance.markDirty();
+    AppSettingsRegistry.instance.notifyCloudBackupDirty();
   }
 
   /// 保存完整设置 (URL + Model + Key)，留空表示跟随默认（Worker 中转）
@@ -205,7 +207,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
       apiKey: trimmedKey.isNotEmpty ? trimmedKey : null,
       clearApiKey: trimmedKey.isEmpty,
     );
-    CloudBackupManager.instance.markDirty();
+    AppSettingsRegistry.instance.notifyCloudBackupDirty();
   }
 
   /// 恢复默认设置
@@ -318,7 +320,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
     final newDisplay = List<AiDisplayMessage>.from(state.displayMessages);
 
     if (imagePath != null && imagePath.isNotEmpty) {
-      RepairSubmitTool.lastChatImagePath = imagePath;
+      AiAssistantNotifier.onImageAttached?.call(imagePath);
       final file = File(imagePath);
       if (await file.exists()) {
         final bytes = await file.readAsBytes();

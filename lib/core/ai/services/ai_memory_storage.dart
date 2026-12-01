@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
+import '../../services/app_settings_service.dart';
 import '../../utils/atomic_storage_helper.dart';
-import '../../../features/cloudisk/services/cloud_backup_manager.dart';
 import '../models/ai_memory_item.dart';
 
 class AiMemoryStorage {
@@ -56,7 +56,7 @@ class AiMemoryStorage {
       final file = await _getFile();
       final jsonList = memories.map((e) => e.toJson()).toList();
       await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
-      CloudBackupManager.instance.markDirty();
+      AppSettingsRegistry.instance.notifyCloudBackupDirty();
     } catch (_) {}
   }
 

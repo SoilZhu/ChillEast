@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/core/ai/ai_service.dart';
 import 'package:ChillEast/core/mcp/services/mcp_tool_registry.dart';
-import 'package:ChillEast/core/mcp/tools/timetable_tool.dart';
+import 'package:ChillEast/app/mcp/tools/timetable_tool.dart';
 
 void main() {
   group('AI Assistant Service Tests', () {

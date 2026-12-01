@@ -1,6 +1,6 @@
 import '../../../features/score/models/score_model.dart';
 import '../../../features/score/services/score_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 成绩查询 (query_scores)
 class ScoreTool {

@@ -1,6 +1,6 @@
 import '../../../features/workspace/models/transaction_model.dart';
 import '../../../features/workspace/services/transaction_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 校园卡账单（流水）查询 (query_card_transactions)
 class TransactionTool {

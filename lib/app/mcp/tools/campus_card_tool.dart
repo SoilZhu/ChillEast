@@ -1,5 +1,5 @@
 import '../../../features/workspace/services/campus_card_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 校园卡余额查询 (query_campus_card_balance)
 class CampusCardTool {

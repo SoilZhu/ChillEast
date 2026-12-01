@@ -1,6 +1,6 @@
 import '../../../features/questionnaire/models/questionnaire_models.dart';
 import '../../../features/questionnaire/services/questionnaire_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 QuestionnaireService _resolveService(QuestionnaireService? service) =>
     service ?? QuestionnaireService();

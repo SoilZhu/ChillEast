@@ -1,6 +1,6 @@
 import '../../../features/sunshine/models/sunshine_models.dart';
 import '../../../features/sunshine/services/sunshine_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 查询阳光服务受理部门 (query_sunshine_departments)
 class SunshineDepartmentsQueryTool {

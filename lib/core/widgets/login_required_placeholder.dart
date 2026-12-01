@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../features/auth/screens/login_screen.dart';
+import 'package:go_router/go_router.dart';
 import '../utils/l10n_extension.dart';
 
 class LoginRequiredPlaceholder extends StatelessWidget {
@@ -7,6 +7,7 @@ class LoginRequiredPlaceholder extends StatelessWidget {
   final String? message;
   final IconData icon;
   final EdgeInsetsGeometry padding;
+  final VoidCallback? onLoginTap;
 
   const LoginRequiredPlaceholder({
     super.key,
@@ -14,6 +15,7 @@ class LoginRequiredPlaceholder extends StatelessWidget {
     this.message,
     this.icon = Icons.lock_person_outlined,
     this.padding = const EdgeInsets.all(32.0),
+    this.onLoginTap,
   });
 
   @override
@@ -65,7 +67,11 @@ class LoginRequiredPlaceholder extends StatelessWidget {
               height: 48,
               child: ElevatedButton.icon(
                 onPressed: () {
-                  Navigator.push(context, LoginScreen.route());
+                  if (onLoginTap != null) {
+                    onLoginTap!();
+                  } else {
+                    context.push('/login');
+                  }
                 },
                 icon: const Icon(Icons.login_rounded, size: 20),
                 label: Text(

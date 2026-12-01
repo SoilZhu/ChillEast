@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../features/timetable/models/course_reminder_rule.dart';
 import '../../../features/timetable/services/course_reminder_storage.dart';
 import '../../../features/profile/providers/settings_provider.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 课程个性化提醒管理 (manage_course_reminder)
 class CourseReminderTool {

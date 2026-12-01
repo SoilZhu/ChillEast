@@ -1,8 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/ai/ai_provider.dart';
+import '../core/ai/ai_service.dart';
 import '../core/services/app_settings_service.dart';
+import '../core/services/home_widget_service.dart';
+import '../core/services/live_scheduler.dart';
+import 'mcp/tools/repair_tool.dart';
+import 'services/home_widget_agenda_builder.dart';
+import 'services/live_window_collector.dart';
 import '../features/cloudisk/services/cloud_backup_manager.dart';
 import '../features/profile/providers/settings_provider.dart';
 import '../features/timetable/services/timetable_storage.dart';
+import '../features/timetable/utils/date_calculator.dart';
 
 /// Wires feature-layer settings, timetable storage, and cloud backup hooks
 /// into [AppSettingsRegistry] so `core/services/app_settings_service.dart`
@@ -35,4 +43,18 @@ void bootstrapAppSettings() {
       markCloudBackupDirty: () => CloudBackupManager.instance.markDirty(),
     ),
   );
+
+  AiAssistantService.currentWeekResolver = (DateTime now) async {
+    final metadata = await TimetableStorage().readMetadata();
+    final rawMonday = metadata?['firstWeekMonday'];
+    if (rawMonday is! String) return null;
+    final firstWeekMonday = DateTime.parse(rawMonday);
+    return DateCalculator.getCurrentWeekNumber(firstWeekMonday, now);
+  };
+
+  LiveScheduler.windowCollector = collectLiveWindows;
+  HomeWidgetService.agendaDataBuilder = HomeWidgetAgendaBuilder.buildAgendaData;
+  AiAssistantNotifier.onImageAttached = (String path) {
+    RepairSubmitTool.lastChatImagePath = path;
+  };
 }

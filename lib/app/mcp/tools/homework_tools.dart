@@ -2,7 +2,7 @@ import '../../../features/homework/models/homework_model.dart';
 import '../../../features/homework/services/homework_service.dart';
 import '../../../features/homework/services/homework_storage.dart';
 import '../../../core/utils/secure_storage_helper.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 作业查询 (query_homework)
 class HomeworkQueryTool {

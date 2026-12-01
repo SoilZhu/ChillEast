@@ -15,6 +15,7 @@ import '../../core/services/live_scheduler.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/services/update_service.dart';
 import '../../core/services/webview_cache_service.dart';
+import 'background_reschedule_dispatcher.dart';
 
 /// 单个启动任务：只描述"做什么"，不关心"何时调度"。
 typedef StartupTask = Future<void> Function();
@@ -103,7 +104,8 @@ Future<void> initializeAppSettings() async {
 /// 初始化 WorkManager；失败只告警。
 Future<void> initializeBackgroundWorker() async {
   try {
-    await BackgroundWorker.initialize().timeout(const Duration(seconds: 5));
+    await BackgroundWorker.initialize(rescheduleCallbackDispatcher)
+        .timeout(const Duration(seconds: 5));
   } catch (e) {
     debugPrint('⚠️ Workmanager initialization failed: $e');
   }

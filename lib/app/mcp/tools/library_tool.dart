@@ -5,7 +5,7 @@ import '../../../features/library/services/library_service.dart';
 import '../../../features/library/services/library_book_service.dart';
 import '../../../features/library/services/library_storage.dart';
 import '../../../features/library/utils/library_time_utils.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 查询图书馆上次预约座位 (query_library_last_seat)
 class LibraryLastSeatQueryTool {

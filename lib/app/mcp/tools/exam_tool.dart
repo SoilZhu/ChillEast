@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 import '../../../features/exam/models/exam_schedule_model.dart';
 import '../../../features/exam/services/exam_service.dart';
 import '../../../features/exam/services/exam_storage.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 /// MCP Tool: 考试日程与安排查询 (query_exams / query_exam_schedule)
 class ExamQueryTool {

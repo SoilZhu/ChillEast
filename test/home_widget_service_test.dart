@@ -1,3 +1,4 @@
+import 'package:ChillEast/app/services/home_widget_agenda_builder.dart';
 import 'package:ChillEast/core/services/home_widget_service.dart';
 import 'package:ChillEast/features/homework/models/homework_model.dart';
 import 'package:ChillEast/features/timetable/models/course_model.dart';
@@ -68,12 +69,12 @@ void main() {
     ];
 
     test('按星期与周次过滤并按节次排序', () {
-      final result = HomeWidgetService.filterDayCourses(all, 1, 10);
+      final result = HomeWidgetAgendaBuilder.filterDayCourses(all, 1, 10);
       expect(result.map((e) => e.name), ['数学']);
     });
 
     test('week <= 0 时不过滤周次', () {
-      final result = HomeWidgetService.filterDayCourses(all, 1, 0);
+      final result = HomeWidgetAgendaBuilder.filterDayCourses(all, 1, 0);
       expect(result.map((e) => e.name), ['数学', '英语']);
     });
   });
@@ -85,7 +86,7 @@ void main() {
         course(name: '午课', dayOfWeek: 1, weeks: '1-16(周)', start: 5, end: 6),
       ];
       // 1-2 节 08:00-09:40，10:00 时早课已结束
-      final result = HomeWidgetService.filterFinishedCourses(
+      final result = HomeWidgetAgendaBuilder.filterFinishedCourses(
         courses,
         const TimeOfDay(hour: 10, minute: 0),
       );
@@ -106,14 +107,14 @@ void main() {
         ),
         homework(title: '无截止时间'),
       ];
-      final result = HomeWidgetService.filterDayHomework(all, date);
+      final result = HomeWidgetAgendaBuilder.filterDayHomework(all, date);
       expect(result.map((e) => e.title), ['今天到期']);
     });
   });
 
   group('buildAgendaMap', () {
     test('作业排在课程前面且不超过上限', () {
-      final map = HomeWidgetService.buildAgendaMap(
+      final map = HomeWidgetAgendaBuilder.buildAgendaMap(
         title: '今日日程',
         dateLine: '9月28日 周日',
         isTomorrow: false,
@@ -142,7 +143,7 @@ void main() {
     test('传入 targetDate 时正确生成 endTimeMs', () {
       final target = DateTime(2026, 9, 28);
       final hwDeadline = DateTime(2026, 9, 28, 20, 0);
-      final map = HomeWidgetService.buildAgendaMap(
+      final map = HomeWidgetAgendaBuilder.buildAgendaMap(
         title: '今日日程',
         dateLine: '9月28日 周一',
         isTomorrow: false,
@@ -237,8 +238,8 @@ void main() {
 
   group('courseColorFor', () {
     test('同一课程名颜色稳定且为有效 ARGB', () {
-      final a = HomeWidgetService.courseColorFor('高等数学');
-      final b = HomeWidgetService.courseColorFor('高等数学');
+      final a = HomeWidgetAgendaBuilder.courseColorFor('高等数学');
+      final b = HomeWidgetAgendaBuilder.courseColorFor('高等数学');
       expect(a, b);
       expect(a & 0xFF000000, 0xFF000000);
       expect(HomeWidgetService.coursePalette.contains(a), isTrue);

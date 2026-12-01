@@ -1,6 +1,6 @@
 import '../../../features/workspace/models/electricity_model.dart';
 import '../../../features/workspace/services/electricity_service.dart';
-import '../models/mcp_tool.dart';
+import '../../../core/mcp/models/mcp_tool.dart';
 
 class ElectricityRoomAmbiguousException implements Exception {
   final List<ElectricityRoom> candidates;
