@@ -10,6 +10,7 @@ dependencies:
   crypto: ^3.0.3
   dio: ^5.4.0
   encrypt: ^5.0.3
+  fast_gbk: ^1.0.0
   html: ^0.15.4
   intl: ^0.20.2
   meta: ^1.11.0

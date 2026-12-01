@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../state/locale_provider.dart';
 import '../mcp/services/mcp_tool_registry.dart';
-import '../services/app_settings_service.dart';
+import '../contracts/backup_contracts.dart';
 import '../utils/secure_storage_helper.dart';
 import 'ai_service.dart';
 import 'providers/ai_memory_provider.dart';
@@ -154,7 +154,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
   Future<void> setApiKey(String apiKey) async {
     await _storage.saveAiApiKey(apiKey);
     state = state.copyWith(apiKey: apiKey.trim());
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 更新并保存 API URL（空字符串表示跟随默认）
@@ -165,7 +165,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
       await _storage.clearAiApiUrl();
     }
     state = state.copyWith(apiUrl: url.trim());
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 更新并保存模型（空字符串表示跟随默认）
@@ -176,7 +176,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
       await _storage.clearAiModel();
     }
     state = state.copyWith(model: model.trim());
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 保存完整设置 (URL + Model + Key)，留空表示跟随默认（Worker 中转）
@@ -207,7 +207,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
       apiKey: trimmedKey.isNotEmpty ? trimmedKey : null,
       clearApiKey: trimmedKey.isEmpty,
     );
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 恢复默认设置
@@ -424,5 +424,14 @@ final aiAssistantProvider =
   AiAssistantNotifier.new,
 );
 
+class AiOverlayOpenNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setOpen(bool value) => state = value;
+}
+
 /// AI 交互悬浮遮罩开关状态
-final aiOverlayOpenProvider = StateProvider<bool>((ref) => false);
+final aiOverlayOpenProvider = NotifierProvider<AiOverlayOpenNotifier, bool>(
+  AiOverlayOpenNotifier.new,
+);

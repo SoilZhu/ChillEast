@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../services/app_settings_service.dart';
+import '../contracts/backup_contracts.dart';
+import '../storage/local_key_value_store.dart';
 import '../utils/l10n_extension.dart';
 
 /// 语言项配置模型
@@ -209,17 +209,17 @@ class LocaleNotifier extends Notifier<Locale?> {
   }
 
   Future<void> _loadLocale() async {
-    final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString(localeKey);
+    final store = ref.read(localKeyValueStoreProvider);
+    final code = await store.getString(localeKey);
     state = codeToLocale(code);
   }
 
   /// 设置语言（null 表示跟随系统）
   Future<void> setLocale(Locale? locale) async {
     state = locale;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(localeKey, localeToCode(locale));
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    final store = ref.read(localKeyValueStoreProvider);
+    await store.setString(localeKey, localeToCode(locale));
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 通过标识码切换（'system' / 'zh' / 'en' / 'zh_HK' ...）

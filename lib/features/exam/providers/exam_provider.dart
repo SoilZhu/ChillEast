@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/state/auth_state.dart';
@@ -16,7 +17,11 @@ final examRescheduleNotificationsProvider =
 
 final examServiceProvider =
     Provider((ref) => ExamService(dioClient: ref.watch(dioClientProvider)));
-final examStorageProvider = Provider((ref) => ExamStorage());
+final examStorageProvider = Provider(
+  (ref) => ExamStorage(
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  ),
+);
 
 /// 考试日程全量列表提供者
 final examProvider =

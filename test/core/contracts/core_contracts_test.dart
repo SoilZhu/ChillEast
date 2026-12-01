@@ -52,15 +52,17 @@ class _FakeRescheduler implements NotificationRescheduler {
 
 void main() {
   group('Core Contracts', () {
-    tearDown(() {
-      CloudBackupRegistry.instance.reset();
-    });
+    test('cloudBackupHookProvider defaults to no-op and can be overridden', () async {
+      final defaultContainer = ProviderContainer();
+      addTearDown(defaultContainer.dispose);
+      defaultContainer.read(backupDirtyNotifierProvider).markDirty();
+      await defaultContainer.read(cloudBackupHookProvider).syncNow();
+      expect(await defaultContainer.read(cloudBackupHookProvider).initialSync(), isFalse);
 
-    test('CloudBackupRegistry and providers delegate to configured hook', () async {
       final hook = _FakeCloudBackupHook();
-      CloudBackupRegistry.instance.configure(hook);
-
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [cloudBackupHookProvider.overrideWithValue(hook)],
+      );
       addTearDown(container.dispose);
 
       container.read(backupDirtyNotifierProvider).markDirty();

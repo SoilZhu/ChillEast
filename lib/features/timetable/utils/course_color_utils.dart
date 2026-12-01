@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../../core/services/app_settings_service.dart';
 
 /// 描述 Material UI 调色板中的单个颜色项
 class MaterialColorItem {
@@ -203,7 +202,11 @@ class CourseColorUtils {
   /// 为指定课程手动设置新颜色（严格限定在 Material UI 19 种颜色的 700 色阶）
   /// 
   /// 如果新颜色已被其他课程占用，两者自动对调（swap），始终保证无课程颜色重复。
-  static Future<void> setCourseColor(String courseName, Color newColor) async {
+  static Future<void> setCourseColor(
+    String courseName,
+    Color newColor, {
+    VoidCallback? onDirty,
+  }) async {
     final trimmed = courseName.trim();
     if (trimmed.isEmpty) return;
 
@@ -234,7 +237,7 @@ class CourseColorUtils {
     }
 
     await _persist();
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    onDirty?.call();
   }
 
   /// 重新从 SharedPreferences 加载颜色配置（备份恢复或外部变更后调用）

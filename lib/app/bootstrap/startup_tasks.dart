@@ -7,7 +7,6 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_settings_bootstrap.dart';
-import '../session_lifecycle_bootstrap.dart';
 import '../../core/network/cookie_manager.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/services/analytics_service.dart';
@@ -43,7 +42,6 @@ class StartupTasks {
           configurePlatformPickers,
           initializeDateFormats,
           initializeNetwork,
-          initializeSessionLifecycle,
           initializeAppSettings,
         ],
         afterFirstFrame: [
@@ -96,11 +94,6 @@ Future<void> initializeNetwork() async {
   } catch (e) {
     debugPrint('⚠️ Network initialization failed: $e');
   }
-}
-
-/// 将各 feature 的登录 / 同步 / 退出清理实现接入会话生命周期。
-Future<void> initializeSessionLifecycle() async {
-  bootstrapSessionLifecycle();
 }
 
 /// 将各 feature 的设置与备份能力接入应用设置服务。
