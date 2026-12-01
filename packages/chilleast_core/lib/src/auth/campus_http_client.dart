@@ -240,6 +240,8 @@ class CampusHttpClient {
     var currentMethod = method.toUpperCase();
     var currentBody = body;
     var currentContentType = contentType;
+    var currentHeaders =
+        headers != null ? Map<String, String>.from(headers) : null;
     var currentUri = uri;
     var currentReferer = referer;
     final upgradeHosts = upgradeInsecureHosts ?? defaultUpgradeInsecureHosts;
@@ -267,7 +269,7 @@ class CampusHttpClient {
       hops.add(currentUri);
 
       final reqHeaders = <String, dynamic>{
-        if (headers != null) ...headers,
+        if (currentHeaders != null) ...currentHeaders,
       };
       if (!_hasHeader(reqHeaders, 'User-Agent')) {
         reqHeaders['User-Agent'] = defaultUserAgent;
@@ -348,6 +350,9 @@ class CampusHttpClient {
         currentMethod = 'GET';
         currentBody = null;
         currentContentType = null;
+        currentHeaders?.removeWhere(
+          (k, _) => k.toLowerCase() == 'origin',
+        );
       }
 
       final nextUri = currentUri.resolve(location);

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 
@@ -48,6 +49,8 @@ class HttpLoginService {
     try {
       return await _HttpLoginAttempt(dio, _onProgress, _directPortal)
           .login(username, password);
+    } on core.AuthException catch (e) {
+      throw AuthException(e.message, code: e.code);
     } on HttpException {
       throw const AuthException('登录 Cookie 响应格式异常，未自动重试');
     } on FormatException {
