@@ -5,13 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/repair_models.dart';
 import '../services/repair_service.dart';
-import '../widgets/authenticated_bxpt_image.dart';
-
-class _AttachedImage {
-  final RepairAttachment attachment;
-  final String? localFilePath;
-  const _AttachedImage({required this.attachment, this.localFilePath});
-}
+import '../widgets/repair_form_field.dart';
+import '../widgets/repair_upload_field.dart';
 
 class RepairFormScreen extends ConsumerStatefulWidget {
   final RepairCatalog catalog;
@@ -32,7 +27,7 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
   String? _error;
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, RepairChoice> _choices = {};
-  final Map<String, List<_AttachedImage>> _attachments = {};
+  final Map<String, List<RepairAttachedImage>> _attachments = {};
   final Map<String, bool> _uploading = {};
 
   @override
@@ -47,6 +42,13 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  String _formatDate(DateTime dt) {
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '$y/$m/$d';
   }
 
   Future<void> _load() async {
@@ -84,27 +86,16 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
           if (initialText.isNotEmpty) {
             final ts = int.tryParse(initialText);
             if (ts != null) {
-              final dt = DateTime.fromMillisecondsSinceEpoch(ts);
-              final y = dt.year.toString().padLeft(4, '0');
-              final m = dt.month.toString().padLeft(2, '0');
-              final d = dt.day.toString().padLeft(2, '0');
-              initialText = '$y/$m/$d';
+              initialText = _formatDate(DateTime.fromMillisecondsSinceEpoch(ts));
             } else {
               final parsed =
                   DateTime.tryParse(initialText.replaceAll('/', '-'));
               if (parsed != null) {
-                final y = parsed.year.toString().padLeft(4, '0');
-                final m = parsed.month.toString().padLeft(2, '0');
-                final d = parsed.day.toString().padLeft(2, '0');
-                initialText = '$y/$m/$d';
+                initialText = _formatDate(parsed);
               }
             }
           } else {
-            final now = DateTime.now();
-            final y = now.year.toString().padLeft(4, '0');
-            final m = now.month.toString().padLeft(2, '0');
-            final d = now.day.toString().padLeft(2, '0');
-            initialText = '$y/$m/$d';
+            initialText = _formatDate(DateTime.now());
           }
         }
         _controllers[field.name] = TextEditingController(text: initialText);
@@ -119,7 +110,7 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
             );
             if (draftFiles.isNotEmpty) {
               _attachments[field.name] = draftFiles
-                  .map((a) => _AttachedImage(attachment: a))
+                  .map((a) => RepairAttachedImage(attachment: a))
                   .toList();
             }
           } catch (_) {}
@@ -170,10 +161,7 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
     );
 
     if (picked != null) {
-      final y = picked.year.toString().padLeft(4, '0');
-      final m = picked.month.toString().padLeft(2, '0');
-      final d = picked.day.toString().padLeft(2, '0');
-      final formatted = '$y/$m/$d';
+      final formatted = _formatDate(picked);
       setState(() {
         controller.text = formatted;
         if (isYyrq && _choices['yywxsj'] != null) {
@@ -204,10 +192,7 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
             field.referenceType == '3965f192-b6ed-11eb-8b80-af0eafc5dd38' ||
             field.label.contains('维修时间')) {
           final now = DateTime.now();
-          final y = now.year.toString().padLeft(4, '0');
-          final m = now.month.toString().padLeft(2, '0');
-          final d = now.day.toString().padLeft(2, '0');
-          final todayStr = '$y/$m/$d';
+          final todayStr = _formatDate(now);
           final selectedDate = _controllers['yyrq']?.text.trim() ?? todayStr;
 
           if (selectedDate == todayStr && now.hour >= 12) {
@@ -313,7 +298,7 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
       if (!mounted) return;
       setState(() {
         _attachments.putIfAbsent(field.name, () => []).add(
-              _AttachedImage(
+              RepairAttachedImage(
                 attachment: attachment,
                 localFilePath: picked.path,
               ),
@@ -366,7 +351,7 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
 
   Future<void> _deleteAttachment(
     RepairField field,
-    _AttachedImage image,
+    RepairAttachedImage image,
   ) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -406,50 +391,6 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
     }
   }
 
-  void _previewImage(RepairAttachment attachment, [String? localPath]) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(12),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            InteractiveViewer(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: localPath != null
-                    ? Image.file(
-                        File(localPath),
-                        fit: BoxFit.contain,
-                      )
-                    : AuthenticatedBxptImage(
-                        url: attachment.downloadUrl,
-                        fit: BoxFit.contain,
-                        loadingWidget: const Center(
-                            child: CircularProgressIndicator(
-                                color: Colors.white)),
-                        errorWidget: const Center(
-                          child: Icon(Icons.broken_image_rounded,
-                              size: 48, color: Colors.white70),
-                        ),
-                      ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              right: 0,
-              child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white, size: 28),
-                onPressed: () => Navigator.pop(ctx),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   bool get _isLogistics =>
       widget.catalog.title.contains('后勤') ||
       widget.catalog.id == '5bbbaf0a-b7b7-11eb-b305-4bcc6b2984af' ||
@@ -457,47 +398,6 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
 
   bool _isFieldRequired(RepairField field) =>
       _isLogistics ? true : field.required;
-
-  InputDecoration _inputDecoration({
-    required BuildContext context,
-    required String label,
-    required bool isRequired,
-    Widget? suffixIcon,
-    bool alignLabelWithHint = false,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark ? Colors.white24 : const Color(0xFFDADCE0);
-    const primaryGreen = Color(0xFF09C489);
-
-    return InputDecoration(
-      labelText: '$label${isRequired ? ' *' : ''}',
-      labelStyle: TextStyle(
-        fontSize: 14,
-        color: isDark ? Colors.white60 : const Color(0xFF757575),
-      ),
-      floatingLabelStyle: const TextStyle(
-        color: primaryGreen,
-        fontWeight: FontWeight.w500,
-      ),
-      filled: false,
-      fillColor: Colors.transparent,
-      alignLabelWithHint: alignLabelWithHint,
-      suffixIcon: suffixIcon,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: BorderSide(color: borderColor, width: 1),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: BorderSide(color: borderColor, width: 1),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: primaryGreen, width: 1.5),
-      ),
-    );
-  }
 
   Future<void> _submit({bool isDraft = false}) async {
     final session = _session!;
@@ -661,7 +561,25 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
         children: [
           ..._session!.fields
               .where((field) => !field.hidden && !field.readonly)
-              .map((field) => _buildField(field, theme)),
+              .map((field) {
+            if (field.isUpload) {
+              return RepairUploadField(
+                field: field,
+                images: _attachments[field.name] ?? [],
+                isUploading: _uploading[field.name] == true,
+                isRequired: _isFieldRequired(field),
+                onAddTap: () => _showImageSourcePicker(field),
+                onDeleteTap: (img) => _deleteAttachment(field, img),
+              );
+            }
+            return RepairFormField(
+              field: field,
+              controller: _controllers[field.name]!,
+              isRequired: _isFieldRequired(field),
+              onPickDate: () => _pickDate(field),
+              onChoose: () => _choose(field),
+            );
+          }),
         ],
       );
     }
@@ -680,272 +598,6 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
       body: body,
       bottomNavigationBar:
           _loading || _error != null ? null : _buildBottomBar(isDark),
-    );
-  }
-
-  Widget _buildUploadField(RepairField field, ThemeData theme) {
-    final images = _attachments[field.name] ?? [];
-    final isUploading = _uploading[field.name] == true;
-    final required = _isFieldRequired(field);
-    final isDark = theme.brightness == Brightness.dark;
-    final borderColor = isDark ? Colors.white24 : const Color(0xFFDADCE0);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 15),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                Text(
-                  '${field.label}${required ? ' *' : ''}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: theme.textTheme.bodyMedium?.color
-                        ?.withValues(alpha: .85),
-                  ),
-                ),
-                if (images.isNotEmpty) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    '(${images.length})',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: theme.textTheme.bodySmall?.color
-                          ?.withValues(alpha: .7),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              ...images.map((item) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      GestureDetector(
-                        onTap: () => _previewImage(
-                          item.attachment,
-                          item.localFilePath,
-                        ),
-                        child: Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: borderColor,
-                              width: 1,
-                            ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: item.localFilePath != null
-                              ? Image.file(
-                                  File(item.localFilePath!),
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Center(
-                                    child: Icon(Icons.broken_image_rounded,
-                                        size: 26),
-                                  ),
-                                )
-                              : AuthenticatedBxptImage(
-                                  url: item.attachment.thumbnailUrl ??
-                                      item.attachment.downloadUrl,
-                                  fit: BoxFit.cover,
-                                  loadingWidget: const Center(
-                                    child: SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2),
-                                    ),
-                                  ),
-                                  errorWidget: const Center(
-                                    child: Icon(Icons.image_outlined, size: 26),
-                                  ),
-                                ),
-                        ),
-                      ),
-                      Positioned(
-                        top: -6,
-                        right: -6,
-                        child: GestureDetector(
-                          onTap: () => _deleteAttachment(field, item),
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: const BoxDecoration(
-                              color: Colors.redAccent,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.close,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  )),
-              if (isUploading)
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: borderColor,
-                      width: 1,
-                    ),
-                  ),
-                  child: const Center(
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Color(0xFF09C489),
-                      ),
-                    ),
-                  ),
-                ),
-              InkWell(
-                onTap: isUploading ? null : () => _showImageSourcePicker(field),
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: borderColor,
-                      width: 1,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_a_photo_outlined,
-                        size: 22,
-                        color: theme.hintColor,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        context.l10n.repairsUploadImage,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: theme.hintColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildField(RepairField field, ThemeData theme) {
-    if (field.isUpload) {
-      return _buildUploadField(field, theme);
-    }
-    final controller = _controllers[field.name]!;
-    final required = _isFieldRequired(field);
-    if (field.isDate) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: InkWell(
-          onTap: () => _pickDate(field),
-          borderRadius: BorderRadius.circular(6),
-          child: InputDecorator(
-            decoration: _inputDecoration(
-              context: context,
-              label: field.label,
-              isRequired: required,
-              suffixIcon: const Icon(
-                Icons.calendar_today_outlined,
-                size: 20,
-              ),
-            ),
-            child: Text(
-              controller.text.isEmpty
-                  ? context.l10n.repairsSelectValue
-                  : controller.text,
-              style: TextStyle(
-                fontSize: 14,
-                color: controller.text.isEmpty
-                    ? theme.hintColor
-                    : theme.textTheme.bodyMedium?.color,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    if (field.isChoice) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: InkWell(
-          onTap: () => _choose(field),
-          borderRadius: BorderRadius.circular(6),
-          child: InputDecorator(
-            decoration: _inputDecoration(
-              context: context,
-              label: field.label,
-              isRequired: required,
-              suffixIcon: const Icon(
-                Icons.expand_more_rounded,
-                size: 22,
-              ),
-            ),
-            child: Text(
-              controller.text.isEmpty
-                  ? context.l10n.repairsSelectValue
-                  : controller.text,
-              style: TextStyle(
-                fontSize: 14,
-                color: controller.text.isEmpty
-                    ? theme.hintColor
-                    : theme.textTheme.bodyMedium?.color,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: TextField(
-        controller: controller,
-        minLines: field.isMultiline ? 4 : 1,
-        maxLines: field.isMultiline ? 7 : 1,
-        textInputAction:
-            field.isMultiline ? TextInputAction.newline : TextInputAction.next,
-        cursorColor: const Color(0xFF09C489),
-        style: TextStyle(
-          fontSize: 14,
-          color: theme.textTheme.bodyMedium?.color,
-        ),
-        decoration: _inputDecoration(
-          context: context,
-          label: field.label,
-          isRequired: required,
-          alignLabelWithHint: field.isMultiline,
-        ),
-      ),
     );
   }
 }
