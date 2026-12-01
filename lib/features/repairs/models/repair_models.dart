@@ -1,21 +1,16 @@
-import 'package:flutter/material.dart';
-
 class RepairCatalog {
   final String id;
   final String title;
   final String subtitle;
   final String department;
   final String processId;
-  final Color color;
-  final IconData icon;
-  const RepairCatalog(
-      {required this.id,
-      required this.title,
-      required this.subtitle,
-      required this.department,
-      required this.processId,
-      required this.color,
-      required this.icon});
+  const RepairCatalog({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.department,
+    required this.processId,
+  });
 }
 
 class RepairChoice {

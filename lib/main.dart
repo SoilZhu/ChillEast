@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/home/screens/main_scaffold.dart';
 import 'app/bootstrap/app_bootstrap.dart';
 import 'app/bootstrap/startup_tasks.dart';
+import 'app/mcp/mcp_tool_registry_bootstrap.dart';
+import 'core/mcp/services/mcp_tool_registry_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'features/onboarding/screens/onboarding_screen.dart';
 import 'core/state/auth_state.dart';
@@ -21,7 +23,14 @@ void main() async {
   final bootstrap = AppBootstrap(StartupTasks.production());
   await bootstrap.initialize();
 
-  runApp(const ProviderScope(child: LiveHunauApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        mcpToolRegistryProvider.overrideWith(buildAppMcpToolRegistry),
+      ],
+      child: const LiveHunauApp(),
+    ),
+  );
   bootstrap.initializeAfterFirstFrame();
 }
 

@@ -4,6 +4,7 @@ import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/route_utils.dart';
 import '../models/repair_models.dart';
 import '../services/repair_service.dart';
+import '../widgets/repair_catalog_ui.dart';
 import 'repair_detail_screen.dart';
 import 'repair_form_screen.dart';
 
