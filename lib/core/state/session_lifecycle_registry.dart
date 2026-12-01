@@ -83,36 +83,10 @@ class SessionLifecycleHooks {
   SessionAuthGateway resolveAuthGateway(Ref ref) => authGatewayFactory(ref);
 }
 
-/// Global registry decoupling `core/state` from feature modules via dependency
-/// inversion.
-class SessionLifecycleRegistry {
-  SessionLifecycleRegistry._();
-
-  static final SessionLifecycleRegistry instance = SessionLifecycleRegistry._();
-
-  SessionLifecycleHooks _hooks = const SessionLifecycleHooks();
-  bool _isConfigured = false;
-
-  SessionLifecycleHooks get hooks => _hooks;
-  bool get isConfigured => _isConfigured;
-
-  /// Registers feature-layer implementations during app or test startup.
-  void configure(SessionLifecycleHooks hooks) {
-    _hooks = hooks;
-    _isConfigured = true;
-  }
-
-  /// Restores safe no-op hooks (primarily for isolated unit tests).
-  void reset() {
-    _hooks = const SessionLifecycleHooks();
-    _isConfigured = false;
-  }
-}
-
-/// Riverpod access point for [SessionLifecycleHooks], allowing per-container
-/// overrides in tests.
+/// Riverpod access point for [SessionLifecycleHooks], overridden in the
+/// root [ProviderScope] (or per-container in tests).
 final sessionLifecycleHooksProvider = Provider<SessionLifecycleHooks>((ref) {
-  return SessionLifecycleRegistry.instance.hooks;
+  return const SessionLifecycleHooks();
 });
 
 /// Provides the active [SessionAuthGateway] without coupling feature services

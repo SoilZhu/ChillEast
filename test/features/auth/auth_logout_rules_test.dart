@@ -53,12 +53,10 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     webview.InAppWebViewPlatform.instance = _FakeBrowserPlatform();
     await AppCookieManager().initialize();
-    bootstrapSessionLifecycle();
     storage = TimetableStorage();
   });
 
   tearDownAll(() async {
-    SessionLifecycleRegistry.instance.reset();
     await tempDir.delete(recursive: true);
   });
 
@@ -93,6 +91,7 @@ void main() {
     // 2. 调用 logout
     final container = ProviderContainer(
       overrides: [
+        sessionLifecycleHooksProvider.overrideWithValue(buildSessionLifecycleHooks()),
         authServiceProvider.overrideWithValue(FakeAuthService()),
       ],
     );

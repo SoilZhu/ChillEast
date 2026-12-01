@@ -262,7 +262,7 @@ class CloudSyncPromptController
 
   Future<void> recordGuideSeen() async {
     try {
-      await CloudBackupManager.instance.markOnboardingGuideSeen(
+      await ref.read(cloudBackupManagerProvider).markOnboardingGuideSeen(
         versionKey: lastSeenGuideVersionKey,
         version: currentGuideVersion,
       );

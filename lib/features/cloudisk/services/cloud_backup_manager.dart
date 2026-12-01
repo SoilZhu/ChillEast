@@ -21,23 +21,12 @@ class InitialSyncResult {
 }
 
 final cloudBackupManagerProvider = Provider<CloudBackupManager>((ref) {
-  final secureStorage = ref.watch(secureStorageHelperProvider);
-  final cookieManager = ref.watch(appCookieManagerProvider);
-  final cloudisk = ref.watch(cloudiskServiceProvider);
-  final onRelogin = ref.watch(cloudReloginCallbackProvider);
-  final serializer = ref.watch(cloudBackupSerializerProvider);
-  if (identical(secureStorage, SecureStorageHelper()) &&
-      identical(cookieManager, AppCookieManager()) &&
-      onRelogin == null &&
-      serializer is DefaultCloudBackupSerializer) {
-    return CloudBackupManager.instance;
-  }
   return CloudBackupManager.withDeps(
-    secureStorage: secureStorage,
-    cookieManager: cookieManager,
-    cloudisk: cloudisk,
-    onRelogin: onRelogin,
-    serializer: serializer,
+    secureStorage: ref.watch(secureStorageHelperProvider),
+    cookieManager: ref.watch(appCookieManagerProvider),
+    cloudisk: ref.watch(cloudiskServiceProvider),
+    onRelogin: ref.watch(cloudReloginCallbackProvider),
+    serializer: ref.watch(cloudBackupSerializerProvider),
   );
 });
 

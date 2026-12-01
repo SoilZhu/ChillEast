@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/ai_provider.dart';
 import '../state/locale_provider.dart';
+import '../storage/local_key_value_store.dart';
 import '../utils/secure_storage_helper.dart';
 
-/// Feature-agnostic hooks injected at app startup via [AppSettingsRegistry].
+/// Feature-agnostic hooks injected into [appSettingsHooksProvider] at app startup.
 class AppSettingsHooks {
   final Future<void> Function(Ref ref, int minutes)? setReminderMinutes;
   final Future<void> Function(Ref ref, double hours)? setHomeworkReminderHours;
@@ -36,31 +36,11 @@ class AppSettingsHooks {
   });
 }
 
-/// Global registry decoupling [AppSettingsService] from feature modules.
-class AppSettingsRegistry {
-  AppSettingsRegistry._();
-
-  static final AppSettingsRegistry instance = AppSettingsRegistry._();
-
-  AppSettingsHooks _hooks = const AppSettingsHooks();
-
-  AppSettingsHooks get hooks => _hooks;
-
-  /// Registers feature-layer implementations during app or test startup.
-  void configure(AppSettingsHooks hooks) {
-    _hooks = hooks;
-  }
-
-  /// Restores safe default behavior (primarily for isolated unit tests).
-  void reset() {
-    _hooks = const AppSettingsHooks();
-  }
-
-  /// Notifies the cloud backup manager (if wired) that local settings changed.
-  void notifyCloudBackupDirty() {
-    _hooks.markCloudBackupDirty?.call();
-  }
-}
+/// Riverpod provider for [AppSettingsHooks], overridden in the root
+/// [ProviderScope] (or per-container in tests).
+final appSettingsHooksProvider = Provider<AppSettingsHooks>((ref) {
+  return const AppSettingsHooks();
+});
 
 /// Bound action callbacks for [AppSettingsService] so it does not hold a [Ref].
 class AppSettingsActions {
@@ -95,7 +75,7 @@ class AppSettingsActions {
   });
 
   factory AppSettingsActions.fromRef(Ref ref) {
-    final hooks = AppSettingsRegistry.instance.hooks;
+    final hooks = ref.watch(appSettingsHooksProvider);
     return AppSettingsActions(
       setReminderMinutes: hooks.setReminderMinutes != null
           ? (minutes) => hooks.setReminderMinutes!(ref, minutes)
@@ -138,20 +118,28 @@ class AppSettingsActions {
 final appSettingsServiceProvider = Provider<AppSettingsService>((ref) {
   return AppSettingsService(
     secureStorage: ref.watch(secureStorageHelperProvider),
+    kvStore: ref.watch(localKeyValueStoreProvider),
     actions: AppSettingsActions.fromRef(ref),
+    hooks: ref.watch(appSettingsHooksProvider),
   );
 });
 
 /// 应用全局设置读取与管理服务
 class AppSettingsService {
   final SecureStorageHelper _secureStorage;
+  final LocalKeyValueStore _kvStore;
   final AppSettingsActions? _actions;
+  final AppSettingsHooks _hooks;
 
   AppSettingsService({
     required SecureStorageHelper secureStorage,
+    LocalKeyValueStore kvStore = const SharedPreferencesKeyValueStore(),
     AppSettingsActions? actions,
+    AppSettingsHooks hooks = const AppSettingsHooks(),
   })  : _secureStorage = secureStorage,
-        _actions = actions;
+        _kvStore = kvStore,
+        _actions = actions,
+        _hooks = hooks;
 
   SecureStorageHelper get _secure => _secureStorage;
 
@@ -195,19 +183,19 @@ class AppSettingsService {
 
   /// 获取当前所有设置项
   Future<Map<String, dynamic>> getSettings() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = _kvStore;
     final secure = _secure;
-    final hooks = AppSettingsRegistry.instance.hooks;
+    final hooks = _hooks;
 
-    final courseReminder = prefs.getInt('course_reminder_minutes') ?? 0;
-    final hwReminder = prefs.getDouble('homework_reminder_hours') ?? 0.0;
-    final libReminder = prefs.getInt('library_reminder_minutes') ?? 0;
-    final courseLive = prefs.getBool('course_live_enabled') ?? false;
-    final flymeLive = prefs.getBool('flyme_live_enabled') ?? false;
-    final timetableSync = prefs.getBool(timetableAutoSyncKey) ?? true;
-    final cloudBackupSync = prefs.getBool(cloudBackupAutoSyncKey) ?? false;
+    final courseReminder = (await prefs.getInt('course_reminder_minutes')) ?? 0;
+    final hwReminder = (await prefs.getDouble('homework_reminder_hours')) ?? 0.0;
+    final libReminder = (await prefs.getInt('library_reminder_minutes')) ?? 0;
+    final courseLive = (await prefs.getBool('course_live_enabled')) ?? false;
+    final flymeLive = (await prefs.getBool('flyme_live_enabled')) ?? false;
+    final timetableSync = (await prefs.getBool(timetableAutoSyncKey)) ?? true;
+    final cloudBackupSync = (await prefs.getBool(cloudBackupAutoSyncKey)) ?? false;
     final manualMonday = await _readManualFirstWeekMonday(prefs, hooks);
-    final langCode = prefs.getString(LocaleNotifier.localeKey) ?? 'system';
+    final langCode = (await prefs.getString(LocaleNotifier.localeKey)) ?? 'system';
 
     String? aiApiUrl;
     String? aiModel;
@@ -256,9 +244,9 @@ class AppSettingsService {
   ) async {
     final updatedEntries = <String, dynamic>{};
     final notices = <String>[];
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = _kvStore;
     final actions = _actions;
-    final hooks = AppSettingsRegistry.instance.hooks;
+    final hooks = _hooks;
 
     // 1. 课程提前提醒分钟数
     if (updates.containsKey('course_reminder_minutes')) {
@@ -502,14 +490,14 @@ class AppSettingsService {
   }
 
   Future<DateTime?> _readManualFirstWeekMonday(
-    SharedPreferences prefs,
+    LocalKeyValueStore prefs,
     AppSettingsHooks hooks,
   ) async {
     if (hooks.readManualFirstWeekMonday != null) {
       return hooks.readManualFirstWeekMonday!();
     }
     try {
-      final raw = prefs.getString(manualFirstWeekMondayKey);
+      final raw = await prefs.getString(manualFirstWeekMondayKey);
       if (raw == null) return null;
       final parsed = DateTime.tryParse(raw);
       if (parsed == null) return null;

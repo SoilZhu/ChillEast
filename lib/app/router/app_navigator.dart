@@ -56,6 +56,16 @@ class AppNavigator {
     return Future.value(null);
   }
 
+  /// 返回应用首页根路由；在无 GoRouter 的隔离测试环境中回退到 popUntil。
+  static void popToRoot(BuildContext context, {String rootLocation = '/home'}) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.go(rootLocation);
+      return;
+    }
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   /// 执行打开页面逻辑
   static Future<bool> openPage(
     String page, {
@@ -73,7 +83,7 @@ class AppNavigator {
       try {
         ProviderScope.containerOf(context, listen: false)
             .read(aiOverlayOpenProvider.notifier)
-            .state = false;
+            .setOpen(false);
       } catch (_) {
         // 单元测试等无 ProviderScope 环境下忽略
       }

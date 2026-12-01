@@ -33,35 +33,10 @@ class NoopCloudBackupHook implements CloudBackupHook {
   Future<void> syncNow() async {}
 }
 
-/// Global registry decoupling core and feature modules from `cloudisk`.
-class CloudBackupRegistry {
-  CloudBackupRegistry._();
-
-  static final CloudBackupRegistry instance = CloudBackupRegistry._();
-
-  CloudBackupHook _hook = const NoopCloudBackupHook();
-
-  CloudBackupHook get hook => _hook;
-
-  /// Registers the active [CloudBackupHook] implementation at app startup.
-  void configure(CloudBackupHook hook) {
-    _hook = hook;
-  }
-
-  /// Restores the default no-op implementation (primarily for isolated tests).
-  void reset() {
-    _hook = const NoopCloudBackupHook();
-  }
-
-  /// Convenience method to notify that local persisted data changed.
-  void markDirty() {
-    _hook.markDirty();
-  }
-}
-
 /// Riverpod provider exposing [CloudBackupHook] to features and core services.
+/// Overridden in the root [ProviderScope] (or per-container in tests).
 final cloudBackupHookProvider = Provider<CloudBackupHook>((ref) {
-  return CloudBackupRegistry.instance.hook;
+  return const NoopCloudBackupHook();
 });
 
 /// Riverpod provider exposing [BackupDirtyNotifier] for write-only dirty notifications.

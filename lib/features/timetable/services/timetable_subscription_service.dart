@@ -1,10 +1,19 @@
 import 'dart:math';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../../core/services/app_settings_service.dart';
 import 'timetable_storage.dart';
 import 'timetable_rule_service.dart';
+
+final timetableSubscriptionServiceProvider =
+    Provider<TimetableSubscriptionService>(
+  (ref) => TimetableSubscriptionService(
+    storage: ref.watch(timetableStorageProvider),
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  ),
+);
 
 /// 课表云端订阅与在线同步服务 (Cloudflare R2)。
 ///
@@ -18,12 +27,15 @@ class TimetableSubscriptionService {
 
   final TimetableStorage _storage;
   final Dio _dio;
+  final void Function()? _onDirty;
   final _logger = AppLogger.instance;
 
   TimetableSubscriptionService({
     TimetableStorage? storage,
     Dio? dio,
+    void Function()? onDirty,
   })  : _storage = storage ?? TimetableStorage(),
+        _onDirty = onDirty,
         _dio = dio ??
             Dio(
               BaseOptions(
@@ -69,7 +81,7 @@ class TimetableSubscriptionService {
     uuid = generateUuid();
     await prefs.setString(subscriptionUuidKey, uuid);
     _logger.i('Generated new timetable subscription UUID: $uuid');
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    _onDirty?.call();
     return uuid;
   }
 
@@ -112,7 +124,7 @@ class TimetableSubscriptionService {
       await deleteRemoteTimetable();
     }
 
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    _onDirty?.call();
     return enabled;
   }
 
@@ -132,7 +144,7 @@ class TimetableSubscriptionService {
       await uploadTimetable();
     }
 
-    AppSettingsRegistry.instance.notifyCloudBackupDirty();
+    _onDirty?.call();
     return newUuid;
   }
 

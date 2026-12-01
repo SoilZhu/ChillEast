@@ -52,91 +52,89 @@ class _AuthServiceGateway implements SessionAuthGateway {
   Future<void> logout() => _authService.logout();
 }
 
-/// Wires feature-layer auth, sync, and logout cleanup implementations into
-/// [SessionLifecycleRegistry].
-void bootstrapSessionLifecycle() {
-  SessionLifecycleRegistry.instance.configure(
-    SessionLifecycleHooks(
-      authGatewayFactory: (ref) =>
-          _AuthServiceGateway(ref.read(authServiceProvider)),
-      onManualLoginSuccess: _onManualLoginSuccess,
-      pullAndApplyCloudBackup: _pullAndApplyCloudBackup,
-      refreshFeatureDataOnLogin: _refreshFeatureDataOnLogin,
-      syncTimetableSilently: _syncTimetableSilently,
-      logoutCleanupTasks: [
-        SessionCleanupTask(
-          name: 'clear notice cache',
-          run: (ref) async {
-            ref.read(noticeProvider.notifier).clear();
-          },
-        ),
-        SessionCleanupTask(
-          name: 'delete timetable data',
-          run: (ref) async {
-            final storage = TimetableStorage();
-            await storage.deleteTimetable();
-            await storage.deleteMetadata();
-            await storage.deleteCourseList();
-            await storage.deleteRawCourseList();
-            await storage.deleteRules();
-            await ref.read(timetableStatusProvider.notifier).refresh();
-          },
-        ),
-        SessionCleanupTask(
-          name: 'clear homework',
-          run: (ref) => ref.read(homeworkProvider.notifier).clearAll(),
-        ),
-        SessionCleanupTask(
-          name: 'delete exam list',
-          run: (ref) async {
-            await ExamStorage().deleteExamList();
-            await ref.read(examProvider.notifier).refresh();
-          },
-        ),
-        SessionCleanupTask(
-          name: 'clear subscription',
-          run: (_) => TimetableSubscriptionService().clearSubscriptionOnLogout(),
-        ),
-        SessionCleanupTask(
-          name: 'clear questionnaire cache',
-          run: (ref) => ref.read(questionnaireCacheProvider.notifier).clear(),
-        ),
-        SessionCleanupTask(
-          name: 'clear leave cache',
-          run: (ref) => ref.read(leaveCacheProvider.notifier).clear(),
-        ),
-        SessionCleanupTask(
-          name: 'clear repair cache',
-          run: (ref) => ref.read(repairCacheProvider.notifier).clear(),
-        ),
-        SessionCleanupTask(
-          name: 'clear campus card session',
-          run: (ref) async {
-            ref.read(campusCardCacheProvider.notifier).clear();
-            await ref.read(campusCardServiceProvider).clearSession();
-          },
-        ),
-        SessionCleanupTask(
-          name: 'Clear saved electricity rooms on logout',
-          run: (ref) async {
-            ref.read(electricityCacheProvider.notifier).clear();
-            await ref.read(electricityServiceProvider).clearAllSavedRooms();
-          },
-        ),
-        SessionCleanupTask(
-          name: 'clear library reserves',
-          run: (_) => LibraryStorage.clearReserves(),
-        ),
-        SessionCleanupTask(
-          name: 'resetOnLogout',
-          run: (_) => CloudBackupManager.instance.resetOnLogout(),
-        ),
-        SessionCleanupTask(
-          name: 'Reload settings after logout',
-          run: (ref) => ref.read(settingsProvider.notifier).reload(),
-        ),
-      ],
-    ),
+/// Builds feature-layer auth, sync, and logout cleanup implementations for
+/// [sessionLifecycleHooksProvider].
+SessionLifecycleHooks buildSessionLifecycleHooks() {
+  return SessionLifecycleHooks(
+    authGatewayFactory: (ref) =>
+        _AuthServiceGateway(ref.read(authServiceProvider)),
+    onManualLoginSuccess: _onManualLoginSuccess,
+    pullAndApplyCloudBackup: _pullAndApplyCloudBackup,
+    refreshFeatureDataOnLogin: _refreshFeatureDataOnLogin,
+    syncTimetableSilently: _syncTimetableSilently,
+    logoutCleanupTasks: [
+      SessionCleanupTask(
+        name: 'clear notice cache',
+        run: (ref) async {
+          ref.read(noticeProvider.notifier).clear();
+        },
+      ),
+      SessionCleanupTask(
+        name: 'delete timetable data',
+        run: (ref) async {
+          final storage = TimetableStorage();
+          await storage.deleteTimetable();
+          await storage.deleteMetadata();
+          await storage.deleteCourseList();
+          await storage.deleteRawCourseList();
+          await storage.deleteRules();
+          await ref.read(timetableStatusProvider.notifier).refresh();
+        },
+      ),
+      SessionCleanupTask(
+        name: 'clear homework',
+        run: (ref) => ref.read(homeworkProvider.notifier).clearAll(),
+      ),
+      SessionCleanupTask(
+        name: 'delete exam list',
+        run: (ref) async {
+          await ExamStorage().deleteExamList();
+          await ref.read(examProvider.notifier).refresh();
+        },
+      ),
+      SessionCleanupTask(
+        name: 'clear subscription',
+        run: (_) => TimetableSubscriptionService().clearSubscriptionOnLogout(),
+      ),
+      SessionCleanupTask(
+        name: 'clear questionnaire cache',
+        run: (ref) => ref.read(questionnaireCacheProvider.notifier).clear(),
+      ),
+      SessionCleanupTask(
+        name: 'clear leave cache',
+        run: (ref) => ref.read(leaveCacheProvider.notifier).clear(),
+      ),
+      SessionCleanupTask(
+        name: 'clear repair cache',
+        run: (ref) => ref.read(repairCacheProvider.notifier).clear(),
+      ),
+      SessionCleanupTask(
+        name: 'clear campus card session',
+        run: (ref) async {
+          ref.read(campusCardCacheProvider.notifier).clear();
+          await ref.read(campusCardServiceProvider).clearSession();
+        },
+      ),
+      SessionCleanupTask(
+        name: 'Clear saved electricity rooms on logout',
+        run: (ref) async {
+          ref.read(electricityCacheProvider.notifier).clear();
+          await ref.read(electricityServiceProvider).clearAllSavedRooms();
+        },
+      ),
+      SessionCleanupTask(
+        name: 'clear library reserves',
+        run: (_) => LibraryStorage.clearReserves(),
+      ),
+      SessionCleanupTask(
+        name: 'resetOnLogout',
+        run: (ref) => ref.read(cloudBackupManagerProvider).resetOnLogout(),
+      ),
+      SessionCleanupTask(
+        name: 'Reload settings after logout',
+        run: (ref) => ref.read(settingsProvider.notifier).reload(),
+      ),
+    ],
   );
 }
 
@@ -154,7 +152,8 @@ Future<bool> _pullAndApplyCloudBackup(
   Ref ref,
   bool Function() isMounted,
 ) async {
-  final backup = await CloudBackupManager.instance.pullLatestOnStartup();
+  final backup =
+      await ref.read(cloudBackupManagerProvider).pullLatestOnStartup();
   if (backup != null && isMounted()) {
     await BackupProviderRefresh.refreshAfterRestore(ref, backup);
     return true;
