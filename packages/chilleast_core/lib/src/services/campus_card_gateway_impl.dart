@@ -554,6 +554,13 @@ class CampusCardGatewayImpl
     return currentOpenid;
   }
 
+  Future<dynamic> postCardPay(
+    String url,
+    Map<String, dynamic> payload, {
+    bool isRetry = false,
+  }) =>
+      _postCardPay(url, payload, isRetry: isRetry);
+
   Future<dynamic> _postCardPay(
     String url,
     Map<String, dynamic> payload, {

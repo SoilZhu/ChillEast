@@ -66,6 +66,18 @@ class RepairGatewayImpl implements RepairGateway {
   @override
   void invalidateSession() => _sessionCoordinator.reset();
 
+  Future<void> ensureSession({bool force = false}) =>
+      _sessionCoordinator.ensureSession(force: force);
+
+  Future<dynamic> rpc(String path, dynamic params) => _rpc(path, params);
+
+  Future<dynamic> rpcRaw(
+    String path,
+    dynamic params, {
+    bool batch = false,
+  }) =>
+      _rpcRaw(path, params, batch: batch);
+
   static String computeStamp(dynamic payload, int timestamp) {
     final rawStamp = 'jsonrpc: ${jsonEncode(payload)}';
     final hash = md5.convert(utf8.encode(rawStamp)).toString();
