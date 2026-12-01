@@ -15,9 +15,10 @@ import 'package:ChillEast/l10n/app_localizations.dart';
 
 class FakeNoticeNotifier extends NoticeNotifier {
   final NoticeState initial;
-  FakeNoticeNotifier(this.initial) : super() {
-    state = initial;
-  }
+  FakeNoticeNotifier(this.initial);
+
+  @override
+  NoticeState build() => initial;
 }
 
 void main() {
@@ -272,7 +273,7 @@ void main() {
           width: 400,
           height: 800,
           overrides: [
-            noticeProvider.overrideWith((ref) => FakeNoticeNotifier(NoticeState(
+            noticeProvider.overrideWith(() => FakeNoticeNotifier(NoticeState(
               messages: [sampleMessage],
               isLoading: false,
               hasMore: false,
@@ -296,7 +297,7 @@ void main() {
           width: 800,
           height: 1200,
           overrides: [
-            noticeProvider.overrideWith((ref) => FakeNoticeNotifier(NoticeState(
+            noticeProvider.overrideWith(() => FakeNoticeNotifier(NoticeState(
               messages: [sampleMessage],
               isLoading: false,
               hasMore: false,
@@ -363,7 +364,7 @@ void main() {
           width: 800,
           height: 1200,
           overrides: [
-            noticeProvider.overrideWith((ref) => FakeNoticeNotifier(NoticeState(
+            noticeProvider.overrideWith(() => FakeNoticeNotifier(NoticeState(
               messages: [sampleMessage],
               isLoading: false,
               hasMore: false,
@@ -390,7 +391,7 @@ void main() {
           width: 400,
           height: 800,
           overrides: [
-            noticeProvider.overrideWith((ref) => FakeNoticeNotifier(NoticeState(
+            noticeProvider.overrideWith(() => FakeNoticeNotifier(NoticeState(
               messages: [sampleMessage],
               isLoading: false,
               hasMore: false,

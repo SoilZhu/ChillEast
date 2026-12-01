@@ -11,26 +11,31 @@ final homeworkServiceProvider = Provider((ref) => HomeworkService());
 final homeworkStorageProvider = Provider((ref) => HomeworkStorage());
 
 /// 作业列表提供者
-final homeworkProvider = StateNotifierProvider<HomeworkNotifier, AsyncValue<List<HomeworkModel>>>((ref) {
-  return HomeworkNotifier(ref);
-});
+final homeworkProvider =
+    NotifierProvider<HomeworkNotifier, AsyncValue<List<HomeworkModel>>>(
+  HomeworkNotifier.new,
+);
 
-class HomeworkNotifier extends StateNotifier<AsyncValue<List<HomeworkModel>>> {
-  final Ref _ref;
+class HomeworkNotifier extends Notifier<AsyncValue<List<HomeworkModel>>> {
   final _logger = Logger();
+  Ref get _ref => ref;
 
-  HomeworkNotifier(this._ref) : super(const AsyncValue.loading()) {
+  @override
+  AsyncValue<List<HomeworkModel>> build() {
     _init();
-    
-    // 监听登录状态，如果登录成功则自动刷新
-    _ref.listen<AuthState>(authStateProvider, (previous, next) {
-      if (previous?.status != AuthStatus.authenticated && next.status == AuthStatus.authenticated) {
-        if (next.username != null) {
+
+    // 仅监听认证布尔态变化，避免无关 AuthState 字段抖动触发刷新
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous != true && next) {
+        final username = ref.read(authStateProvider).username;
+        if (username != null) {
           _logger.i('🔐 Login success detected, auto-refreshing homework...');
-          _silentRefresh(next.username!);
+          _silentRefresh(username);
         }
       }
     });
+
+    return const AsyncValue.loading();
   }
 
   Future<void> _init() async {
@@ -43,10 +48,14 @@ class HomeworkNotifier extends StateNotifier<AsyncValue<List<HomeworkModel>>> {
       _scheduleReminders(local);
     }
 
-    final auth = _ref.read(authStateProvider);
-    if (auth.status == AuthStatus.authenticated && auth.username != null) {
-      // 如果已登录，在读完本地后静默刷一下（无感）
-      _silentRefresh(auth.username!);
+    if (ref.read(isAuthenticatedProvider)) {
+      final username = ref.read(authStateProvider).username;
+      if (username != null) {
+        // 如果已登录，在读完本地后静默刷一下（无感）
+        _silentRefresh(username);
+      } else if (local.isEmpty) {
+        state = const AsyncValue.data([]);
+      }
     } else {
       if (local.isEmpty) {
         state = const AsyncValue.data([]);

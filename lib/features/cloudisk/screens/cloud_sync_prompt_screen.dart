@@ -12,8 +12,18 @@ import '../../profile/providers/settings_provider.dart';
 import '../../profile/services/backup_provider_refresh.dart';
 import '../services/cloud_backup_manager.dart';
 
+class CloudSyncPromptPendingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setPending(bool value) => state = value;
+}
+
 /// 登录后是否展示同步推荐页（仅手动登录成功时置 true，内存态）。
-final cloudSyncPromptPendingProvider = StateProvider<bool>((ref) => false);
+final cloudSyncPromptPendingProvider =
+    NotifierProvider<CloudSyncPromptPendingNotifier, bool>(
+  CloudSyncPromptPendingNotifier.new,
+);
 
 /// 登录后个性化功能与同步推荐配置向导：
 /// 涵盖云备份同步、课表自动同步、上课提醒、作业提醒、图书馆提醒、课表订阅等设置。
@@ -132,7 +142,7 @@ class _CloudSyncPromptScreenState
         version: CloudSyncPromptScreen.kCurrentOnboardingGuideVersion,
       );
     } catch (_) {}
-    ref.read(cloudSyncPromptPendingProvider.notifier).state = false;
+    ref.read(cloudSyncPromptPendingProvider.notifier).setPending(false);
   }
 
   Future<void> _dismiss() async {

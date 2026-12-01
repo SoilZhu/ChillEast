@@ -63,9 +63,8 @@ class FakeExamStorage extends ExamStorage {
 }
 
 class FakeAuthNotifier extends AuthNotifier {
-  FakeAuthNotifier(super.ref) {
-    state = const AuthState.authenticated(username: 'test_student');
-  }
+  @override
+  AuthState build() => const AuthState.authenticated(username: 'test_student');
 
   @override
   Future<void> checkAuthStatus() async {
@@ -108,7 +107,7 @@ void main() {
         overrides: [
           homeworkServiceProvider.overrideWithValue(mockService),
           homeworkStorageProvider.overrideWithValue(fakeStorage),
-          authStateProvider.overrideWith((ref) => FakeAuthNotifier(ref)),
+          authStateProvider.overrideWith(FakeAuthNotifier.new),
         ],
       );
       addTearDown(container.dispose);
@@ -166,7 +165,7 @@ void main() {
         overrides: [
           examServiceProvider.overrideWithValue(mockService),
           examStorageProvider.overrideWithValue(fakeStorage),
-          authStateProvider.overrideWith((ref) => FakeAuthNotifier(ref)),
+          authStateProvider.overrideWith(FakeAuthNotifier.new),
         ],
       );
       addTearDown(container.dispose);

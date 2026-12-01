@@ -7,31 +7,35 @@ import '../services/repair_cache_storage.dart';
 
 /// 处理中报修工单缓存（首页“报修工单”数据源）
 /// 登录成功后自动静默拉取并缓存。
-final repairCacheProvider = StateNotifierProvider<RepairCacheNotifier,
-    AsyncValue<List<RepairOrder>>>((ref) {
-  return RepairCacheNotifier(ref);
-});
+final repairCacheProvider =
+    NotifierProvider<RepairCacheNotifier, AsyncValue<List<RepairOrder>>>(
+  RepairCacheNotifier.new,
+);
 
-class RepairCacheNotifier
-    extends StateNotifier<AsyncValue<List<RepairOrder>>> {
-  final Ref _ref;
+class RepairCacheNotifier extends Notifier<AsyncValue<List<RepairOrder>>> {
   final _logger = Logger();
+  bool _disposed = false;
+  bool get mounted => !_disposed;
 
-  RepairCacheNotifier(this._ref) : super(const AsyncValue.loading()) {
-    _init();
+  @override
+  AsyncValue<List<RepairOrder>> build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    Future.microtask(_init);
 
-    // 监听登录状态，登录成功后自动静默拉取
-    _ref.listen<AuthState>(authStateProvider, (previous, next) {
-      if (previous?.status != AuthStatus.authenticated &&
-          next.status == AuthStatus.authenticated) {
+    // 仅监听认证布尔态变化，避免无关 AuthState 字段抖动触发刷新
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous != true && next) {
         _logger.i('🔐 Login success detected, auto-refreshing repairs...');
-        _ref.read(repairServiceProvider).invalidateSession();
+        ref.read(repairServiceProvider).invalidateSession();
         _silentRefresh();
-      } else if (next.status != AuthStatus.authenticated) {
-        _ref.read(repairServiceProvider).invalidateSession();
+      } else if (!next) {
+        ref.read(repairServiceProvider).invalidateSession();
         clear();
       }
     });
+
+    return const AsyncValue.loading();
   }
 
   Future<void> _init() async {
@@ -48,8 +52,7 @@ class RepairCacheNotifier
       );
     }
 
-    final auth = _ref.read(authStateProvider);
-    if (auth.status == AuthStatus.authenticated) {
+    if (ref.read(isAuthenticatedProvider)) {
       _silentRefresh();
     }
   }
@@ -57,7 +60,7 @@ class RepairCacheNotifier
   Future<void> _silentRefresh() async {
     try {
       final items =
-          await _ref.read(repairServiceProvider).fetchOrders(ongoing: true);
+          await ref.read(repairServiceProvider).fetchOrders(ongoing: true);
       await RepairCacheStorage.saveRaws(items.map((e) => e.raw).toList());
       if (mounted) state = AsyncValue.data(items);
     } catch (e) {

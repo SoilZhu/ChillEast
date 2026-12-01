@@ -21,11 +21,21 @@ class AppLanguageOption {
 
 /// 全局语言状态 Provider
 /// state 为 null 表示跟随系统，否则为指定的 Locale（如 Locale('zh')、Locale('en')、Locale('zh', 'HK')）
-final localeProvider = StateNotifierProvider<LocaleNotifier, Locale?>((ref) {
-  return LocaleNotifier();
-});
+final localeProvider =
+    NotifierProvider<LocaleNotifier, Locale?>(LocaleNotifier.new);
 
-class LocaleNotifier extends StateNotifier<Locale?> {
+class LocaleNotifier extends Notifier<Locale?> {
+  final Locale? _initialLocale;
+
+  LocaleNotifier([this._initialLocale]);
+
+  @override
+  Locale? build() {
+    if (_initialLocale == null) {
+      Future.microtask(_loadLocale);
+    }
+    return _initialLocale;
+  }
   static const String localeKey = 'app_language_code';
 
   /// 所有受支持的语言与方言选项列表
@@ -121,10 +131,6 @@ class LocaleNotifier extends StateNotifier<Locale?> {
       getLocalizedName: (context) => context.l10n.ganNanchang,
     ),
   ];
-
-  LocaleNotifier() : super(null) {
-    _loadLocale();
-  }
 
   /// 将 Locale 转换为存储/传递的代码字符串
   static String localeToCode(Locale? locale) {

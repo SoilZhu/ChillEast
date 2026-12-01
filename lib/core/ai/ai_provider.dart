@@ -116,13 +116,14 @@ class AiAssistantState {
 }
 
 /// AI Assistant Notifier
-class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
-  final Ref ref;
+class AiAssistantNotifier extends Notifier<AiAssistantState> {
   final AiAssistantService _service = AiAssistantService();
   final SecureStorageHelper _storage = SecureStorageHelper();
 
-  AiAssistantNotifier(this.ref) : super(AiAssistantState()) {
-    loadSettings();
+  @override
+  AiAssistantState build() {
+    Future.microtask(loadSettings);
+    return AiAssistantState();
   }
 
   /// 加载配置：存量旧直连（硅基流动）配置自动迁移到 Worker 中转
@@ -417,9 +418,9 @@ class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
 
 /// Provider
 final aiAssistantProvider =
-    StateNotifierProvider<AiAssistantNotifier, AiAssistantState>((ref) {
-  return AiAssistantNotifier(ref);
-});
+    NotifierProvider<AiAssistantNotifier, AiAssistantState>(
+  AiAssistantNotifier.new,
+);
 
 /// AI 交互悬浮遮罩开关状态
 final aiOverlayOpenProvider = StateProvider<bool>((ref) => false);

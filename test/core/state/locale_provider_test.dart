@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/state/locale_provider.dart';
@@ -14,94 +15,110 @@ void main() {
     });
 
     test('Initial state is null (Follow System) when no preference stored', () async {
-      final notifier = LocaleNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(localeProvider);
       // 等待异步加载完成
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, isNull);
+      expect(container.read(localeProvider), isNull);
     });
 
     test('Loads existing zh locale from SharedPreferences', () async {
       SharedPreferences.setMockInitialValues({
         LocaleNotifier.localeKey: 'zh',
       });
-      final notifier = LocaleNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(localeProvider);
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, equals(const Locale('zh')));
+      expect(container.read(localeProvider), equals(const Locale('zh')));
     });
 
     test('Loads existing en locale from SharedPreferences', () async {
       SharedPreferences.setMockInitialValues({
         LocaleNotifier.localeKey: 'en',
       });
-      final notifier = LocaleNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(localeProvider);
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, equals(const Locale('en')));
+      expect(container.read(localeProvider), equals(const Locale('en')));
     });
 
     test('Loads compound locales (zh_HK, zh_TW, zh_hefei) from SharedPreferences', () async {
       SharedPreferences.setMockInitialValues({
         LocaleNotifier.localeKey: 'zh_HK',
       });
-      var notifier = LocaleNotifier();
+      var container = ProviderContainer();
+      container.read(localeProvider);
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, equals(const Locale('zh', 'HK')));
+      expect(container.read(localeProvider), equals(const Locale('zh', 'HK')));
+      container.dispose();
 
       SharedPreferences.setMockInitialValues({
         LocaleNotifier.localeKey: 'zh_TW',
       });
-      notifier = LocaleNotifier();
+      container = ProviderContainer();
+      container.read(localeProvider);
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, equals(const Locale('zh', 'TW')));
+      expect(container.read(localeProvider), equals(const Locale('zh', 'TW')));
+      container.dispose();
 
       SharedPreferences.setMockInitialValues({
         LocaleNotifier.localeKey: 'zh_hefei',
       });
-      notifier = LocaleNotifier();
+      container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(localeProvider);
       await Future.delayed(const Duration(milliseconds: 50));
       expect(
-        notifier.state,
+        container.read(localeProvider),
         equals(const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'hefei')),
       );
     });
 
     test('Switches between locales and persists correctly', () async {
-      final notifier = LocaleNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(localeProvider.notifier);
       await Future.delayed(const Duration(milliseconds: 50));
 
       // 切换为繁体中文（香港）
       await notifier.setLocale(const Locale('zh', 'HK'));
-      expect(notifier.state, equals(const Locale('zh', 'HK')));
+      expect(container.read(localeProvider), equals(const Locale('zh', 'HK')));
       var prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(LocaleNotifier.localeKey), equals('zh_HK'));
 
       // 切换为江淮官话（合肥话）
       const hefeiLocale = Locale.fromSubtags(languageCode: 'zh', scriptCode: 'hefei');
       await notifier.setLocale(hefeiLocale);
-      expect(notifier.state, equals(hefeiLocale));
+      expect(container.read(localeProvider), equals(hefeiLocale));
       prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(LocaleNotifier.localeKey), equals('zh_hefei'));
 
       // 切换为英文
       await notifier.setLocale(const Locale('en'));
-      expect(notifier.state, equals(const Locale('en')));
+      expect(container.read(localeProvider), equals(const Locale('en')));
       prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(LocaleNotifier.localeKey), equals('en'));
 
       // 切换为跟随系统 (null)
       await notifier.setLocale(null);
-      expect(notifier.state, isNull);
+      expect(container.read(localeProvider), isNull);
       prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(LocaleNotifier.localeKey), equals('system'));
     });
 
     test('setLocaleByCode works for all supported language codes', () async {
-      final notifier = LocaleNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(localeProvider.notifier);
       await Future.delayed(const Duration(milliseconds: 50));
 
       for (final option in LocaleNotifier.supportedLanguages) {
         await notifier.setLocaleByCode(option.code);
-        expect(notifier.state, equals(option.locale));
-        expect(LocaleNotifier.localeToCode(notifier.state), equals(option.code));
+        expect(container.read(localeProvider), equals(option.locale));
+        expect(LocaleNotifier.localeToCode(container.read(localeProvider)), equals(option.code));
       }
     });
 

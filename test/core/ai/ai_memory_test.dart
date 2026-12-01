@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/core/ai/models/ai_memory_item.dart';
 import 'package:ChillEast/core/ai/services/ai_memory_storage.dart';
@@ -108,16 +109,23 @@ void main() {
 
   group('AiMemoryNotifier Tests', () {
     test('manages state reactively', () async {
-      final notifier = AiMemoryNotifier(storage: storage);
+      final container = ProviderContainer(
+        overrides: [
+          aiMemoryStorageProvider.overrideWithValue(storage),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(aiMemoryProvider.notifier);
       await notifier.loadMemories();
-      expect(notifier.state, isEmpty);
+      expect(container.read(aiMemoryProvider), isEmpty);
 
       final added = await notifier.addMemory('备考六级', category: 'study');
-      expect(notifier.state.length, 1);
-      expect(notifier.state.first.id, added.id);
+      expect(container.read(aiMemoryProvider).length, 1);
+      expect(container.read(aiMemoryProvider).first.id, added.id);
 
       await notifier.deleteMemory(added.id);
-      expect(notifier.state, isEmpty);
+      expect(container.read(aiMemoryProvider), isEmpty);
     });
   });
 }
