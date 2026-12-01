@@ -4,10 +4,12 @@ import 'package:dio/dio.dart';
 import 'package:fast_gbk/fast_gbk.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/single_flight_session_coordinator.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/sunshine_models.dart';
 
 final sunshineServiceProvider = Provider((ref) => SunshineService(
+      dioClient: ref.watch(dioClientProvider),
       reauthenticate: ref.read(authServiceProvider).silentLogin,
     ));
 
@@ -21,14 +23,35 @@ class SunshineException implements Exception {
 /// 接口及字段来自阳光服务 HAR 内的请求和 form.aspx 页面脚本。
 class SunshineService {
   final Dio? _client;
+  final DioClient? _dioClient;
   final Future<void> Function()? _reauthenticate;
+  late final SingleFlightSessionCoordinator _sessionCoordinator =
+      SingleFlightSessionCoordinator(
+    establishSession: ({required bool force}) async {
+      if (force) {
+        final reauthenticate = _reauthenticate;
+        if (reauthenticate != null) {
+          // 融合门户会话仍可能有效，但 SSO 的 TGC 已过期。此时使用用户已保存
+          // 的凭据刷新完整 SSO 会话，再重新进行阳光服务 OAuth 授权。
+          try {
+            await reauthenticate();
+          } catch (_) {
+            throw const SunshineException('统一认证已过期，请返回个人中心重新登录');
+          }
+        }
+      }
+      await _authorize();
+    },
+  );
 
   SunshineService({
     Dio? dio,
+    DioClient? dioClient,
     Future<void> Function()? reauthenticate,
   })  : _client = dio,
+        _dioClient = dioClient,
         _reauthenticate = reauthenticate;
-  Dio get _dio => _client ?? DioClient().dio;
+  Dio get _dio => _client ?? (_dioClient ?? DioClient()).dio;
   static const baseUrl = 'https://sun.hunau.edu.cn';
   static const authorizationUrl =
       'https://sso.hunau.edu.cn/cas/oauth2.0/authorize?response_type=code&client_secret=trusfort&client_id=yg1000002&redirect_uri=http://sun.hunau.edu.cn/OAuthLogin.aspx';
@@ -233,19 +256,11 @@ class SunshineService {
     var identity = await _fetchIdentity();
     if (identity == null) {
       // 优先复用现有 TGC，避免每次进入填报页都重新认证。
-      await _authorize();
+      await _sessionCoordinator.ensureSession();
       identity = await _fetchIdentity();
     }
-    final reauthenticate = _reauthenticate;
-    if (identity == null && reauthenticate != null) {
-      // 融合门户会话仍可能有效，但 SSO 的 TGC 已过期。此时使用用户已保存
-      // 的凭据刷新完整 SSO 会话，再重新进行阳光服务 OAuth 授权。
-      try {
-        await reauthenticate();
-      } catch (_) {
-        throw const SunshineException('统一认证已过期，请返回个人中心重新登录');
-      }
-      await _authorize();
+    if (identity == null && _reauthenticate != null) {
+      await _sessionCoordinator.ensureSession(force: true);
       identity = await _fetchIdentity();
     }
     if (identity == null) {

@@ -1,7 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../constants/app_constants.dart';
 import '../exceptions/app_exceptions.dart';
 import 'package:logger/logger.dart';
+
+final secureStorageHelperProvider =
+    Provider<SecureStorageHelper>((ref) => SecureStorageHelper());
 
 class AuthStorageSnapshot {
   const AuthStorageSnapshot(

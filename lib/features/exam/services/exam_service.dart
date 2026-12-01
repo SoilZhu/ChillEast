@@ -40,6 +40,9 @@ class ExamDetailInfo {
 
 class ExamService {
   final Logger _logger = Logger();
+  final DioClient _dioClient;
+
+  ExamService({DioClient? dioClient}) : _dioClient = dioClient ?? DioClient();
 
   static const String examListUrl =
       'https://mooc1-api.chaoxing.com/exam-ans/exam/phone/examcode';
@@ -189,7 +192,7 @@ class ExamService {
     String taskUrl, {
     Dio? dioClient,
   }) async {
-    final client = dioClient ?? DioClient().dio;
+    final client = dioClient ?? _dioClient.dio;
     const headers = examDetailHeaders;
 
     try {
@@ -416,7 +419,7 @@ class ExamService {
     List<ExamScheduleModel>? cachedExams,
     Dio? dioClient,
   }) async {
-    final client = dioClient ?? DioClient().dio;
+    final client = dioClient ?? _dioClient.dio;
     try {
       _logger.i('📝 Fetching exam list from $examListUrl');
 

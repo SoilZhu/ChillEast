@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
+import '../../../core/network/dio_client.dart';
 import '../models/library_models.dart';
 import '../models/library_book_models.dart';
 import '../services/library_service.dart';
@@ -8,11 +9,11 @@ import '../services/library_storage.dart';
 import '../../profile/providers/settings_provider.dart';
 
 final libraryServiceProvider = Provider<LibraryService>((ref) {
-  return LibraryService();
+  return LibraryService(dioClient: ref.watch(dioClientProvider));
 });
 
 final libraryBookServiceProvider = Provider<LibraryBookService>((ref) {
-  return LibraryBookService();
+  return LibraryBookService(dioClient: ref.watch(dioClientProvider));
 });
 
 /// 本地缓存的图书馆有效预约列表 Provider

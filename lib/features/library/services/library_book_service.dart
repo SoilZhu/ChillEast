@@ -9,8 +9,12 @@ import '../models/library_book_models.dart';
 class LibraryBookService {
   final _logger = AppLogger.instance;
   static const String baseUrl = 'https://superlib.hunau.edu.cn';
+  final DioClient _dioClient;
 
-  Dio get _dio => DioClient().dio;
+  LibraryBookService({DioClient? dioClient})
+      : _dioClient = dioClient ?? DioClient();
+
+  Dio get _dio => _dioClient.dio;
 
   Map<String, String> get _defaultHeaders => {
         'User-Agent':

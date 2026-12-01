@@ -13,15 +13,29 @@ import '../../../core/utils/app_logger.dart';
 import '../services/http_login_service.dart';
 import '../services/portal_identity.dart';
 
-final authServiceProvider = Provider((ref) => AuthService());
+final authServiceProvider = Provider((ref) => AuthService(
+      dioClient: ref.watch(dioClientProvider),
+      cookieManager: ref.watch(appCookieManagerProvider),
+      secureStorage: ref.watch(secureStorageHelperProvider),
+    ));
 
 class AuthService {
   final _logger = AppLogger.instance;
 
+  final DioClient _dioClient;
+  final AppCookieManager _cookieManager;
+  final SecureStorageHelper _secureStorage;
   final HttpLoginService _httpLoginService;
 
-  AuthService({HttpLoginService? httpLoginService})
-      : _httpLoginService = httpLoginService ??
+  AuthService({
+    DioClient? dioClient,
+    AppCookieManager? cookieManager,
+    SecureStorageHelper? secureStorage,
+    HttpLoginService? httpLoginService,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _cookieManager = cookieManager ?? AppCookieManager(),
+        _secureStorage = secureStorage ?? SecureStorageHelper(),
+        _httpLoginService = httpLoginService ??
             HttpLoginService(
                 onProgress: (message) => _logLoginProgress(message));
 
@@ -34,10 +48,10 @@ class AuthService {
     if (_loginInProgress) return {};
     final generation = _sessionGeneration;
     try {
-      final dio = DioClient().dio;
-      String? uid = await AppCookieManager()
+      final dio = _dioClient.dio;
+      String? uid = await _cookieManager
           .getCookieValue('https://passport2.chaoxing.com', 'UID');
-      uid ??= await AppCookieManager()
+      uid ??= await _cookieManager
           .getCookieValue('https://passport2.chaoxing.com', '_uid');
       if (uid == null || uid.isEmpty) return {};
 
@@ -116,7 +130,7 @@ class AuthService {
   /// 任何异常（无网络等）都视为无效，走静默登录兜底。
   Future<bool> hasValidPersistedSession() async {
     try {
-      final dio = DioClient().dio;
+      final dio = _dioClient.dio;
       final response = await dio.get<String>(
         AppConstants.portalIndexUrl,
         options: Options(
@@ -149,8 +163,8 @@ class AuthService {
 
     // 登录成功后保存凭据
     final storageClock = Stopwatch()..start();
-    await SecureStorageHelper().saveUsername(username);
-    await SecureStorageHelper().savePassword(password);
+    await _secureStorage.saveUsername(username);
+    await _secureStorage.savePassword(password);
     _logLoginProgress(
         'HTTP 登录[凭据保存] elapsedMs=${storageClock.elapsedMilliseconds}, loginTotalMs=${total.elapsedMilliseconds}');
   }
@@ -158,7 +172,7 @@ class AuthService {
   /// 静默登录入口 (后台自动登录)
   Future<void> silentLogin({String? username, String? password}) async {
     if (username == null || password == null) {
-      final snapshot = await SecureStorageHelper().readAuthSnapshot();
+      final snapshot = await _secureStorage.readAuthSnapshot();
       username = snapshot.username;
       password = snapshot.password;
     }
@@ -176,13 +190,13 @@ class AuthService {
     _sessionGeneration++;
     _lastLoginProfile = null;
     _logger.i('🚪 Logging out...');
-    await SecureStorageHelper().clearAll();
+    await _secureStorage.clearAll();
     await _clearCookies();
   }
 
   Future<void> _clearCookies() async {
     _logger.d('Clearing cookies...');
-    await AppCookieManager().clearAllCookies();
+    await _cookieManager.clearAllCookies();
   }
 
   bool _loginInProgress = false;
@@ -196,7 +210,7 @@ class AuthService {
     _lastLoginProfile = null;
     final totalClock = Stopwatch()..start();
     final phaseClock = Stopwatch()..start();
-    final cookieManager = AppCookieManager();
+    final cookieManager = _cookieManager;
     try {
       // Both manual and silent login discard old SSO/portal cookies. The HTTP
       // service also uses its own empty jar, never importing persisted cookies.

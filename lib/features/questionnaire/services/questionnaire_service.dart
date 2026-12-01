@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/single_flight_session_coordinator.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../xgxt/services/xgxt_login_service.dart';
 import '../models/questionnaire_models.dart';
 
 final questionnaireServiceProvider = Provider((ref) => QuestionnaireService(
+      dioClient: ref.watch(dioClientProvider),
       reauthenticate: ref.read(authServiceProvider).silentLogin,
     ));
 
@@ -28,16 +30,23 @@ class QuestionnaireException implements Exception {
 /// - 提交: POST content/fwk/wjdc/stu/ks_sj/submit (form: <题dm>=<选项dm/文本>&ks_jgdm=...)
 class QuestionnaireService {
   final Dio? _client;
+  final DioClient? _dioClient;
   final Future<void> Function()? _reauthenticate;
   final XgxtLoginService _xgxtLogin = XgxtLoginService();
+  late final SingleFlightSessionCoordinator _sessionCoordinator =
+      SingleFlightSessionCoordinator(
+    establishSession: ({required bool force}) => _relogin(),
+  );
 
   QuestionnaireService({
     Dio? dio,
+    DioClient? dioClient,
     Future<void> Function()? reauthenticate,
   })  : _client = dio,
+        _dioClient = dioClient,
         _reauthenticate = reauthenticate;
 
-  Dio get _dio => _client ?? DioClient().dio;
+  Dio get _dio => _client ?? (_dioClient ?? DioClient()).dio;
 
   /// 业务接口正常只返回 JSON。关闭自动跟随,会话失效时的 302 跳 SSO
   /// 能被显式识别,而不是被跟进登录页后抛 JSON 解码异常。
@@ -70,13 +79,12 @@ class QuestionnaireService {
   }
 
   /// 会话失效时走一次 XGXT CAS 重登,最多重试一次。
-  Future<Response> _withXgxtAuth(Future<Response> Function() task) async {
-    var response = await task();
-    if (_needsRelogin(response)) {
-      await _relogin();
-      response = await task();
-    }
-    return response;
+  Future<Response> _withXgxtAuth(Future<Response> Function() task) {
+    return _sessionCoordinator.runWithSessionRetry(
+      task,
+      ensureBeforeRun: false,
+      shouldRetryResult: _needsRelogin,
+    );
   }
 
   Future<void> _relogin() async {

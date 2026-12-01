@@ -5,11 +5,15 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/cookie_manager.dart';
+import '../../../../core/network/single_flight_session_coordinator.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/dkyw_crypto.dart';
 
-final campusCardServiceProvider = Provider((ref) => CampusCardService());
+final campusCardServiceProvider = Provider((ref) => CampusCardService(
+      dioClient: ref.watch(dioClientProvider),
+      cookieManager: ref.watch(appCookieManagerProvider),
+    ));
 
 enum PaymentMethod {
   wechat,
@@ -83,6 +87,35 @@ class WeChatPayStatusResult {
 
 class CampusCardService {
   final _logger = AppLogger.instance;
+  final DioClient _dioClient;
+  final AppCookieManager _cookieManager;
+
+  CampusCardService({
+    DioClient? dioClient,
+    AppCookieManager? cookieManager,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _cookieManager = cookieManager ?? AppCookieManager();
+
+  Dio get _dio => _dioClient.dio;
+
+  late final SingleFlightSessionCoordinator _sessionCoordinator =
+      SingleFlightSessionCoordinator(
+    establishSession: ({required bool force}) async {
+      if (force) {
+        _openid = null;
+        await _clearDomainCookies();
+      }
+      if (_openid == null) {
+        final authResult = await authenticate();
+        if (authResult == null) {
+          throw Exception('授权失败');
+        }
+      }
+    },
+    onInvalidate: () {
+      _openid = null;
+    },
+  );
   
   String? _openid;
   String? get openid => _openid;
@@ -136,6 +169,7 @@ class CampusCardService {
 
   /// 登出时清空会话缓存与持久化信息
   Future<void> clearSession() async {
+    _sessionCoordinator.reset();
     _cachedInfo = null;
     _openid = null;
     _cachedPaymentCode = null;
@@ -181,12 +215,12 @@ class CampusCardService {
   Future<String?> authenticate() async {
     _logger.i('🚀 Starting HTTP authentication for Campus Card...');
     try {
-      final dio = DioClient().dio;
+      final dio = _dio;
 
       // 诊断：超星登录态还在不在？auth 302 依赖 Chaoxing Cookie，
       // 为 0 基本就是登录过期，fin-serv 必回 errorPage。
       try {
-        final chaoxingCookies = await AppCookieManager()
+        final chaoxingCookies = await _cookieManager
             .dioCookieJar
             .loadForRequest(Uri.parse('https://auth.chaoxing.com/'));
         _logger
@@ -282,12 +316,11 @@ class CampusCardService {
     // 确保已授权
     final justAuthenticated = _openid == null;
     if (justAuthenticated) {
-      final authResult = await authenticate();
-      if (authResult == null) throw Exception('授权失败，无法获取付款码');
+      await _sessionCoordinator.ensureSession(force: isRetry);
       // 刚建好会话后，先用 Dio 摸一下 openHomePage 把 fin-serv 会话预热起来，
       // 再打 openVirtualcard，否则大概率 errorPage/资源受限。
       try {
-        await DioClient().dio.get(
+        await _dio.get(
           'https://fin-serv.hunau.edu.cn/homeCX/openHomePage?openid=$_openid&usertype=2',
           options: Options(
             headers: {'User-Agent': AppConstants.campusCardUA},
@@ -309,7 +342,7 @@ class CampusCardService {
       }
     }
 
-    final dio = DioClient().dio;
+    final dio = _dio;
     final url = 'https://fin-serv.hunau.edu.cn/virtualcard/openVirtualcard?openid=$_openid&displayflag=1&id=27';
     
     _logger.i('📡 Fetching payment code from: $url (Retry: $isRetry)');
@@ -466,11 +499,10 @@ class CampusCardService {
     }
 
     if (_openid == null) {
-      final authResult = await authenticate();
-      if (authResult == null) throw Exception('授权失败');
+      await _sessionCoordinator.ensureSession(force: isRetry);
     }
 
-    final dio = DioClient().dio;
+    final dio = _dio;
     final url = 'https://fin-serv.hunau.edu.cn/cardpay/openCardPay?openid=$_openid&displayflag=1&id=28';
 
     try {
@@ -598,7 +630,7 @@ class CampusCardService {
     final openid = _openid;
     if (openid == null) return null;
 
-    final dio = DioClient().dio;
+    final dio = _dio;
     try {
       final response = await dio.get(
         'https://fin-serv.hunau.edu.cn/cardpay/openCardPay',
@@ -642,7 +674,7 @@ class CampusCardService {
     final openid = _openid;
     if (openid == null) throw Exception('未授权 (OpenID 为空)');
 
-    final dio = DioClient().dio;
+    final dio = _dio;
     final encryptedDatajson = DkywCrypto.encryptPayload(payload);
 
     final response = await dio.post(
@@ -798,7 +830,7 @@ class CampusCardService {
 
   /// 从微信 H5 支付页 (mweb_url) 中提取 weixin://wap/pay?... 唤醒链接
   Future<String?> getWeChatDeepLink(String mwebUrl) async {
-    final dio = DioClient().dio;
+    final dio = _dio;
     try {
       final response = await dio.get(
         mwebUrl,
@@ -842,7 +874,7 @@ class CampusCardService {
   }) async {
     if (_openid == null) throw Exception('未授权 (OpenID 为空)');
 
-    final dio = DioClient().dio;
+    final dio = _dio;
     const url = 'https://fin-serv.hunau.edu.cn/wxpay/queryWxWapPayStatus';
 
     try {
@@ -926,7 +958,7 @@ class CampusCardService {
   Future<Map<String, dynamic>> queryOrderStatus(String paycode) async {
     if (_openid == null) throw Exception('未授权 (OpenID 为空)');
 
-    final dio = DioClient().dio;
+    final dio = _dio;
     const url = 'https://fin-serv.hunau.edu.cn/virtualcard/queryOrderStatus';
     final payload = {'paycode': paycode, 'openid': _openid};
 
@@ -978,7 +1010,7 @@ class CampusCardService {
   Future<void> _clearDomainCookies() async {
     try {
       _logger.i('🧹 Clearing fin-serv.hunau.edu.cn cookies...');
-      final cookieManager = AppCookieManager();
+      final cookieManager = _cookieManager;
       final dioCookieJar = cookieManager.dioCookieJar;
 
       await dioCookieJar.delete(Uri.parse('https://fin-serv.hunau.edu.cn'));

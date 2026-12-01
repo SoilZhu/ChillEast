@@ -3,6 +3,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:html/parser.dart' as html_parser;
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/single_flight_session_coordinator.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import '../models/library_models.dart';
@@ -12,25 +13,19 @@ class LibraryService {
   static const String deptIdEnc = '4dc85b11270eab26';
   static const String officeBase = 'https://office.chaoxing.com';
 
-  Dio get _dio => DioClient().dio;
-  bool _hasInitializedSession = false;
-  Future<void>? _initSessionFuture;
+  final DioClient _dioClient;
+  LibraryService({DioClient? dioClient})
+      : _dioClient = dioClient ?? DioClient();
+
+  Dio get _dio => _dioClient.dio;
+  late final SingleFlightSessionCoordinator _sessionCoordinator =
+      SingleFlightSessionCoordinator(
+    establishSession: ({required bool force}) => _performEnsureCookies(),
+  );
 
   /// 确保访问第三方入口完成座位系统凭证置换（全生命周期按需初始化一次）
-  Future<void> _ensureCookies({bool forceInit = false}) async {
-    if (_hasInitializedSession && !forceInit) {
-      return;
-    }
-    if (_initSessionFuture != null && !forceInit) {
-      return _initSessionFuture;
-    }
-
-    _initSessionFuture = _performEnsureCookies();
-    try {
-      await _initSessionFuture;
-    } finally {
-      _initSessionFuture = null;
-    }
+  Future<void> _ensureCookies({bool forceInit = false}) {
+    return _sessionCoordinator.ensureSession(force: forceInit);
   }
 
   Future<void> _performEnsureCookies() async {
@@ -45,7 +40,6 @@ class LibraryService {
           },
         ),
       );
-      _hasInitializedSession = true;
     } catch (e) {
       _logger.w('⚠️ Third entrance init warning: $e');
     }

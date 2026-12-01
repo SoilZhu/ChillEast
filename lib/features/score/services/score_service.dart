@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/network/dio_client.dart';
@@ -6,15 +7,26 @@ import '../../../core/services/ydjwxt_auth_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../models/score_model.dart';
 
+final scoreServiceProvider = Provider<ScoreService>((ref) => ScoreService(
+      dioClient: ref.watch(dioClientProvider),
+    ));
+
 class ScoreService {
   final _logger = AppLogger.instance;
-  final _authService = YdjwxtAuthService();
+  final DioClient _dioClient;
+  final YdjwxtAuthService _authService;
+
+  ScoreService({
+    DioClient? dioClient,
+    YdjwxtAuthService? authService,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _authService = authService ?? YdjwxtAuthService();
 
   /// 获取学期列表
   Future<List<SemesterModel>> fetchSemesterList({bool isRetry = false}) async {
     try {
       final token = await _authService.getToken(forceRefresh: isRetry);
-      final dio = DioClient().dio;
+      final dio = _dioClient.dio;
 
       _logger.i('Fetching semester list from YDJWXT...');
       final response = await dio.post(
@@ -74,7 +86,7 @@ class ScoreService {
   Future<List<ScoreModel>> fetchScores({required String semester, bool isRetry = false}) async {
     try {
       final token = await _authService.getToken(forceRefresh: isRetry);
-      final dio = DioClient().dio;
+      final dio = _dioClient.dio;
 
       _logger.i('Fetching scores for semester=$semester from YDJWXT...');
       final response = await dio.post(

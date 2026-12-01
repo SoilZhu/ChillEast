@@ -4,7 +4,9 @@ import '../network/cookie_manager.dart';
 
 /// Riverpod provider for [WebViewSessionService].
 final webViewSessionServiceProvider = Provider<WebViewSessionService>((ref) {
-  return WebViewSessionService();
+  return WebViewSessionService(
+    cookieManager: ref.watch(appCookieManagerProvider),
+  );
 });
 
 /// Encapsulates WebView cookie/session synchronization so UI widgets and screens

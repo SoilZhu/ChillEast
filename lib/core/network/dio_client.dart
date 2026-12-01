@@ -1,10 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart' as dio_cookie;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/app_constants.dart';
 import '../exceptions/app_exceptions.dart';
 import 'cookie_manager.dart';
 import '../utils/app_logger.dart';
 import 'package:logger/logger.dart';
+
+final dioClientProvider = Provider<DioClient>((ref) => DioClient());
 
 /// Dio 网络请求单例封装
 class DioClient {

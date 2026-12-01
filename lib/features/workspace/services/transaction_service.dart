@@ -7,8 +7,10 @@ import '../../../../core/utils/dkyw_crypto.dart';
 import 'campus_card_service.dart';
 import '../models/transaction_model.dart';
 
-final transactionServiceProvider =
-    Provider((ref) => TransactionService(ref));
+final transactionServiceProvider = Provider((ref) => TransactionService(
+      ref,
+      dioClient: ref.watch(dioClientProvider),
+    ));
 
 /// 校园卡流水查询
 ///
@@ -21,9 +23,11 @@ final transactionServiceProvider =
 /// 加解密复用 [DkywCrypto]，不另起一套。
 class TransactionService {
   final Ref _ref;
+  final DioClient _dioClient;
   final _logger = AppLogger.instance;
 
-  TransactionService(this._ref);
+  TransactionService(this._ref, {DioClient? dioClient})
+      : _dioClient = dioClient ?? DioClient();
 
   CampusCardService get _cardService =>
       _ref.read(campusCardServiceProvider);
@@ -43,7 +47,7 @@ class TransactionService {
     if (openid == null) return null;
 
     // 访问流水查询页以设置 session/cookie
-    final dio = DioClient().dio;
+    final dio = _dioClient.dio;
     try {
       await dio.get(
         _queryPageUrl(openid),
@@ -70,7 +74,7 @@ class TransactionService {
     final openid = await _ensureAuthenticated(force: isRetry);
     if (openid == null) throw Exception('授权失败');
 
-    final dio = DioClient().dio;
+    final dio = _dioClient.dio;
     // 字段顺序与 querytrace.js 的 queryTrade() 保持一致
     final payload = <String, dynamic>{
       'beginDate': beginDate,

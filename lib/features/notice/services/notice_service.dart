@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/exceptions/app_exceptions.dart';
@@ -7,8 +8,21 @@ import '../../../core/utils/secure_storage_helper.dart';
 import '../models/message_model.dart';
 import 'package:logger/logger.dart';
 
+final noticeServiceProvider = Provider<NoticeService>((ref) => NoticeService(
+      dioClient: ref.watch(dioClientProvider),
+      cookieManager: ref.watch(appCookieManagerProvider),
+    ));
+
 class NoticeService {
   final Logger _logger = Logger();
+  final DioClient _dioClient;
+  final AppCookieManager _cookieManager;
+
+  NoticeService({
+    DioClient? dioClient,
+    AppCookieManager? cookieManager,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _cookieManager = cookieManager ?? AppCookieManager();
   
   /// 获取通知列表 (超星原生方案 - 稳定版)
   /// [lastValue] 为分页标记，第一页传空，后续传上一页返回的 lastGetId
@@ -17,7 +31,7 @@ class NoticeService {
       _logger.i('📨 Fetching notices from Chaoxing (lastValue: $lastValue)...');
       
       // 按照抓包数据，使用 POST 请求和 Form 表单格式
-      final response = await DioClient().dio.post(
+      final response = await _dioClient.dio.post(
         AppConstants.chaoxingNoticeListUrl,
         data: {
           'type': 2,                         
@@ -118,11 +132,11 @@ class NoticeService {
       
       // 获取当前将要发送的 Cookie 以便日志记录
       final uri = Uri.parse(url);
-      final cookies = await AppCookieManager().dioCookieJar.loadForRequest(uri);
+      final cookies = await _cookieManager.dioCookieJar.loadForRequest(uri);
       final cookieKeys = cookies.map((c) => c.name).join(', ');
       _logger.d('🍪 Auth Cookies included: $cookieKeys');
 
-      final response = await DioClient().dio.get(url);
+      final response = await _dioClient.dio.get(url);
       
       if (response.statusCode != 200) {
         throw NetworkException('获取通知详情失败: HTTP ${response.statusCode}');
@@ -155,7 +169,7 @@ class NoticeService {
       final url = '${AppConstants.chaoxingNoticeBaseUrl}/mobile/notice/setNoticeRead?noticeId=$noticeId';
       _logger.i('标记已读: $url');
       
-      final response = await DioClient().dio.get(url);
+      final response = await _dioClient.dio.get(url);
       
       if (response.statusCode == 200) {
         _logger.i('✅ Successfully marked notice $noticeId as read');

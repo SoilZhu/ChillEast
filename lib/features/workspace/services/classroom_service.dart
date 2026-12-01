@@ -5,13 +5,18 @@ import 'package:logger/logger.dart';
 
 class ClassroomService {
   final _logger = Logger();
+  final DioClient _dioClient;
+
+  ClassroomService({DioClient? dioClient})
+      : _dioClient = dioClient ?? DioClient();
+
   static const String _indexUrl = 'https://portal.hunau.edu.cn/pc/view/kxClassRoomIndex';
   static const String _queryUrl = 'https://portal.hunau.edu.cn/pc/view/refreshKxClassRoom';
 
   /// 获取查询选项 (从 HTML 解析)
   Future<ClassroomInquiryOptions> fetchOptions() async {
     try {
-      final response = await DioClient().dio.get(_indexUrl);
+      final response = await _dioClient.dio.get(_indexUrl);
       final document = html_parser.parse(response.data);
 
       // 1. 解析教学楼
@@ -60,7 +65,7 @@ class ClassroomService {
     required String day,  // 星期 value
   }) async {
     try {
-      final response = await DioClient().dio.get(
+      final response = await _dioClient.dio.get(
         _queryUrl,
         queryParameters: {
           'jxl': building,

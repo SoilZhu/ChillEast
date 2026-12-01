@@ -57,11 +57,21 @@ class AppSettingsRegistry {
   }
 }
 
+final appSettingsServiceProvider = Provider<AppSettingsService>((ref) {
+  return AppSettingsService(ref, ref.watch(secureStorageHelperProvider));
+});
+
 /// 应用全局设置读取与管理服务
 class AppSettingsService {
   final Ref? _ref;
+  final SecureStorageHelper? _secureStorage;
 
-  AppSettingsService([this._ref]);
+  AppSettingsService([this._ref, this._secureStorage]);
+
+  SecureStorageHelper get _secure =>
+      _secureStorage ??
+      _ref?.read(secureStorageHelperProvider) ??
+      SecureStorageHelper();
 
   static const String timetableAutoSyncKey = 'timetable_auto_sync_enabled';
   static const String cloudBackupAutoSyncKey = 'cloud_backup_auto_sync';
@@ -104,7 +114,7 @@ class AppSettingsService {
   /// 获取当前所有设置项
   Future<Map<String, dynamic>> getSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    final secure = SecureStorageHelper();
+    final secure = _secure;
     final hooks = AppSettingsRegistry.instance.hooks;
 
     final courseReminder = prefs.getInt('course_reminder_minutes') ?? 0;
@@ -347,7 +357,7 @@ class AppSettingsService {
       if (ref != null) {
         await ref.read(aiAssistantProvider.notifier).setApiUrl(raw);
       } else {
-        final secure = SecureStorageHelper();
+        final secure = _secure;
         raw.isNotEmpty
             ? await secure.saveAiApiUrl(raw)
             : await secure.clearAiApiUrl();
@@ -363,7 +373,7 @@ class AppSettingsService {
       if (ref != null) {
         await ref.read(aiAssistantProvider.notifier).setModel(raw);
       } else {
-        final secure = SecureStorageHelper();
+        final secure = _secure;
         raw.isNotEmpty
             ? await secure.saveAiModel(raw)
             : await secure.clearAiModel();
@@ -383,7 +393,7 @@ class AppSettingsService {
           await ref.read(aiAssistantProvider.notifier).resetToDefaults();
         }
       } else {
-        final secure = SecureStorageHelper();
+        final secure = _secure;
         raw.isNotEmpty
             ? await secure.saveAiApiKey(raw)
             : await secure.clearAiApiKey();

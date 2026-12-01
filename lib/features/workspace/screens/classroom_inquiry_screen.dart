@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/network/dio_client.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/classroom_model.dart';
 import '../services/classroom_service.dart';
 
-final classroomServiceProvider = Provider((ref) => ClassroomService());
+final classroomServiceProvider = Provider(
+  (ref) => ClassroomService(dioClient: ref.watch(dioClientProvider)),
+);
 
 class ClassroomInquiryScreen extends ConsumerStatefulWidget {
   const ClassroomInquiryScreen({super.key});

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../../../core/network/cookie_manager.dart';
+import '../../../core/network/dio_client.dart';
 import '../../../core/state/auth_state.dart';
 import '../models/exam_schedule_model.dart';
 import '../services/exam_service.dart';
@@ -9,7 +10,8 @@ import '../services/exam_storage.dart';
 import 'package:intl/intl.dart';
 import '../../profile/providers/settings_provider.dart';
 
-final examServiceProvider = Provider((ref) => ExamService());
+final examServiceProvider =
+    Provider((ref) => ExamService(dioClient: ref.watch(dioClientProvider)));
 final examStorageProvider = Provider((ref) => ExamStorage());
 
 /// 考试日程全量列表提供者

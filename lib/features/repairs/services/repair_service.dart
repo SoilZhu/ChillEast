@@ -8,12 +8,15 @@ import '../../auth/providers/auth_provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/single_flight_session_coordinator.dart';
 import '../../../core/state/auth_state.dart';
 import '../models/repair_models.dart';
 
 final repairServiceProvider = Provider<RepairService>((ref) => RepairService(
       const AuthState.initial(),
       authGetter: () => ref.read(authStateProvider),
+      dioClient: ref.watch(dioClientProvider),
+      cookieManager: ref.watch(appCookieManagerProvider),
       reauthenticate: ref.read(authServiceProvider).silentLogin,
     ));
 
@@ -42,19 +45,29 @@ class RepairService {
   final AuthState _auth;
   AuthState get auth => _authGetter != null ? _authGetter!() : _auth;
   final Dio? _client;
+  final DioClient? _dioClient;
+  final AppCookieManager? _cookieManager;
   final Future<void> Function()? _reauthenticate;
-  bool _repairSessionReady = false;
-  Future<void>? _repairSessionFuture;
   String? _bxptUserId;
+  late final SingleFlightSessionCoordinator _sessionCoordinator =
+      SingleFlightSessionCoordinator(
+    establishSession: ({required bool force}) =>
+        _establishRepairSession(skipReuse: force),
+    onInvalidate: () => _bxptUserId = null,
+  );
 
   RepairService(
     AuthState auth, {
     AuthState Function()? authGetter,
     Dio? dio,
+    DioClient? dioClient,
+    AppCookieManager? cookieManager,
     Future<void> Function()? reauthenticate,
   })  : _auth = auth,
         _authGetter = authGetter,
         _client = dio,
+        _dioClient = dioClient,
+        _cookieManager = cookieManager,
         _reauthenticate = reauthenticate;
 
   static const catalogs = <RepairCatalog>[
@@ -88,14 +101,13 @@ class RepairService {
     ),
   ];
 
-  Dio get _dio => _client ?? DioClient().dio;
+  Dio get _dio => _client ?? (_dioClient ?? DioClient()).dio;
+  AppCookieManager get _cookies => _cookieManager ?? AppCookieManager();
   String get _uid => _bxptUserId ?? auth.uid ?? '';
   String? get bxptUserId => _bxptUserId;
 
   void invalidateSession() {
-    _repairSessionReady = false;
-    _bxptUserId = null;
-    _repairSessionFuture = null;
+    _sessionCoordinator.reset();
   }
 
   /// Fetches authenticated image bytes from the repair platform.
@@ -129,17 +141,8 @@ class RepairService {
   /// exchanged once with bxpt.hunau.edu.cn before its /relax/mobile RPC API
   /// accepts requests. This is the same redirect chain captured in
   /// debug/登录bxpt.hunau.edu.cn.har.
-  Future<void> _ensureRepairSession({bool force = false}) async {
-    if (!force && _repairSessionReady) return;
-    final running = _repairSessionFuture;
-    if (running != null) return running;
-    final future = _establishRepairSession(skipReuse: force);
-    _repairSessionFuture = future;
-    try {
-      await future;
-    } finally {
-      if (identical(_repairSessionFuture, future)) _repairSessionFuture = null;
-    }
+  Future<void> _ensureRepairSession({bool force = false}) {
+    return _sessionCoordinator.ensureSession(force: force);
   }
 
   Future<void> _establishRepairSession({bool skipReuse = false}) async {
@@ -149,7 +152,6 @@ class RepairService {
         final identity = await _rpcRaw('/v2/login/isAuthenticated', null);
         if (identity is Map && identity['id'] != null) {
           _bxptUserId = identity['id']?.toString();
-          _repairSessionReady = true;
           return;
         }
       } catch (_) {}
@@ -158,8 +160,7 @@ class RepairService {
     // 2. 清理报修平台旧 Cookie，避免失效 Cookie 干扰 CAS 换票
     try {
       if (_client == null) {
-        await AppCookieManager()
-            .dioCookieJar
+        await _cookies.dioCookieJar
             .delete(Uri.parse(RepairService.baseUrl), true);
       }
     } catch (_) {}
@@ -172,7 +173,6 @@ class RepairService {
       final identity = await _rpcRaw('/v2/login/isAuthenticated', null);
       if (identity is Map && identity['id'] != null) {
         _bxptUserId = identity['id']?.toString();
-        _repairSessionReady = true;
         return;
       }
     } catch (_) {}
@@ -184,8 +184,7 @@ class RepairService {
         await reauthenticate();
         try {
           if (_client == null) {
-            await AppCookieManager()
-                .dioCookieJar
+            await _cookies.dioCookieJar
                 .delete(Uri.parse(RepairService.baseUrl), true);
           }
         } catch (_) {}
@@ -194,7 +193,6 @@ class RepairService {
             await _rpcRaw('/v2/login/isAuthenticated', null);
         if (refreshedIdentity is Map && refreshedIdentity['id'] != null) {
           _bxptUserId = refreshedIdentity['id']?.toString();
-          _repairSessionReady = true;
           return;
         }
       } catch (_) {}
@@ -305,19 +303,11 @@ class RepairService {
     return body['result'];
   }
 
-  Future<dynamic> _rpc(String path, dynamic params) async {
-    await _ensureRepairSession();
-    try {
-      return await _rpcRaw(path, params);
-    } on RepairException catch (e) {
-      if (e.isUnauthorized) {
-        _repairSessionReady = false;
-        _bxptUserId = null;
-        await _ensureRepairSession(force: true);
-        return await _rpcRaw(path, params);
-      }
-      rethrow;
-    }
+  Future<dynamic> _rpc(String path, dynamic params) {
+    return _sessionCoordinator.runWithSessionRetry(
+      () => _rpcRaw(path, params),
+      shouldRetryError: (e) => e is RepairException && e.isUnauthorized,
+    );
   }
 
   Future<List<RepairOrder>> fetchOrders({
@@ -897,19 +887,11 @@ class RepairService {
     RepairFormSession session,
     RepairField field,
     File file,
-  ) async {
-    await _ensureRepairSession();
-    try {
-      return await _uploadAttachmentRaw(session, field, file);
-    } on RepairException catch (e) {
-      if (e.isUnauthorized) {
-        _repairSessionReady = false;
-        _bxptUserId = null;
-        await _ensureRepairSession(force: true);
-        return await _uploadAttachmentRaw(session, field, file);
-      }
-      rethrow;
-    }
+  ) {
+    return _sessionCoordinator.runWithSessionRetry(
+      () => _uploadAttachmentRaw(session, field, file),
+      shouldRetryError: (e) => e is RepairException && e.isUnauthorized,
+    );
   }
 
   Future<RepairAttachment> _uploadAttachmentRaw(

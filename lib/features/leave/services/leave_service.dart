@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/single_flight_session_coordinator.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../xgxt/services/xgxt_login_service.dart';
 import '../models/leave_models.dart';
 
 final leaveServiceProvider = Provider((ref) => LeaveService(
+      dioClient: ref.watch(dioClientProvider),
       reauthenticate: ref.read(authServiceProvider).silentLogin,
     ));
 
@@ -32,16 +34,23 @@ class LeaveException implements Exception {
 /// - 撤销: POST content/student/leave/apply_stu/del (dm=ID) -> true
 class LeaveService {
   final Dio? _client;
+  final DioClient? _dioClient;
   final Future<void> Function()? _reauthenticate;
   final XgxtLoginService _xgxtLogin = XgxtLoginService();
+  late final SingleFlightSessionCoordinator _sessionCoordinator =
+      SingleFlightSessionCoordinator(
+    establishSession: ({required bool force}) => _relogin(),
+  );
 
   LeaveService({
     Dio? dio,
+    DioClient? dioClient,
     Future<void> Function()? reauthenticate,
   })  : _client = dio,
+        _dioClient = dioClient,
         _reauthenticate = reauthenticate;
 
-  Dio get _dio => _client ?? DioClient().dio;
+  Dio get _dio => _client ?? (_dioClient ?? DioClient()).dio;
 
   Map<String, String> get _headers => {
         'Accept': '*/*',
@@ -75,13 +84,12 @@ class LeaveService {
   }
 
   /// 会话失效时走一次 XGXT CAS 重登,最多重试一次。
-  Future<Response> _withXgxtAuth(Future<Response> Function() task) async {
-    var response = await task();
-    if (_needsRelogin(response)) {
-      await _relogin();
-      response = await task();
-    }
-    return response;
+  Future<Response> _withXgxtAuth(Future<Response> Function() task) {
+    return _sessionCoordinator.runWithSessionRetry(
+      task,
+      ensureBeforeRun: false,
+      shouldRetryResult: _needsRelogin,
+    );
   }
 
   Future<void> _relogin() async {

@@ -1,10 +1,14 @@
 import 'dart:io' as io;
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../constants/app_constants.dart';
 import '../exceptions/app_exceptions.dart';
 import 'package:logger/logger.dart';
+
+final appCookieManagerProvider =
+    Provider<AppCookieManager>((ref) => AppCookieManager());
 
 /// 全局 Cookie 管理器
 /// 负责在 Dio 和 InAppWebView 之间同步和持久化 Cookie
