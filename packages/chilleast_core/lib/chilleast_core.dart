@@ -47,4 +47,5 @@ export 'src/services/notice_gateway_impl.dart';
 export 'src/services/repair_catalogs.dart';
 export 'src/services/score_gateway_impl.dart';
 export 'src/services/timetable_gateway_impl.dart';
+export 'src/services/ydjwxt_token_delegate.dart';
 export 'src/utils/semester_utils.dart';
