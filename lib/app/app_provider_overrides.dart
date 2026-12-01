@@ -8,6 +8,7 @@ import '../core/contracts/xgxt_session_contract.dart';
 import '../core/network/cookie_manager.dart';
 import '../core/network/dio_client.dart';
 import '../core/state/auth_state.dart';
+import 'bootstrap/startup_tasks.dart';
 import '../features/auth/screens/login_screen.dart';
 import '../features/auth/services/http_login_service.dart';
 import '../features/cloudisk/providers/cloud_sync_prompt_controller.dart';
@@ -157,6 +158,10 @@ Future<void> appCloudSessionRelogin(String username, String password) async {
 /// and feature hooks across `lib/features/*`.
 List<Override> buildAppProviderOverrides() {
   return [
+    // Network singletons initialized during AppBootstrap
+    appCookieManagerProvider.overrideWithValue(startupCookieManager),
+    dioClientProvider.overrideWithValue(startupDioClient),
+
     // Core contracts
     notificationReschedulerProvider.overrideWith(
       (ref) => _AppNotificationRescheduler(ref),

@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_settings_bootstrap.dart';
 import '../session_lifecycle_bootstrap.dart';
+import '../../core/network/cookie_manager.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/services/analytics_service.dart';
 import '../../core/services/background_worker.dart';
@@ -82,10 +83,16 @@ Future<void> initializeDateFormats() => Future.wait([
       initializeDateFormatting('ru', null),
     ]);
 
+/// Shared network instances initialized before [runApp] and bound into
+/// [ProviderScope] via `buildAppProviderOverrides()`.
+final AppCookieManager startupCookieManager = AppCookieManager();
+final DioClient startupDioClient =
+    DioClient(cookieManager: startupCookieManager);
+
 /// 初始化网络客户端；失败只告警，不阻塞启动。
 Future<void> initializeNetwork() async {
   try {
-    await DioClient().initialize().timeout(const Duration(seconds: 5));
+    await startupDioClient.initialize().timeout(const Duration(seconds: 5));
   } catch (e) {
     debugPrint('⚠️ Network initialization failed: $e');
   }
