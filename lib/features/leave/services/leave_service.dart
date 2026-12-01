@@ -13,6 +13,7 @@ import '../models/leave_models.dart';
 final leaveServiceProvider = Provider((ref) => LeaveService(
       dioClient: ref.watch(dioClientProvider),
       reauthenticate: ref.read(authServiceProvider).silentLogin,
+      xgxtLogin: ref.watch(xgxtLoginServiceProvider),
     ));
 
 class LeaveException implements Exception {
@@ -36,7 +37,7 @@ class LeaveService {
   final Dio? _client;
   final DioClient? _dioClient;
   final Future<void> Function()? _reauthenticate;
-  final XgxtLoginService _xgxtLogin = XgxtLoginService();
+  final XgxtLoginService _xgxtLogin;
   late final SingleFlightSessionCoordinator _sessionCoordinator =
       SingleFlightSessionCoordinator(
     establishSession: ({required bool force}) => _relogin(),
@@ -46,9 +47,11 @@ class LeaveService {
     Dio? dio,
     DioClient? dioClient,
     Future<void> Function()? reauthenticate,
+    XgxtLoginService? xgxtLogin,
   })  : _client = dio,
         _dioClient = dioClient,
-        _reauthenticate = reauthenticate;
+        _reauthenticate = reauthenticate,
+        _xgxtLogin = xgxtLogin ?? XgxtLoginService();
 
   Dio get _dio => _client ?? (_dioClient ?? DioClient()).dio;
 

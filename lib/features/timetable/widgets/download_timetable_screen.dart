@@ -16,7 +16,7 @@ class DownloadTimetableScreen extends ConsumerStatefulWidget {
 }
 
 class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScreen> {
-  final TimetableService _timetableService = TimetableService();
+  TimetableService get _timetableService => ref.read(timetableServiceProvider);
   
   String? _selectedSemester;
   DateTime? _selectedDate;

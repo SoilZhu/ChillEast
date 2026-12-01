@@ -13,9 +13,14 @@ extension CourseNotificationScheduler on NotificationService {
   /// [courses]: 课程列表
   /// [firstWeekMonday]: 本学期第一周周一
   /// [reminderMinutes]: 全局默认提前多少分钟提醒（<= 0 表示全局不提醒，但单课自定义规则仍生效）
-  Future<void> scheduleCourseReminders(List<CourseModel> courses,
-      DateTime firstWeekMonday, int reminderMinutes) async {
-    final customRules = await CourseReminderStorage().readRules();
+  Future<void> scheduleCourseReminders(
+    List<CourseModel> courses,
+    DateTime firstWeekMonday,
+    int reminderMinutes, {
+    CourseReminderStorage? reminderStorage,
+  }) async {
+    final customRules =
+        await (reminderStorage ?? CourseReminderStorage()).readRules();
     // 如果全局不提醒且没有针对任何课程的自定义提醒规则，直接返回
     if (reminderMinutes <= 0 && customRules.isEmpty) return;
 

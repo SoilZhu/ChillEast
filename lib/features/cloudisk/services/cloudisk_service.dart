@@ -1,8 +1,13 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/app_logger.dart';
+
+final cloudiskServiceProvider = Provider<CloudiskService>((ref) {
+  return CloudiskService(dioClient: ref.watch(dioClientProvider));
+});
 
 /// 学习通云盘操作异常
 class CloudiskException implements Exception {
@@ -34,9 +39,13 @@ class CloudiskService {
       '$host/pcuserpan/upload?bigFile=0&yunpanFidEnc=&barrierFree=false&isSuperstarfirefly=';
 
   final _logger = AppLogger.instance;
+  final DioClient _dioClient;
   CloudiskSession? _session;
 
-  Dio get _dio => DioClient().dio;
+  CloudiskService({DioClient? dioClient})
+      : _dioClient = dioClient ?? DioClient();
+
+  Dio get _dio => _dioClient.dio;
 
   /// 首页 HTML → 会话常量。解析不到视为未登录/会话失效。
   ///

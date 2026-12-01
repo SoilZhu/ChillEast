@@ -274,7 +274,7 @@ class TimetableSettingsScreen extends ConsumerWidget {
     if (!authed) return;
 
     try {
-      await TimetableService().downloadAndSaveTimetable(
+      await ref.read(timetableServiceProvider).downloadAndSaveTimetable(
         semester: AppConstants.defaultSemester,
       );
       await ref.read(settingsProvider.notifier).rescheduleNotifications();

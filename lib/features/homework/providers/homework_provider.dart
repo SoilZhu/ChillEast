@@ -8,7 +8,8 @@ import '../models/homework_model.dart';
 import '../services/homework_service.dart';
 import '../services/homework_storage.dart';
 
-final homeworkServiceProvider = Provider((ref) => HomeworkService());
+export '../services/homework_service.dart' show homeworkServiceProvider;
+
 final homeworkStorageProvider = Provider((ref) => HomeworkStorage());
 
 /// 作业列表提供者
@@ -225,7 +226,7 @@ class HomeworkNotifier extends Notifier<AsyncValue<List<HomeworkModel>>> {
   void _scheduleReminders(List<HomeworkModel> list) {
     if (list.isEmpty) return;
     final settings = _ref.read(settingsProvider);
-    NotificationService().scheduleHomeworkReminders(
+    _ref.read(notificationServiceProvider).scheduleHomeworkReminders(
       list,
       settings.homeworkReminderHours,
       repeatEnabled: settings.homeworkRepeatEnabled,

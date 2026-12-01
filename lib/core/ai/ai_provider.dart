@@ -120,7 +120,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
   static void Function(String path)? onImageAttached;
 
   final AiAssistantService _service = AiAssistantService();
-  final SecureStorageHelper _storage = SecureStorageHelper();
+  SecureStorageHelper get _storage => ref.read(secureStorageHelperProvider);
 
   @override
   AiAssistantState build() {

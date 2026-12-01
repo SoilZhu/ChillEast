@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:android_package_installer/android_package_installer.dart';
@@ -10,13 +11,23 @@ import '../../../core/utils/route_utils.dart';
 import '../utils/l10n_extension.dart';
 import '../widgets/update_screen.dart';
 
+final updateServiceProvider =
+    Provider<UpdateService>((ref) => UpdateService());
+
 class UpdateService {
   static final UpdateService _instance = UpdateService._internal();
   factory UpdateService() => _instance;
-  UpdateService._internal();
 
-  final Dio _dio = Dio();
-  final Logger _logger = Logger();
+  UpdateService.withDeps({
+    Dio? dio,
+    Logger? logger,
+  })  : _dio = dio ?? Dio(),
+        _logger = logger ?? Logger();
+
+  UpdateService._internal() : this.withDeps();
+
+  final Dio _dio;
+  final Logger _logger;
   
   static const String _apiUrl = 'https://eastchill-apk.soilzhu.su/latest/version.json';
   static const String _downloadUrl = 'https://eastchill-apk.soilzhu.su/latest/app-release.apk';

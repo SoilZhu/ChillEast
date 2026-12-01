@@ -47,7 +47,7 @@ final scoreProvider =
     AutoDisposeNotifierProvider<ScoreNotifier, ScoreState>(ScoreNotifier.new);
 
 class ScoreNotifier extends AutoDisposeNotifier<ScoreState> {
-  final _service = ScoreService();
+  ScoreService get _service => ref.read(scoreServiceProvider);
   final _logger = AppLogger.instance;
 
   @override

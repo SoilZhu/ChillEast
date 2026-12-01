@@ -36,7 +36,7 @@ enum _ReminderModeOption {
 }
 
 class _CourseReminderDialogState extends ConsumerState<CourseReminderDialog> {
-  final _storage = CourseReminderStorage();
+  CourseReminderStorage get _storage => ref.read(courseReminderStorageProvider);
   final _minuteController = TextEditingController();
 
   bool _loading = true;
@@ -134,7 +134,12 @@ class _CourseReminderDialogState extends ConsumerState<CourseReminderDialog> {
       final monday = await timetableStorage.resolveFirstWeekMonday();
       final defMin = ref.read(settingsProvider).reminderMinutes;
       if (courses.isNotEmpty) {
-        await NotificationService().scheduleCourseReminders(courses, monday, defMin);
+        await ref.read(notificationServiceProvider).scheduleCourseReminders(
+              courses,
+              monday,
+              defMin,
+              reminderStorage: _storage,
+            );
       }
     } catch (e) {
       debugPrint('⚠️ 触发重新排程通知失败: $e');

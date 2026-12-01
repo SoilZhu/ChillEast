@@ -9,9 +9,22 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../models/dormitory_info.dart';
 
-final dormitoryServiceProvider = Provider((ref) => DormitoryService());
+final dormitoryServiceProvider = Provider<DormitoryService>((ref) {
+  return DormitoryService(
+    dioClient: ref.watch(dioClientProvider),
+    cookieManager: ref.watch(appCookieManagerProvider),
+  );
+});
 
 class DormitoryService {
+  DormitoryService({
+    DioClient? dioClient,
+    AppCookieManager? cookieManager,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _cookieManager = cookieManager ?? AppCookieManager();
+
+  final DioClient _dioClient;
+  final AppCookieManager _cookieManager;
   final _logger = AppLogger.instance;
   static const String _cacheKey = 'cached_dormitory_info_v1';
   static const int _maxRedirects = 10;
@@ -65,11 +78,11 @@ class DormitoryService {
   Future<bool> authenticate() async {
     _logger.i('🚀 Starting authentication for Dormitory platform...');
     try {
-      final dio = DioClient().dio;
+      final dio = _dioClient.dio;
 
       // 诊断：检查是否有超星 Cookie
       try {
-        final chaoxingCookies = await AppCookieManager()
+        final chaoxingCookies = await _cookieManager
             .dioCookieJar
             .loadForRequest(Uri.parse('https://auth.chaoxing.com/'));
         _logger.d('🔗 Chaoxing cookies for dorm auth: ${chaoxingCookies.length}');
@@ -141,7 +154,7 @@ class DormitoryService {
   /// 获取我的宿舍/床位信息
   Future<DormitoryInfo> fetchDormitoryInfo({bool forceRefresh = false}) async {
     _logger.i('🛏️ Fetching dormitory info (forceRefresh=$forceRefresh)...');
-    final dio = DioClient().dio;
+    final dio = _dioClient.dio;
 
     // 如果不是强制刷新，尝试直接带现有 JSESSIONID 探测拉取
     if (!forceRefresh) {

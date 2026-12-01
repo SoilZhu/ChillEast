@@ -139,9 +139,10 @@ class TimetableAgendaController {
     required TimetableStorage storage,
     required String fileNotFoundMessage,
     required String shareText,
+    TimetableRuleService? ruleService,
   }) async {
     try {
-      await TimetableRuleService().applyRulesAndRegenerate();
+      await (ruleService ?? TimetableRuleService()).applyRulesAndRegenerate();
     } catch (e) {
       _logger.w('Regenerating rules before sharing failed: $e');
     }

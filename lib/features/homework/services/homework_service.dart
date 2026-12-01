@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart' as dom;
 import 'package:intl/intl.dart';
@@ -5,7 +6,15 @@ import '../../../core/network/dio_client.dart';
 import '../models/homework_model.dart';
 import 'package:logger/logger.dart';
 
+final homeworkServiceProvider = Provider<HomeworkService>((ref) {
+  return HomeworkService(dioClient: ref.watch(dioClientProvider));
+});
+
 class HomeworkService {
+  HomeworkService({DioClient? dioClient})
+      : _dioClient = dioClient ?? DioClient();
+
+  final DioClient _dioClient;
   final Logger _logger = Logger();
   static const String _homeworkUrl = 'https://mooc1-api.chaoxing.com/mooc-ans/work/stu-work';
 
@@ -14,7 +23,7 @@ class HomeworkService {
     try {
       _logger.i('📝 Fetching homework list from HTML for: $studentId');
       
-      final response = await DioClient().dio.get(_homeworkUrl);
+      final response = await _dioClient.dio.get(_homeworkUrl);
       if (response.statusCode != 200) {
         throw Exception('Failed to fetch homework: ${response.statusCode}');
       }

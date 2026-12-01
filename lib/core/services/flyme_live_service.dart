@@ -1,6 +1,10 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final flymeLiveServiceProvider =
+    Provider<FlymeLiveService>((ref) => FlymeLiveService());
 
 /// Flyme 实况通知（Flyme 12+）的 Dart 封装。
 ///

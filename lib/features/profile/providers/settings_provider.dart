@@ -6,6 +6,7 @@ import '../../exam/services/exam_notification_scheduler.dart';
 import '../../homework/services/homework_notification_scheduler.dart';
 import '../../library/services/library_notification_scheduler.dart';
 import '../../timetable/services/course_notification_scheduler.dart';
+import '../../timetable/services/course_reminder_storage.dart';
 import '../../../core/services/background_worker.dart';
 import '../../../core/services/live_scheduler.dart';
 import '../../cloudisk/services/cloud_backup_manager.dart';
@@ -337,7 +338,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
   }
 
   Future<int> getPendingNotificationCount() {
-    return NotificationService().getPendingCount();
+    return ref.read(notificationServiceProvider).getPendingCount();
   }
 
   /// 判断是否需要补排通知（距上次重排程超过 12 小时或系统中已无待处理通知）。
@@ -397,9 +398,12 @@ class SettingsNotifier extends Notifier<SettingsState> {
       }
     }
 
+    final notificationService = ref.read(notificationServiceProvider);
+    final reminderStorage = ref.read(courseReminderStorageProvider);
+
     // 0. 先取消所有旧通知，防止重复或残留
     try {
-      await NotificationService().cancelAll();
+      await notificationService.cancelAll();
     } catch (e) {
       debugPrint('⚠️ 取消旧通知失败: $e');
     }
@@ -409,10 +413,11 @@ class SettingsNotifier extends Notifier<SettingsState> {
         coursesToSchedule.isNotEmpty &&
         firstWeekMonday != null) {
       try {
-        await NotificationService().scheduleCourseReminders(
+        await notificationService.scheduleCourseReminders(
           coursesToSchedule,
           firstWeekMonday,
           state.reminderMinutes,
+          reminderStorage: reminderStorage,
         );
       } catch (e) {
         debugPrint('⚠️ 安排课程提醒失败: $e');
@@ -427,7 +432,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
         final examStorage = ExamStorage();
         final exams = await examStorage.readExamList();
         if (exams.isNotEmpty) {
-          await NotificationService().scheduleExamReminders(
+          await notificationService.scheduleExamReminders(
             exams,
             state.reminderMinutes,
           );
@@ -442,7 +447,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
       final hwStorage = HomeworkStorage();
       final homeworks = await hwStorage.readHomeworkList();
       if (homeworks.isNotEmpty) {
-        await NotificationService().scheduleHomeworkReminders(
+        await notificationService.scheduleHomeworkReminders(
           homeworks,
           state.homeworkReminderHours,
           repeatEnabled: state.homeworkRepeatEnabled,
@@ -458,7 +463,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
     try {
       final libReserves = await LibraryStorage.getCachedReserves();
       if (!liveOn && libReserves.isNotEmpty) {
-        await NotificationService().scheduleLibraryReminders(
+        await notificationService.scheduleLibraryReminders(
           libReserves,
           state.libraryReminderMinutes,
         );
@@ -474,7 +479,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
 
     // 5. 实时卡闹钟全量重编排（关开关时会清闹钟+撤残留卡）
     try {
-      await LiveScheduler().sync();
+      await ref.read(liveSchedulerProvider).sync();
     } catch (_) {}
 
     // 只有整批排程走完后才更新时间戳。若中途失败，App 恢复时会再次补排。

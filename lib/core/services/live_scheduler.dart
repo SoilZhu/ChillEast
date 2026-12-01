@@ -4,10 +4,24 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
 import 'course_live_service.dart';
 import 'flyme_live_service.dart';
+
+final liveSchedulerProvider = Provider<LiveScheduler>((ref) {
+  final courseLive = ref.watch(courseLiveServiceProvider);
+  final flymeLive = ref.watch(flymeLiveServiceProvider);
+  if (identical(courseLive, CourseLiveService()) &&
+      identical(flymeLive, FlymeLiveService())) {
+    return LiveScheduler();
+  }
+  return LiveScheduler.withDeps(
+    courseLiveService: courseLive,
+    flymeLiveService: flymeLive,
+  );
+});
 
 /// 一次“课前/预约前倒计时”窗口：[start - leadMin, start)。
 class LiveWindow {
@@ -39,7 +53,17 @@ class LiveWindow {
 class LiveScheduler {
   static final LiveScheduler _instance = LiveScheduler._internal();
   factory LiveScheduler() => _instance;
-  LiveScheduler._internal();
+
+  LiveScheduler.withDeps({
+    CourseLiveService? courseLiveService,
+    FlymeLiveService? flymeLiveService,
+  })  : _courseLiveService = courseLiveService ?? CourseLiveService(),
+        _flymeLiveService = flymeLiveService ?? FlymeLiveService();
+
+  LiveScheduler._internal() : this.withDeps();
+
+  final CourseLiveService _courseLiveService;
+  final FlymeLiveService _flymeLiveService;
 
   /// Feature-layer hook for collecting upcoming course & library countdown windows.
   /// Wired at app startup so `core/services/` stays independent of `features/`.
@@ -119,10 +143,10 @@ class LiveScheduler {
         if (w.windowStart.isBefore(now.add(const Duration(hours: 1))) &&
             w.start.isAfter(now.subtract(const Duration(hours: 3)))) {
           try {
-            await CourseLiveService().cancel(w.id);
+            await _courseLiveService.cancel(w.id);
           } catch (_) {}
           try {
-            await FlymeLiveService().cancel(w.id);
+            await _flymeLiveService.cancel(w.id);
           } catch (_) {}
         }
       }
@@ -170,10 +194,10 @@ class LiveScheduler {
             now.isBefore(w.start.add(const Duration(hours: 3)))) {
           // 错过撤卡闹钟的兜底：开课 3h 内看到残留就撤
           try {
-            await CourseLiveService().cancel(w.id);
+            await _courseLiveService.cancel(w.id);
           } catch (_) {}
           try {
-            await FlymeLiveService().cancel(w.id);
+            await _flymeLiveService.cancel(w.id);
           } catch (_) {}
         }
       }
@@ -265,7 +289,7 @@ class LiveScheduler {
       final title = '${w.name} · ${w.location}';
       final text = l10n.liveMinutesRemainingSeat(remaining);
       if (channel == 'flyme') {
-        await FlymeLiveService().upsert(
+        await _flymeLiveService.upsert(
           id: w.id,
           title: title,
           text: text,
@@ -274,7 +298,7 @@ class LiveScheduler {
           whenMs: w.start.millisecondsSinceEpoch,
         );
       } else {
-        await CourseLiveService().upsert(
+        await _courseLiveService.upsert(
           id: w.id,
           title: title,
           text: text,
@@ -288,7 +312,7 @@ class LiveScheduler {
       final title = '${w.name} · ${w.location}';
       final text = l10n.liveMinutesRemainingClass(remaining);
       if (channel == 'flyme') {
-        await FlymeLiveService().upsert(
+        await _flymeLiveService.upsert(
           id: w.id,
           title: title,
           text: text,
@@ -297,7 +321,7 @@ class LiveScheduler {
           whenMs: w.start.millisecondsSinceEpoch,
         );
       } else {
-        await CourseLiveService().upsert(
+        await _courseLiveService.upsert(
           id: w.id,
           title: title,
           text: text,

@@ -9,6 +9,7 @@ import '../models/score_model.dart';
 
 final scoreServiceProvider = Provider<ScoreService>((ref) => ScoreService(
       dioClient: ref.watch(dioClientProvider),
+      authService: ref.watch(ydjwxtAuthServiceProvider),
     ));
 
 class ScoreService {

@@ -53,7 +53,7 @@ class MainLifecycleCoordinator {
     // 延迟检查更新，避免干扰启动
     Future.delayed(const Duration(seconds: 3), () {
       if (isMounted()) {
-        UpdateService().checkUpdate(getContext());
+        ref.read(updateServiceProvider).checkUpdate(getContext());
       }
     });
   }

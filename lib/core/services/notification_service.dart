@@ -4,18 +4,28 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
 import 'package:logger/logger.dart';
 
+final notificationServiceProvider =
+    Provider<NotificationService>((ref) => NotificationService());
+
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
-  NotificationService._internal();
 
-  final FlutterLocalNotificationsPlugin _notificationsPlugin =
-      FlutterLocalNotificationsPlugin();
-  final _logger = Logger();
+  NotificationService.withDeps({
+    FlutterLocalNotificationsPlugin? plugin,
+    Logger? logger,
+  })  : _notificationsPlugin = plugin ?? FlutterLocalNotificationsPlugin(),
+        _logger = logger ?? Logger();
+
+  NotificationService._internal() : this.withDeps();
+
+  final FlutterLocalNotificationsPlugin _notificationsPlugin;
+  final Logger _logger;
 
   FlutterLocalNotificationsPlugin get plugin => _notificationsPlugin;
   Logger get logger => _logger;

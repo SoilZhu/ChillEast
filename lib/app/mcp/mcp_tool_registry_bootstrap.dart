@@ -21,14 +21,20 @@ import 'tools/timetable_rule_tool.dart';
 import 'tools/timetable_tool.dart';
 import 'tools/transaction_tool.dart';
 import '../../core/services/app_settings_service.dart';
+import '../../core/utils/secure_storage_helper.dart';
 import '../../features/exam/providers/exam_provider.dart';
 import '../../features/homework/providers/homework_provider.dart';
 import '../../features/leave/services/leave_service.dart';
 import '../../features/library/providers/library_provider.dart';
+import '../../features/notice/services/notice_service.dart';
 import '../../features/questionnaire/services/questionnaire_service.dart';
 import '../../features/repairs/services/repair_service.dart';
+import '../../features/score/services/score_service.dart';
 import '../../features/sunshine/services/sunshine_service.dart';
+import '../../features/timetable/services/timetable_rule_service.dart';
+import '../../features/timetable/services/timetable_service.dart';
 import '../../features/workspace/services/campus_card_service.dart';
+import '../../features/workspace/services/classroom_service.dart';
 import '../../features/workspace/services/electricity_service.dart';
 import '../../features/workspace/services/transaction_service.dart';
 
@@ -48,6 +54,14 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   final examStorage = ref.watch(examStorageProvider);
   final examService = ref.watch(examServiceProvider);
   final memoryStorage = ref.watch(aiMemoryStorageProvider);
+  final timetableService = ref.watch(timetableServiceProvider);
+  final timetableRuleService = ref.watch(timetableRuleServiceProvider);
+  final homeworkService = ref.watch(homeworkServiceProvider);
+  final secureStorage = ref.watch(secureStorageHelperProvider);
+  final classroomService = ref.watch(classroomServiceProvider);
+  final scoreService = ref.watch(scoreServiceProvider);
+  final noticeService = ref.watch(noticeServiceProvider);
+  final settingsService = ref.watch(appSettingsServiceProvider);
 
   final registry = McpToolRegistry();
 
@@ -71,16 +85,20 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
 
   // 注册标准 MCP 工具
   // 1. 课表查询
-  registry.register(TimetableTool.create());
+  registry.register(TimetableTool.create(service: timetableService));
 
   // 1.1 课表规则管理（调休、停课、手动添加课程、删除规则）
-  registry.register(TimetableRuleTool.create());
+  registry.register(TimetableRuleTool.create(service: timetableRuleService));
 
   // 1.2 课程个性化提醒管理（提前/延后/准时/关闭，按周/单次/全学期生效）
   registry.register(CourseReminderTool.create(ref: ref));
 
   // 2. 作业查询
-  registry.register(HomeworkQueryTool.create(storage: homeworkStorage));
+  registry.register(HomeworkQueryTool.create(
+    storage: homeworkStorage,
+    service: homeworkService,
+    secureStorage: secureStorage,
+  ));
 
   // 3. 作业添加（写文件后刷新 homeworkProvider，否则作业页看不到）
   registry.register(
@@ -99,10 +117,10 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   );
 
   // 5. 空教室查询
-  registry.register(ClassroomTool.create());
+  registry.register(ClassroomTool.create(service: classroomService));
 
   // 6. 成绩查询
-  registry.register(ScoreTool.create());
+  registry.register(ScoreTool.create(service: scoreService));
 
   // 7. 校园卡余额查询
   registry.register(CampusCardTool.create(service: campusCardService));
@@ -113,7 +131,7 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
       service: electricityService, toolName: 'query_electricity'));
 
   // 9. 通知查询
-  registry.register(NoticeTool.create());
+  registry.register(NoticeTool.create(service: noticeService));
 
   // 10. 图书馆上次座位查询
   registry.register(LibraryLastSeatQueryTool.create(service: libraryService));
@@ -220,7 +238,6 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   registry.register(OpenPageTool.create(toolName: 'open_screen'));
 
   // 31. 应用设置查询与修改 (同时注册 configure_settings 与 query_settings 别名)
-  final settingsService = AppSettingsService(ref);
   registry.register(SettingsTool.create(service: settingsService));
   registry.register(SettingsTool.create(
       service: settingsService, toolName: 'configure_settings'));

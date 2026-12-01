@@ -1,7 +1,11 @@
 import 'dart:io';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../utils/app_logger.dart';
+
+final webviewCacheServiceProvider =
+    Provider<WebViewCacheService>((ref) => WebViewCacheService());
 
 /// WebView 缓存管理服务
 /// 负责控制、清理与限制 InAppWebView 产生的磁盘缓存与离线存储 (LocalStorage/IndexedDB)

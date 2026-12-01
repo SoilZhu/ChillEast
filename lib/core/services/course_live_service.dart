@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final courseLiveServiceProvider =
+    Provider<CourseLiveService>((ref) => CourseLiveService());
 
 /// AOSP Live Updates（Android 16 / API 36+）的 Dart 封装。
 ///

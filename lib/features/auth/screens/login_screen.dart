@@ -58,7 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _loadStoredCredentials() async {
     try {
-      final storage = SecureStorageHelper();
+      final storage = ref.read(secureStorageHelperProvider);
       final username = await storage.getUsername();
       final password = await storage.getPassword();
       

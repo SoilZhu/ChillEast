@@ -199,14 +199,14 @@ class AuthNotifier extends Notifier<AuthState> {
       // 登录服务负责每次登录前清理 Cookie，这里不再重复清理。
       // 没有保存凭据时仍单独清理，避免游客态残留旧会话。
       // 一次读取凭据和缓存资料，减少开屏阶段的安全存储调用。
-      final snapshot = await SecureStorageHelper().readAuthSnapshot();
+      final snapshot = await ref.read(secureStorageHelperProvider).readAuthSnapshot();
       final hasCreds = snapshot.hasCredentials;
       final profile = snapshot.profile;
       final username = snapshot.username;
 
       if (!hasCreds) {
         try {
-          await AppCookieManager().clearSsoCookies();
+          await ref.read(appCookieManagerProvider).clearSsoCookies();
         } catch (e) {
           _logger.w('⚠️ Clear SSO cookies on unauthenticated failed: $e');
         }
@@ -351,7 +351,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
         // 持久化到本地
         if (realName != null && uid != null) {
-          await SecureStorageHelper().saveProfileInfo(
+          await ref.read(secureStorageHelperProvider).saveProfileInfo(
             realName: realName,
             uid: uid,
             avatarUrl: avatarUrl,
@@ -396,7 +396,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
       // 退出登录时清空教务 JWT Token
       try {
-        YdjwxtAuthService().clearToken();
+        ref.read(ydjwxtAuthServiceProvider).clearToken();
       } catch (e) {
         _logger.w('⚠️ clear Ydjwxt token failed: $e');
       }

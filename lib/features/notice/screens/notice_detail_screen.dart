@@ -23,7 +23,7 @@ class NoticeDetailScreen extends ConsumerStatefulWidget {
 
 class _NoticeDetailScreenState extends ConsumerState<NoticeDetailScreen> {
   final Logger _logger = Logger();
-  final NoticeService _noticeService = NoticeService();
+  NoticeService get _noticeService => ref.read(noticeServiceProvider);
   
   bool _isLoading = true;
   Map<String, dynamic>? _detailData;

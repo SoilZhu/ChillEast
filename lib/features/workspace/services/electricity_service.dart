@@ -88,10 +88,10 @@ class ElectricityService {
         userAgent: AppConstants.campusCardUA,
       );
 
-  // Lazily resolves DioClient().dio so persistence-only callers and unit tests
+  // Lazily resolves DioClient.dio so persistence-only callers and unit tests
   // do not fail when DioClient has not been initialized.
   ElectricityGatewayImpl get _gateway =>
-      _networkGateway ??= _buildGateway(DioClient().dio);
+      _networkGateway ??= _buildGateway(_ref.read(dioClientProvider).dio);
 
   ElectricityGatewayImpl get _slotGateway =>
       _networkGateway ?? (_storageGateway ??= _buildGateway(Dio()));

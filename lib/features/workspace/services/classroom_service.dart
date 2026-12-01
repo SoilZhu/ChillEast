@@ -1,7 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html/parser.dart' as html_parser;
 import '../../../core/network/dio_client.dart';
 import '../models/classroom_model.dart';
 import 'package:logger/logger.dart';
+
+final classroomServiceProvider = Provider<ClassroomService>((ref) {
+  return ClassroomService(dioClient: ref.watch(dioClientProvider));
+});
 
 class ClassroomService {
   final _logger = Logger();

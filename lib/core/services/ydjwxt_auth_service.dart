@@ -1,14 +1,29 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/app_constants.dart';
 import '../network/cookie_manager.dart';
 import '../utils/app_logger.dart';
 
+final ydjwxtAuthServiceProvider = Provider<YdjwxtAuthService>((ref) {
+  final cookieManager = ref.watch(appCookieManagerProvider);
+  if (identical(cookieManager, AppCookieManager())) {
+    return YdjwxtAuthService();
+  }
+  return YdjwxtAuthService.withDeps(cookieManager: cookieManager);
+});
+
 class YdjwxtAuthService {
   static final YdjwxtAuthService _instance = YdjwxtAuthService._internal();
   factory YdjwxtAuthService() => _instance;
-  YdjwxtAuthService._internal();
+
+  YdjwxtAuthService.withDeps({AppCookieManager? cookieManager})
+      : _cookieManager = cookieManager ?? AppCookieManager();
+
+  YdjwxtAuthService._internal() : this.withDeps();
+
+  final AppCookieManager _cookieManager;
 
   final _logger = AppLogger.instance;
   String? _cachedToken;
@@ -105,7 +120,7 @@ class YdjwxtAuthService {
     Timer? timeoutTimer;
 
     try {
-      await AppCookieManager().injectAllChaoxingCookies();
+      await _cookieManager.injectAllChaoxingCookies();
 
       webView = HeadlessInAppWebView(
         initialUrlRequest: URLRequest(url: WebUri(AppConstants.ydjwxtOAuthUrl)),

@@ -40,7 +40,7 @@ class NoticeState {
 }
 
 class NoticeNotifier extends Notifier<NoticeState> {
-  final NoticeService _service = NoticeService();
+  NoticeService get _service => ref.read(noticeServiceProvider);
   final Logger _logger = Logger();
 
   @override

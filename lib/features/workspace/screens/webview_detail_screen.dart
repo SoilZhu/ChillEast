@@ -181,7 +181,7 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
                 await _handleBack();
               },
               child: FutureBuilder<String?>(
-                future: SecureStorageHelper().getToken(),
+                future: ref.read(secureStorageHelperProvider).getToken(),
                 builder: (context, snapshot) {
                   final token = snapshot.data;
 

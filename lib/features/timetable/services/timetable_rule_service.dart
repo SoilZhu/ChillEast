@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../models/course_model.dart';
 import '../models/timetable_rule_model.dart';
@@ -7,6 +8,9 @@ import '../services/timetable_subscription_service.dart';
 import '../utils/ics_generator.dart';
 import '../utils/ics_parser.dart';
 import '../utils/week_parser.dart';
+
+final timetableRuleServiceProvider =
+    Provider<TimetableRuleService>((ref) => TimetableRuleService());
 
 /// 课表规则管理与应用服务
 class TimetableRuleService {

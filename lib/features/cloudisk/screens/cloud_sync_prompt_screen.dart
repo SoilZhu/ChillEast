@@ -125,8 +125,8 @@ class _CloudSyncPromptScreenState
   }
 
   Future<void> _checkLiveSupport() async {
-    final isAosp = await CourseLiveService().isSupported();
-    final isFlyme = await FlymeLiveService().isSupported();
+    final isAosp = await ref.read(courseLiveServiceProvider).isSupported();
+    final isFlyme = await ref.read(flymeLiveServiceProvider).isSupported();
     if (mounted) {
       setState(() {
         _liveSupported = isAosp || isFlyme;
@@ -216,15 +216,16 @@ class _CloudSyncPromptScreenState
       }
 
       if (Platform.isAndroid) {
+        final notificationService = ref.read(notificationServiceProvider);
         final notifEnabled =
-            await NotificationService().areNotificationsEnabled();
+            await notificationService.areNotificationsEnabled();
         if (notifEnabled != true) {
-          await NotificationService().requestNotificationsPermission();
+          await notificationService.requestNotificationsPermission();
         }
 
-        final canExact = await NotificationService().canScheduleExactAlarms();
+        final canExact = await notificationService.canScheduleExactAlarms();
         if (canExact != true) {
-          await NotificationService().requestExactAlarmsPermission();
+          await notificationService.requestExactAlarmsPermission();
         }
       }
     } catch (e) {

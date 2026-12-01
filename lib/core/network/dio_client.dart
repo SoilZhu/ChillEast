@@ -7,17 +7,30 @@ import 'cookie_manager.dart';
 import '../utils/app_logger.dart';
 import 'package:logger/logger.dart';
 
-final dioClientProvider = Provider<DioClient>((ref) => DioClient());
+final dioClientProvider = Provider<DioClient>((ref) {
+  final cookieManager = ref.watch(appCookieManagerProvider);
+  if (identical(cookieManager, AppCookieManager())) {
+    return DioClient();
+  }
+  return DioClient.withDeps(cookieManager: cookieManager);
+});
 
 /// Dio 网络请求单例封装
 class DioClient {
   static final DioClient _instance = DioClient._internal();
   factory DioClient() => _instance;
-  
-  DioClient._internal();
-  
+
+  DioClient.withDeps({
+    AppCookieManager? cookieManager,
+    Logger? logger,
+  })  : _cookieManager = cookieManager ?? AppCookieManager(),
+        _logger = logger ?? AppLogger.instance;
+
+  DioClient._internal() : this.withDeps();
+
+  final AppCookieManager _cookieManager;
   late Dio _dio;
-  final Logger _logger = AppLogger.instance;
+  final Logger _logger;
   bool _initialized = false;
   Future<void>? _initFuture;
   
@@ -36,7 +49,7 @@ class DioClient {
   Future<void> _doInitialize() async {
     try {
       // 初始化 CookieManager
-      await AppCookieManager().initialize();
+      await _cookieManager.initialize();
       
       // 创建 Dio 实例
       _dio = Dio(BaseOptions(
@@ -54,7 +67,7 @@ class DioClient {
       ));
       
       // 添加 Cookie 管理器拦截器
-      _dio.interceptors.add(dio_cookie.CookieManager(AppCookieManager().dioCookieJar));
+      _dio.interceptors.add(dio_cookie.CookieManager(_cookieManager.dioCookieJar));
       
       // 添加日志拦截器 (精简版：仅记录请求行和错误，并强制使用 UTF-8 输出)
       _dio.interceptors.add(LogInterceptor(
@@ -153,7 +166,7 @@ class DioClient {
   Future<void> dispose() async {
     try {
       _dio.close(force: true);
-      await AppCookieManager().dispose();
+      await _cookieManager.dispose();
       _initialized = false;
       _initFuture = null;
       _logger.i('DioClient disposed');

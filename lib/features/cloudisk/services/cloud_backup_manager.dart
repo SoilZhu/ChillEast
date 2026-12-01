@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/cookie_manager.dart';
@@ -20,6 +21,21 @@ class InitialSyncResult {
   const InitialSyncResult(this.outcome, [this.backup]);
 }
 
+final cloudBackupManagerProvider = Provider<CloudBackupManager>((ref) {
+  final secureStorage = ref.watch(secureStorageHelperProvider);
+  final cookieManager = ref.watch(appCookieManagerProvider);
+  final cloudisk = ref.watch(cloudiskServiceProvider);
+  if (identical(secureStorage, SecureStorageHelper()) &&
+      identical(cookieManager, AppCookieManager())) {
+    return CloudBackupManager.instance;
+  }
+  return CloudBackupManager.withDeps(
+    secureStorage: secureStorage,
+    cookieManager: cookieManager,
+    cloudisk: cloudisk,
+  );
+});
+
 /// 本地备份 → 学习通云盘自动同步。
 ///
 /// 文件名：`chilleast-backup-b-{stamp}.json`（读取兼容历史 a/b 槽位），
@@ -28,7 +44,14 @@ class InitialSyncResult {
 /// 校验成功后删除**所有**其它同前缀旧文件（即使某次删除失败，下次同步也会收敛清理）。
 class CloudBackupManager {
   static final CloudBackupManager instance = CloudBackupManager._internal();
-  CloudBackupManager._internal();
+  CloudBackupManager.withDeps({
+    SecureStorageHelper? secureStorage,
+    AppCookieManager? cookieManager,
+    CloudiskService? cloudisk,
+  })  : _secureStorage = secureStorage ?? SecureStorageHelper(),
+        _cookieManager = cookieManager ?? AppCookieManager(),
+        _cloudisk = cloudisk ?? CloudiskService();
+  CloudBackupManager._internal() : this.withDeps();
 
   static const String filePrefix = 'chilleast-backup-';
   static const String modernFilePrefix = 'chilleast-modern-';
@@ -43,7 +66,9 @@ class CloudBackupManager {
   static const Duration _debounce = Duration(seconds: 10);
 
   final _logger = AppLogger.instance;
-  final CloudiskService _cloudisk = CloudiskService();
+  final SecureStorageHelper _secureStorage;
+  final AppCookieManager _cookieManager;
+  final CloudiskService _cloudisk;
   Timer? _debounceTimer;
   bool _running = false;
   bool _requeued = false;
@@ -347,7 +372,7 @@ class CloudBackupManager {
       final prefs = await SharedPreferences.getInstance();
       if (!force && (prefs.getBool(toggleKey) ?? false) == false) return false;
       // 未登录（无保存凭证）则不同步，静默跳过
-      if (!await SecureStorageHelper().hasCredentials()) return false;
+      if (!await _secureStorage.hasCredentials()) return false;
 
       try {
         return await _doSync(prefs);
@@ -426,7 +451,7 @@ class CloudBackupManager {
     _refreshingAuth = true;
     final currentGen = _sessionGeneration;
     try {
-      final snapshot = await SecureStorageHelper().readAuthSnapshot();
+      final snapshot = await _secureStorage.readAuthSnapshot();
       final u = snapshot.username;
       final p = snapshot.password;
       if (u == null || u.isEmpty || p == null || p.isEmpty) return false;
@@ -434,13 +459,13 @@ class CloudBackupManager {
       final result = await HttpLoginService().login(u, p);
 
       // 校验世代与用户，若登出或换号则丢弃旧 Cookie，避免覆盖新会话
-      final latestSnapshot = await SecureStorageHelper().readAuthSnapshot();
+      final latestSnapshot = await _secureStorage.readAuthSnapshot();
       if (_sessionGeneration != currentGen || latestSnapshot.username != u) {
         _logger.w('☁️ Silent re-login aborted: session generation mismatch or logged out');
         return false;
       }
 
-      await AppCookieManager().saveHttpLoginCookies(result.cookies);
+      await _cookieManager.saveHttpLoginCookies(result.cookies);
       _logger.i('☁️ Silent re-login ok, cookies refreshed');
       return true;
     } catch (e) {
@@ -462,7 +487,7 @@ class CloudBackupManager {
     try {
       final prefs = await SharedPreferences.getInstance();
       if ((prefs.getBool(toggleKey) ?? false) == false) return null;
-      if (!await SecureStorageHelper().hasCredentials()) return null;
+      if (!await _secureStorage.hasCredentials()) return null;
 
       final isDirty = prefs.getBool(_dirtyStorageKey) ?? false;
 
@@ -512,7 +537,7 @@ class CloudBackupManager {
     }
     _running = true;
     try {
-      if (!await SecureStorageHelper().hasCredentials()) {
+      if (!await _secureStorage.hasCredentials()) {
         return const InitialSyncResult(InitialSyncOutcome.failed);
       }
       final prefs = await SharedPreferences.getInstance();

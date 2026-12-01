@@ -105,7 +105,7 @@ class ExamNotifier extends Notifier<AsyncValue<List<ExamScheduleModel>>> {
   Future<void> _silentRefresh() async {
     try {
       try {
-        await AppCookieManager().syncMultiDomainCookiesFromWebView();
+        await _ref.read(appCookieManagerProvider).syncMultiDomainCookiesFromWebView();
       } catch (_) {}
 
       final storage = _ref.read(examStorageProvider);
@@ -131,7 +131,7 @@ class ExamNotifier extends Notifier<AsyncValue<List<ExamScheduleModel>>> {
     try {
       state = const AsyncLoading<List<ExamScheduleModel>>().copyWithPrevious(state);
       try {
-        await AppCookieManager().syncMultiDomainCookiesFromWebView();
+        await _ref.read(appCookieManagerProvider).syncMultiDomainCookiesFromWebView();
       } catch (_) {}
 
       final storage = _ref.read(examStorageProvider);

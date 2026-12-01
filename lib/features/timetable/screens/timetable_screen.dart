@@ -248,7 +248,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
       _isLoading = true;
     });
     try {
-      final service = TimetableService();
+      final service = ref.read(timetableServiceProvider);
       await service.downloadAndSaveTimetable(
         semester: AppConstants.defaultSemester,
         onProgress: (_) {},

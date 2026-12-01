@@ -1,14 +1,30 @@
 import 'dart:io' as io;
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import 'package:logger/logger.dart';
 
+final xgxtLoginServiceProvider = Provider<XgxtLoginService>((ref) {
+  return XgxtLoginService(
+    dioClient: ref.watch(dioClientProvider),
+    cookieManager: ref.watch(appCookieManagerProvider),
+  );
+});
+
 /// 学工系统登录服务
 /// 负责通过CAS SSO获取学工系统的会话
 class XgxtLoginService {
+  XgxtLoginService({
+    DioClient? dioClient,
+    AppCookieManager? cookieManager,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _cookieManager = cookieManager ?? AppCookieManager();
+
+  final DioClient _dioClient;
+  final AppCookieManager _cookieManager;
   final Logger _logger = Logger();
 
   static const int _maxRedirects = 10;
@@ -34,7 +50,7 @@ class XgxtLoginService {
   Future<void> performXgxtCasLogin() async {
     try {
       _logger.i('🎓 Starting XGXT CAS login...');
-      final dio = DioClient().dio;
+      final dio = _dioClient.dio;
 
       // Step 1: 访问SSO获取Service Ticket
       // SSO会检测到用户已登录(有TGC cookie),直接返回重定向带ticket
@@ -116,7 +132,7 @@ class XgxtLoginService {
       // Cookie已经通过Dio的CookieManager逐跳自动保存,
       // 这里只做存在性校验:JSESSIONID 缺席说明会话没建起来。
       try {
-        final cookies = await AppCookieManager()
+        final cookies = await _cookieManager
             .dioCookieJar
             .loadForRequest(Uri.parse(AppConstants.xgxtBaseUrl));
 
@@ -152,7 +168,7 @@ class XgxtLoginService {
     try {
       _logger.i('🏠 Fetching XGXT home page...');
 
-      final response = await DioClient().dio.get(
+      final response = await _dioClient.dio.get(
         AppConstants.xgxtWapUrl,
         options: Options(
           headers: {

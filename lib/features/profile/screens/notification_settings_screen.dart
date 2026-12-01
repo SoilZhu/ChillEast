@@ -13,7 +13,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
   const NotificationSettingsScreen({super.key});
 
   /// 开启时自动申请缺失的权限，不展示任何卡片
-  Future<void> _ensurePermissionsIfNeeded() async {
+  Future<void> _ensurePermissionsIfNeeded(WidgetRef ref) async {
     try {
       // iOS：仅需通知权限（已在 NotificationService init 时设为不自动申请）
       if (Platform.isIOS) {
@@ -26,17 +26,18 @@ class NotificationSettingsScreen extends ConsumerWidget {
 
       if (!Platform.isAndroid) return;
 
+      final notificationService = ref.read(notificationServiceProvider);
       // Android：1. 通知总开关（Android 13+）
       final notifEnabled =
-          await NotificationService().areNotificationsEnabled();
+          await notificationService.areNotificationsEnabled();
       if (notifEnabled != true) {
-        await NotificationService().requestNotificationsPermission();
+        await notificationService.requestNotificationsPermission();
       }
 
       // 2. 精确闹钟（Android 12+）
-      final canExact = await NotificationService().canScheduleExactAlarms();
+      final canExact = await notificationService.canScheduleExactAlarms();
       if (canExact != true) {
-        await NotificationService().requestExactAlarmsPermission();
+        await notificationService.requestExactAlarmsPermission();
       }
 
       // 3. 后台运行 / 忽略省电优化（国产 ROM 关键）
@@ -124,7 +125,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 if (v != 0) {
                   // 先申请权限，再排程；否则首次开启时排程会在 POST_NOTIFICATIONS
                   // 授权前执行，授权后系统不会自动补回已失败的排程。
-                  await _ensurePermissionsIfNeeded();
+                  await _ensurePermissionsIfNeeded(ref);
                 }
                 await ref.read(settingsProvider.notifier).setReminderMinutes(v);
               },
@@ -145,7 +146,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
               onSelected: (val) async {
                 final v = val as double;
                 if (v != 0) {
-                  await _ensurePermissionsIfNeeded();
+                  await _ensurePermissionsIfNeeded(ref);
                 }
                 await ref
                     .read(settingsProvider.notifier)
@@ -162,7 +163,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
               value: settings.homeworkRepeatEnabled,
               onChanged: (val) async {
                 if (val) {
-                  await _ensurePermissionsIfNeeded();
+                  await _ensurePermissionsIfNeeded(ref);
                 }
                 await ref
                     .read(settingsProvider.notifier)
@@ -220,7 +221,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
               onSelected: (val) async {
                 final v = val as int;
                 if (v != 0) {
-                  await _ensurePermissionsIfNeeded();
+                  await _ensurePermissionsIfNeeded(ref);
                 }
                 await ref
                     .read(settingsProvider.notifier)
@@ -426,10 +427,11 @@ class _CourseLiveSectionState extends ConsumerState<CourseLiveSection> {
   }
 
   Future<void> _refreshStatus() async {
-    final supported = await CourseLiveService().isSupported();
+    final courseLive = ref.read(courseLiveServiceProvider);
+    final supported = await courseLive.isSupported();
     bool notifOn = false;
     if (supported) {
-      notifOn = await CourseLiveService().areNotificationsEnabled();
+      notifOn = await courseLive.areNotificationsEnabled();
     }
     if (mounted) {
       setState(() {
@@ -459,10 +461,11 @@ class _CourseLiveSectionState extends ConsumerState<CourseLiveSection> {
     }
     if (value) {
       // 开启前确保通知总开关已给，避免开了也弹不出。
-      final on = await CourseLiveService().areNotificationsEnabled();
+      final on = await ref.read(courseLiveServiceProvider).areNotificationsEnabled();
       if (!on) {
-        final granted =
-            await NotificationService().requestNotificationsPermission();
+        final granted = await ref
+            .read(notificationServiceProvider)
+            .requestNotificationsPermission();
         await _refreshStatus();
         if (granted != true) {
           _snack(l10n.needNotificationPermission, error: true);
@@ -483,7 +486,7 @@ class _CourseLiveSectionState extends ConsumerState<CourseLiveSection> {
   Future<void> _onRowTap() async {
     if (_busy || _supported != true) return;
     final l10n = context.l10n;
-    final ok = await CourseLiveService().openNotificationSettings();
+    final ok = await ref.read(courseLiveServiceProvider).openNotificationSettings();
     if (!ok) {
       _snack(l10n.openSystemSettingsFailed, error: true);
     } else {
@@ -500,8 +503,9 @@ class _CourseLiveSectionState extends ConsumerState<CourseLiveSection> {
       _snack(l10n.liveUpdatesNotSupported, error: true);
       return;
     }
+    final courseLive = ref.read(courseLiveServiceProvider);
     if (_testing) {
-      await CourseLiveService().cancelTest();
+      await courseLive.cancelTest();
       if (mounted) {
         setState(() {
           _testing = false;
@@ -512,11 +516,11 @@ class _CourseLiveSectionState extends ConsumerState<CourseLiveSection> {
     }
     setState(() => _busy = true);
     try {
-      final on = await CourseLiveService().areNotificationsEnabled();
+      final on = await courseLive.areNotificationsEnabled();
       if (!on) {
-        await NotificationService().requestNotificationsPermission();
+        await ref.read(notificationServiceProvider).requestNotificationsPermission();
       }
-      final ok = await CourseLiveService().startTest();
+      final ok = await courseLive.startTest();
       await _refreshStatus();
       if (!mounted) return;
       if (ok) {
@@ -625,10 +629,11 @@ class _FlymeLiveSectionState extends ConsumerState<FlymeLiveSection> {
   }
 
   Future<void> _refreshStatus() async {
-    final supported = await FlymeLiveService().isSupported();
+    final flymeLive = ref.read(flymeLiveServiceProvider);
+    final supported = await flymeLive.isSupported();
     bool notifOn = false;
     if (supported) {
-      notifOn = await FlymeLiveService().areNotificationsEnabled();
+      notifOn = await flymeLive.areNotificationsEnabled();
     }
     if (mounted) {
       setState(() {
@@ -654,10 +659,11 @@ class _FlymeLiveSectionState extends ConsumerState<FlymeLiveSection> {
     if (_supported != true) return;
     final l10n = context.l10n;
     if (value) {
-      final on = await FlymeLiveService().areNotificationsEnabled();
+      final on = await ref.read(flymeLiveServiceProvider).areNotificationsEnabled();
       if (!on) {
-        final granted =
-            await NotificationService().requestNotificationsPermission();
+        final granted = await ref
+            .read(notificationServiceProvider)
+            .requestNotificationsPermission();
         await _refreshStatus();
         if (granted != true) {
           _snack(l10n.needNotificationPermission, error: true);
@@ -678,7 +684,7 @@ class _FlymeLiveSectionState extends ConsumerState<FlymeLiveSection> {
   Future<void> _onRowTap() async {
     if (_busy || _supported != true) return;
     final l10n = context.l10n;
-    final ok = await FlymeLiveService().openNotificationSettings();
+    final ok = await ref.read(flymeLiveServiceProvider).openNotificationSettings();
     if (!ok) {
       _snack(l10n.openSystemSettingsFailed, error: true);
     } else {
@@ -691,8 +697,9 @@ class _FlymeLiveSectionState extends ConsumerState<FlymeLiveSection> {
     if (_busy) return;
     if (_supported != true) return;
     final l10n = context.l10n;
+    final flymeLive = ref.read(flymeLiveServiceProvider);
     if (_testing) {
-      await FlymeLiveService().cancelTest();
+      await flymeLive.cancelTest();
       if (mounted) {
         setState(() {
           _testing = false;
@@ -703,11 +710,11 @@ class _FlymeLiveSectionState extends ConsumerState<FlymeLiveSection> {
     }
     setState(() => _busy = true);
     try {
-      final on = await FlymeLiveService().areNotificationsEnabled();
+      final on = await flymeLive.areNotificationsEnabled();
       if (!on) {
-        await NotificationService().requestNotificationsPermission();
+        await ref.read(notificationServiceProvider).requestNotificationsPermission();
       }
-      final ok = await FlymeLiveService().startTest();
+      final ok = await flymeLive.startTest();
       await _refreshStatus();
       if (!mounted) return;
       if (ok) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/course_model.dart';
 import '../models/course_reminder_rule.dart';
 import '../services/course_reminder_storage.dart';
@@ -9,7 +10,7 @@ import 'course_reminder_dialog.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// 周视图日历组件
-class WeeklyCalendarView extends StatefulWidget {
+class WeeklyCalendarView extends ConsumerStatefulWidget {
   final List<CourseModel> courses;
   final DateTime firstWeekMonday;
   final bool showEndTime;
@@ -27,7 +28,7 @@ class WeeklyCalendarView extends StatefulWidget {
   WeeklyCalendarViewState createState() => WeeklyCalendarViewState();
 }
 
-class WeeklyCalendarViewState extends State<WeeklyCalendarView> {
+class WeeklyCalendarViewState extends ConsumerState<WeeklyCalendarView> {
   late PageController _pageController;
   int _currentWeekNumber = 1;
   List<CourseReminderRule> _reminderRules = [];
@@ -44,7 +45,7 @@ class WeeklyCalendarViewState extends State<WeeklyCalendarView> {
   }
 
   Future<void> _loadReminderRules() async {
-    final rules = await CourseReminderStorage().readRules();
+    final rules = await ref.read(courseReminderStorageProvider).readRules();
     if (mounted) {
       setState(() {
         _reminderRules = rules;
