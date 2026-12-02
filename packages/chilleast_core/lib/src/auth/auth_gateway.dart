@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:meta/meta.dart';
 
 import '../contracts/campus_exception.dart';
@@ -107,6 +108,15 @@ class HunauAuthGateway implements AuthGateway {
     final client = _clientFactory(attemptJar);
     final clock = Stopwatch()..start();
     var requestCount = 0;
+    var stage = '初始化 SSO';
+
+    void progress(String nextStage) {
+      stage = nextStage;
+      onProgress?.call('HTTP 登录：$nextStage');
+    }
+
+    String safeOrigin(Uri u) =>
+        '${u.scheme}://${u.host}${u.hasPort ? ':${u.port}' : ''}';
 
     Future<CampusHttpResponse> ssoGet(
       Uri uri, {
@@ -115,28 +125,44 @@ class HunauAuthGateway implements AuthGateway {
       bool followRedirects = true,
       bool allowPortalRedirects = false,
     }) async {
-      requestCount++;
-      return client.request(
-        'GET',
-        uri,
-        referer: referer,
-        followRedirects: followRedirects,
-        maxRedirects: 12,
-        headers: {
-          if (ajax) 'X-Requested-With': 'XMLHttpRequest',
-          'Accept': ajax
-              ? 'application/json'
-              : 'text/html,application/json;q=0.9,*/*;q=0.8',
-        },
-        guard: (u) => _isTrustedUri(u, allowPortalRedirects),
-        upgradeInsecureHosts: allowPortalRedirects
-            ? [
-                Uri.parse(portalBaseUrl).host,
-                CampusEndpoints.chaoxingPassportHost,
-                CampusEndpoints.chaoxingPassportApiHost,
-              ]
-            : const [],
-      );
+      try {
+        final response = await client.request(
+          'GET',
+          uri,
+          referer: referer,
+          followRedirects: followRedirects,
+          maxRedirects: 12,
+          headers: {
+            if (ajax) 'X-Requested-With': 'XMLHttpRequest',
+            'Accept': ajax
+                ? 'application/json'
+                : 'text/html,application/json;q=0.9,*/*;q=0.8',
+          },
+          guard: (u) => _isTrustedUri(u, allowPortalRedirects),
+          upgradeInsecureHosts: allowPortalRedirects
+              ? [
+                  Uri.parse(portalBaseUrl).host,
+                  CampusEndpoints.chaoxingPassportHost,
+                  CampusEndpoints.chaoxingPassportApiHost,
+                ]
+              : const [],
+          onInsecureUpgrade: (u) =>
+              onProgress?.call('HTTP 登录：将已信任门户跳转升级为 HTTPS（${u.host}）'),
+          onHopStart: (m, u) =>
+              onProgress?.call('HTTP 登录[$stage] $m ${safeOrigin(u)} 开始请求'),
+          onHopComplete: (m, u, status) => onProgress?.call(
+              'HTTP 登录[$stage] $m ${safeOrigin(u)} → HTTP $status, elapsedMs=${clock.elapsedMilliseconds}'),
+        );
+        requestCount += response.hops.length;
+        return response;
+      } on NetworkFailureException catch (e) {
+        final cause = e.cause;
+        final dioInfo = cause is DioException ? 'Dio=${cause.type.name}, ' : '';
+        onProgress?.call(
+          'HTTP 登录[$stage] 网络失败：${e.message} [${dioInfo}code=${e.code}]',
+        );
+        throw AuthException('$stage：${e.message}，未自动重试', e.code, e);
+      }
     }
 
     Future<CampusHttpResponse> ssoPostForm(
@@ -146,26 +172,40 @@ class HunauAuthGateway implements AuthGateway {
       bool ajax = false,
       bool followRedirects = true,
     }) async {
-      requestCount++;
-      return client.postForm(
-        uri,
-        fields,
-        referer: referer,
-        followRedirects: followRedirects,
-        maxRedirects: 12,
-        headers: {
-          'Origin': ssoBaseUrl,
-          if (ajax) 'X-Requested-With': 'XMLHttpRequest',
-          'Accept': ajax
-              ? 'application/json'
-              : 'text/html,application/json;q=0.9,*/*;q=0.8',
-        },
-        guard: (u) => _isTrustedUri(u, false),
-      );
+      try {
+        final response = await client.postForm(
+          uri,
+          fields,
+          referer: referer,
+          followRedirects: followRedirects,
+          maxRedirects: 12,
+          headers: {
+            'Origin': ssoBaseUrl,
+            if (ajax) 'X-Requested-With': 'XMLHttpRequest',
+            'Accept': ajax
+                ? 'application/json'
+                : 'text/html,application/json;q=0.9,*/*;q=0.8',
+          },
+          guard: (u) => _isTrustedUri(u, false),
+          onHopStart: (m, u) =>
+              onProgress?.call('HTTP 登录[$stage] $m ${safeOrigin(u)} 开始请求'),
+          onHopComplete: (m, u, status) => onProgress?.call(
+              'HTTP 登录[$stage] $m ${safeOrigin(u)} → HTTP $status, elapsedMs=${clock.elapsedMilliseconds}'),
+        );
+        requestCount += response.hops.length;
+        return response;
+      } on NetworkFailureException catch (e) {
+        final cause = e.cause;
+        final dioInfo = cause is DioException ? 'Dio=${cause.type.name}, ' : '';
+        onProgress?.call(
+          'HTTP 登录[$stage] 网络失败：${e.message} [${dioInfo}code=${e.code}]',
+        );
+        throw AuthException('$stage：${e.message}，未自动重试', e.code, e);
+      }
     }
 
     try {
-      onProgress?.call('HTTP 登录：初始化 SSO');
+      progress('初始化 SSO');
       final page = await ssoGet(
         directPortal ? _fusionLoginUri : _ssoPortalLoginUri,
       );
@@ -210,7 +250,7 @@ class HunauAuthGateway implements AuthGateway {
         );
       }
 
-      onProgress?.call('HTTP 登录：获取一次性密码 token 和公钥');
+      progress('获取一次性密码 token 和公钥');
       final issued = _successfulApi(
         await ssoPostForm(
           state.authBase.resolve('api/verify/othertype'),
@@ -242,7 +282,7 @@ class HunauAuthGateway implements AuthGateway {
         token,
       );
 
-      onProgress?.call('HTTP 登录：校验加密密码');
+      progress('校验加密密码');
       final checked = _successfulApi(
         await ssoPostForm(
           state.authBase.resolve('api/verify/checkAuthcode'),
@@ -278,7 +318,7 @@ class HunauAuthGateway implements AuthGateway {
           .toList()
         ..add(MapEntry(state.signatureField, '$signed:${state.appSignature}'));
 
-      onProgress?.call('HTTP 登录：提交 CAS 签名');
+      progress('提交 CAS 签名');
       late final CampusHttpResponse portal;
       if (directPortal) {
         final submitted = await ssoPostForm(
@@ -302,15 +342,16 @@ class HunauAuthGateway implements AuthGateway {
             'cas_missing_portal_redirect',
           );
         }
-        onProgress?.call('HTTP 登录：直达融合门户授权');
+        progress('直达融合门户授权');
         portal = await ssoGet(
           state.postUri.resolve(location),
           allowPortalRedirects: true,
         );
       } else {
         await ssoPostForm(state.postUri, fields, referer: state.parentUri);
+        progress('验证 SSO 用户信息');
         await _verifySso(ssoGet);
-        onProgress?.call('HTTP 登录：SSO 验证通过，授权融合门户');
+        progress('SSO 验证通过，授权融合门户');
         portal = await ssoGet(_fusionLoginUri, allowPortalRedirects: true);
       }
 
@@ -329,7 +370,7 @@ class HunauAuthGateway implements AuthGateway {
         );
       }
 
-      var profile = PortalIdentity.parse(portal.body);
+      final profile = PortalIdentity.parse(portal.body);
       if (profile != null && profile.username != trimmedUser) {
         throw const AuthException(
           '门户返回的账号与本次登录账号不一致，已停止登录',
@@ -337,17 +378,13 @@ class HunauAuthGateway implements AuthGateway {
         );
       }
       if (directPortal && profile == null) {
-        onProgress?.call('HTTP 登录：门户资料结构未识别，使用 SSO 校验');
+        progress('门户资料结构未识别，使用 SSO 校验');
         await ssoGet(_ssoPortalLoginUri);
-        final userId = await _verifySso(ssoGet);
-        if (userId != null) {
-          profile = PortalIdentity(
-            username: trimmedUser,
-            realName: '',
-            userId: userId,
-          );
-        }
+        await _verifySso(ssoGet);
+      } else if (directPortal) {
+        progress('门户身份校验通过');
       }
+      progress('融合门户授权完成');
 
       if (targetJar != null) {
         targetJar.clear();
@@ -355,6 +392,9 @@ class HunauAuthGateway implements AuthGateway {
       }
 
       clock.stop();
+      onProgress?.call(
+        'HTTP 登录完成：requests=$requestCount, totalMs=${clock.elapsedMilliseconds}',
+      );
       return AuthLoginResult(
         cookieJar: targetJar ?? attemptJar,
         identity: profile,

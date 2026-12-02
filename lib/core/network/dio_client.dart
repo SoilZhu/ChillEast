@@ -1,3 +1,4 @@
+import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart' as dio_cookie;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,9 +88,18 @@ class DioClient {
   /// 获取 Dio 实例
   Dio get dio {
     if (!_initialized) {
-      throw NetworkException('DioClient 未初始化,请先调用 initialize()');
+      throw const NetworkException('DioClient 未初始化,请先调用 initialize()');
     }
     return _dio;
+  }
+
+  /// Wraps the underlying [Dio] instance in a [core.CampusHttpClient] so
+  /// pure-Dart `chilleast_core` gateways share the same transport/adapter.
+  core.CampusHttpClient asCampusHttpClient({core.CampusCookieJar? cookieJar}) {
+    return core.CampusHttpClient(
+      dio: dio,
+      cookieJar: cookieJar,
+    );
   }
   
   /// GET 请求

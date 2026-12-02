@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
@@ -17,6 +19,7 @@ final authServiceProvider = Provider((ref) => AuthService(
       dioClient: ref.watch(dioClientProvider),
       cookieManager: ref.watch(appCookieManagerProvider),
       secureStorage: ref.watch(secureStorageHelperProvider),
+      sessionManager: ref.watch(campusSessionManagerProvider),
     ));
 
 class AuthService {
@@ -25,19 +28,20 @@ class AuthService {
   final DioClient _dioClient;
   final AppCookieManager _cookieManager;
   final SecureStorageHelper _secureStorage;
-  final HttpLoginService _httpLoginService;
+  final HttpLoginService? _customHttpLoginService;
+  final core.CampusSessionManager? _sessionManager;
 
   AuthService({
     DioClient? dioClient,
     AppCookieManager? cookieManager,
     SecureStorageHelper? secureStorage,
     HttpLoginService? httpLoginService,
+    core.CampusSessionManager? sessionManager,
   })  : _dioClient = dioClient ?? DioClient(),
         _cookieManager = cookieManager ?? AppCookieManager(),
         _secureStorage = secureStorage ?? SecureStorageHelper(),
-        _httpLoginService = httpLoginService ??
-            HttpLoginService(
-                onProgress: (message) => _logLoginProgress(message));
+        _customHttpLoginService = httpLoginService,
+        _sessionManager = sessionManager;
 
   PortalIdentity? _lastLoginProfile;
   int _sessionGeneration = 0;
@@ -190,6 +194,7 @@ class AuthService {
     _sessionGeneration++;
     _lastLoginProfile = null;
     _logger.i('🚪 Logging out...');
+    await _sessionManager?.clearSession(clearCredentials: true);
     await _secureStorage.clearAll();
     await _clearCookies();
   }
@@ -218,7 +223,25 @@ class AuthService {
       _logLoginProgress(
           'HTTP 登录[清理旧 Cookie] elapsedMs=${phaseClock.elapsedMilliseconds}');
       phaseClock.reset();
-      final result = await _httpLoginService.login(username, password);
+
+      final HttpLoginResult result;
+      final customService = _customHttpLoginService;
+      final sessionManager = _sessionManager;
+      if (customService != null) {
+        result = await customService.login(username, password);
+      } else if (sessionManager != null) {
+        final coreResult = await sessionManager.loginWithCredentials(
+          username,
+          password,
+          saveCredentials: false,
+          onProgress: _logLoginProgress,
+        );
+        result = HttpLoginService.toHttpLoginResult(coreResult);
+      } else {
+        result = await HttpLoginService(onProgress: _logLoginProgress)
+            .login(username, password);
+      }
+
       _logLoginProgress(
           'HTTP 登录[认证网络链] elapsedMs=${phaseClock.elapsedMilliseconds}, requests=${result.requestCount}');
       phaseClock.reset();
@@ -235,6 +258,12 @@ class AuthService {
       _logLoginProgress(
           'HTTP 登录[发布新 Cookie] elapsedMs=${phaseClock.elapsedMilliseconds}, readyMs=${totalClock.elapsedMilliseconds}');
       _logLoginProgress('HTTP login successful; fresh cookies synchronized');
+    } on core.AuthException catch (error) {
+      _logLoginProgress('HTTP 登录未完成：${error.message}');
+      throw AuthException(error.message, code: error.code);
+    } on core.CampusException catch (error) {
+      _logLoginProgress('HTTP 登录未完成：${error.message}');
+      throw AuthException(error.message, code: error.code);
     } on AppException catch (error) {
       _logLoginProgress('HTTP 登录未完成：${error.message}');
       rethrow;
