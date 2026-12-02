@@ -292,4 +292,55 @@ void main() {
       expect(detail.holdings.first.isAvailable, isTrue);
     });
   });
+
+  group('TimetableHtmlParser', () {
+    test('parseTimetable extracts single and merged course blocks', () {
+      const html = '''
+        <html><body>
+          <table id="timetable">
+            <tr><th>节次</th><th>星期一</th></tr>
+            <tr>
+              <th>第一大节</th>
+              <td>
+                <div id="course1-1-1" class="kbcontent">
+                  高等数学<br/>
+                  <font title="教师">张教授</font>
+                  <font title="周次(节次)">1-16(周)[01-02节]</font>
+                  <font title="教室">十教N101</font>
+                  ----------------------<br>
+                  线性代数<br>
+                  <font title="教师">李老师</font>
+                  <font title="周次(节次)">2-8(周)[01-02节]</font>
+                  <font title="教室">十一教S202</font>
+                </div>
+              </td>
+            </tr>
+          </table>
+        </body></html>
+      ''';
+
+      final courses = TimetableHtmlParser.parseTimetable(html);
+      expect(courses, hasLength(2));
+      expect(courses[0].id, 'course1-1-1_block1');
+      expect(courses[0].name, '高等数学');
+      expect(courses[0].teacher, '张教授');
+      expect(courses[0].classroom, '十教N101');
+      expect(courses[0].weeks, '1-16(周)');
+      expect(courses[0].periods, '01-02');
+      expect(courses[0].dayOfWeek, 1);
+      expect(courses[0].startPeriod, 1);
+      expect(courses[0].endPeriod, 2);
+
+      expect(courses[1].id, 'course1-1-1_block2');
+      expect(courses[1].name, '线性代数');
+      expect(courses[1].teacher, '李老师');
+    });
+
+    test('parseTimetable throws UpstreamChangedException when table is missing', () {
+      expect(
+        () => TimetableHtmlParser.parseTimetable('<html><body>empty</body></html>'),
+        throwsA(isA<UpstreamChangedException>()),
+      );
+    });
+  });
 }

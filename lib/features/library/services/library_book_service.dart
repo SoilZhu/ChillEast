@@ -1,6 +1,5 @@
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
-import 'package:html/dom.dart' show Document;
 
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
@@ -20,11 +19,11 @@ class LibraryBookService {
         logger: appCampusLogger,
       );
 
-  List<LibraryBook> parseBooksFromDocument(Document doc) =>
+  List<LibraryBook> parseBooksFromDocument(dynamic doc) =>
       LibraryBookParser.parseBooksFromDocument(doc);
 
   LibraryBookDetail parseBookDetailFromDocument(
-    Document doc, {
+    dynamic doc, {
     LibraryBook? defaultBook,
   }) =>
       LibraryBookParser.parseBookDetailFromDocument(

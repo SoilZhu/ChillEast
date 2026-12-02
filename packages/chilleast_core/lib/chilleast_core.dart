@@ -51,6 +51,7 @@ export 'src/parsers/notice_parser.dart';
 export 'src/parsers/repair_parser.dart';
 export 'src/parsers/score_parser.dart';
 export 'src/parsers/sunshine_parser.dart';
+export 'src/parsers/timetable_html_parser.dart';
 export 'src/parsers/week_parser.dart';
 export 'src/parsers/ydjwxt_json_parser.dart';
 export 'src/services/campus_card_gateway_impl.dart';
