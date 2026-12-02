@@ -108,6 +108,7 @@ class CampusHttpClient {
     CampusHostGuard? guard,
     List<String>? upgradeInsecureHosts,
     Duration? timeout,
+    void Function(Uri upgraded)? onInsecureUpgrade,
     CancelToken? cancelToken,
   }) {
     return request(
@@ -119,6 +120,7 @@ class CampusHttpClient {
       maxRedirects: maxRedirects,
       guard: guard,
       upgradeInsecureHosts: upgradeInsecureHosts,
+      onInsecureUpgrade: onInsecureUpgrade,
       timeout: timeout,
       cancelToken: cancelToken,
     );
@@ -133,6 +135,9 @@ class CampusHttpClient {
     int maxRedirects = 10,
     CampusHostGuard? guard,
     List<String>? upgradeInsecureHosts,
+    void Function(Uri upgraded)? onInsecureUpgrade,
+    void Function(String method, Uri uri)? onHopStart,
+    void Function(String method, Uri uri, int statusCode)? onHopComplete,
     Duration? timeout,
     CancelToken? cancelToken,
   }) {
@@ -163,6 +168,9 @@ class CampusHttpClient {
       maxRedirects: maxRedirects,
       guard: guard,
       upgradeInsecureHosts: upgradeInsecureHosts,
+      onInsecureUpgrade: onInsecureUpgrade,
+      onHopStart: onHopStart,
+      onHopComplete: onHopComplete,
       timeout: timeout,
       cancelToken: cancelToken,
     );
@@ -234,6 +242,9 @@ class CampusHttpClient {
     int maxRedirects = 10,
     CampusHostGuard? guard,
     List<String>? upgradeInsecureHosts,
+    void Function(Uri upgraded)? onInsecureUpgrade,
+    void Function(String method, Uri uri)? onHopStart,
+    void Function(String method, Uri uri, int statusCode)? onHopComplete,
     Duration? timeout,
     CancelToken? cancelToken,
   }) async {
@@ -247,7 +258,7 @@ class CampusHttpClient {
     final upgradeHosts = upgradeInsecureHosts ?? defaultUpgradeInsecureHosts;
     final hops = <Uri>[];
 
-    for (var hop = 0; hop <= maxRedirects; hop++) {
+    for (var hop = 0; hop < maxRedirects; hop++) {
       if (currentUri.scheme == 'http' &&
           (!currentUri.hasPort || currentUri.port == 80) &&
           currentUri.userInfo.isEmpty &&
@@ -257,6 +268,7 @@ class CampusHttpClient {
           'Upgrading insecure redirect target to HTTPS: ${currentUri.host}',
         );
         currentUri = currentUri.replace(scheme: 'https', port: 443);
+        onInsecureUpgrade?.call(currentUri);
       }
 
       if (guard != null && !guard(currentUri)) {
@@ -286,6 +298,7 @@ class CampusHttpClient {
       }
 
       final Response<List<int>> response;
+      onHopStart?.call(currentMethod, currentUri);
       try {
         response = await _dio.requestUri<List<int>>(
           currentUri,
@@ -310,6 +323,7 @@ class CampusHttpClient {
       cookieJar.absorbFromResponse(currentUri, setCookies);
 
       final status = response.statusCode ?? 0;
+      onHopComplete?.call(currentMethod, currentUri, status);
       final rawBytes = Uint8List.fromList(response.data ?? const <int>[]);
       final responseHeaders = response.headers.map;
 
@@ -470,13 +484,16 @@ class CampusHttpClient {
       code = error.type.name;
       switch (error.type) {
         case DioExceptionType.connectionTimeout:
-          reason = '建立连接超时';
+          final seconds = error.requestOptions.connectTimeout?.inSeconds;
+          reason = '建立连接超时${seconds == null ? '' : '（$seconds 秒）'}';
         case DioExceptionType.sendTimeout:
           reason = '发送请求超时';
         case DioExceptionType.receiveTimeout:
-          reason = '等待服务器响应超时';
+          final seconds = error.requestOptions.receiveTimeout?.inSeconds;
+          reason = '等待服务器响应超时${seconds == null ? '' : '（$seconds 秒）'}';
         case DioExceptionType.badResponse:
-          reason = '服务器返回异常 HTTP 状态';
+          final status = error.response?.statusCode;
+          reason = '服务器返回异常 HTTP 状态${status == null ? '' : ' $status'}';
         case DioExceptionType.cancel:
           reason = '请求已取消';
         case DioExceptionType.connectionError:
