@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker_android/image_picker_android.dart';
@@ -7,6 +8,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../app_settings_bootstrap.dart';
+import '../../core/adapters/host_ports_adapters.dart';
 import '../../core/network/cookie_manager.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/services/analytics_service.dart';
@@ -15,6 +17,8 @@ import '../../core/services/live_scheduler.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/services/update_service.dart';
 import '../../core/services/webview_cache_service.dart';
+import '../../core/storage/local_key_value_store.dart';
+import '../../core/utils/secure_storage_helper.dart';
 import 'background_reschedule_dispatcher.dart';
 
 /// 单个启动任务：只描述"做什么"，不关心"何时调度"。
@@ -81,11 +85,28 @@ Future<void> initializeDateFormats() => Future.wait([
       initializeDateFormatting('ru', null),
     ]);
 
-/// Shared network instances initialized before [runApp] and bound into
-/// [ProviderScope] via `buildAppProviderOverrides()`.
-final AppCookieManager startupCookieManager = AppCookieManager();
-final DioClient startupDioClient =
-    DioClient(cookieManager: startupCookieManager);
+/// Shared network & core API instances initialized before [runApp] and bound
+/// into [ProviderScope] via `buildAppProviderOverrides()`.
+final core.CampusApi startupCampusApi = core.CampusApi(
+  keyValueStore: const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+  authGateway: core.HunauAuthGateway(
+    clientFactory: (jar) =>
+        core.CampusHttpClient(cookieJar: jar, logger: appCampusLogger),
+  ),
+  credentialStore: SecureStorageCredentialStore(SecureStorageHelper()),
+  logger: appCampusLogger,
+);
+
+final AppCookieManager startupCookieManager = AppCookieManager(
+  campusCookieJar: startupCampusApi.cookieJar,
+  keyValueStore: startupCampusApi.keyValueStore,
+  onPersist: startupCampusApi.sessionManager.persistCookies,
+);
+
+final DioClient startupDioClient = DioClient(
+  cookieManager: startupCookieManager,
+  sessionDio: startupCampusApi.sessionDio,
+);
 
 /// 初始化网络客户端；失败只告警，不阻塞启动。
 Future<void> initializeNetwork() async {

@@ -12,11 +12,12 @@ class ExamService {
   final DioClient? _dioClient;
   ExamGatewayImpl? _gatewayCache;
 
-  ExamService({dynamic dioClient})
+  ExamService({dynamic dioClient, ExamGatewayImpl? gateway})
       : _dioOverride = dioClient is Dio ? dioClient : null,
-        _dioClient = dioClient is Dio
+        _dioClient = (gateway != null || dioClient is Dio)
             ? null
-            : (dioClient as DioClient? ?? DioClient());
+            : (dioClient as DioClient? ?? DioClient()),
+        _gatewayCache = gateway;
 
   static const String examListUrl = ExamGatewayImpl.examListUrl;
   static const String mobileUA = ExamGatewayImpl.mobileUA;

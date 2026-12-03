@@ -91,3 +91,4 @@ worker/.dev.vars
 worker/.wrangler/
 worker/worker-configuration.d.ts
 worker
+pubspec_overrides.yaml

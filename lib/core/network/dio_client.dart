@@ -2,6 +2,7 @@ import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart' as dio_cookie;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../adapters/host_ports_adapters.dart';
 import '../constants/app_constants.dart';
 import '../exceptions/app_exceptions.dart';
 import 'cookie_manager.dart';
@@ -9,7 +10,10 @@ import '../utils/app_logger.dart';
 import 'package:logger/logger.dart';
 
 final dioClientProvider = Provider<DioClient>((ref) {
-  return DioClient(cookieManager: ref.watch(appCookieManagerProvider));
+  return DioClient(
+    cookieManager: ref.watch(appCookieManagerProvider),
+    sessionDio: ref.watch(sessionDioProvider),
+  );
 });
 
 /// Dio 网络请求封装
@@ -17,15 +21,23 @@ class DioClient {
   DioClient({
     AppCookieManager? cookieManager,
     Logger? logger,
+    core.SessionDio? sessionDio,
   })  : _cookieManager = cookieManager ?? AppCookieManager(),
-        _logger = logger ?? AppLogger.instance;
+        _logger = logger ?? AppLogger.instance,
+        _sessionDio = sessionDio;
 
   DioClient.withDeps({
     AppCookieManager? cookieManager,
     Logger? logger,
-  }) : this(cookieManager: cookieManager, logger: logger);
+    core.SessionDio? sessionDio,
+  }) : this(
+          cookieManager: cookieManager,
+          logger: logger,
+          sessionDio: sessionDio,
+        );
 
   final AppCookieManager _cookieManager;
+  final core.SessionDio? _sessionDio;
   late Dio _dio;
   final Logger _logger;
   bool _initialized = false;
@@ -45,40 +57,61 @@ class DioClient {
 
   Future<void> _doInitialize() async {
     try {
-      // 初始化 CookieManager
+      // 初始化 CookieManager（用于 WebView 同步）
       await _cookieManager.initialize();
-      
-      // 创建 Dio 实例
-      _dio = Dio(BaseOptions(
-        baseUrl: AppConstants.portalBaseUrl,
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 15),
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36 Edg/147.0.0.0',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-          'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-        },
-        followRedirects: true, // 启用自动重定向，CAS 登录需要跟随 302
-        maxRedirects: 10, // 最大重定向次数
-        validateStatus: (status) => status != null && status < 500, // 接受所有非 5xx 状态码
-      ));
-      
-      // 添加 Cookie 管理器拦截器
-      _dio.interceptors.add(dio_cookie.CookieManager(_cookieManager.dioCookieJar));
-      
-      // 添加日志拦截器 (精简版：仅记录请求行和错误，并强制使用 UTF-8 输出)
-      _dio.interceptors.add(LogInterceptor(
-        request: true,
-        requestHeader: false,
-        requestBody: false,
-        responseHeader: false,
-        responseBody: false,
-        error: true,
-        logPrint: (obj) => _logger.d(obj.toString()),
-      ));
-      
+
+      final sharedSessionDio = _sessionDio;
+      if (sharedSessionDio != null) {
+        // 复用 chilleast_core 的 SessionDio，彻底消灭双 Cookie 体系
+        _dio = sharedSessionDio.dio;
+        if (!_dio.interceptors.any((i) => i is LogInterceptor)) {
+          _dio.interceptors.add(LogInterceptor(
+            request: true,
+            requestHeader: false,
+            requestBody: false,
+            responseHeader: false,
+            responseBody: false,
+            error: true,
+            logPrint: (obj) => _logger.d(obj.toString()),
+          ));
+        }
+      } else {
+        // 兼容未注入 SessionDio 的独立单元测试
+        _dio = Dio(BaseOptions(
+          baseUrl: AppConstants.portalBaseUrl,
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36 Edg/147.0.0.0',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+            'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+          },
+          followRedirects: true, // 启用自动重定向，CAS 登录需要跟随 302
+          maxRedirects: 10, // 最大重定向次数
+          validateStatus: (status) => status != null && status < 500, // 接受所有非 5xx 状态码
+        ));
+
+        // 添加 Cookie 管理器拦截器
+        _dio.interceptors.add(dio_cookie.CookieManager(_cookieManager.dioCookieJar));
+
+        // 添加日志拦截器 (精简版：仅记录请求行和错误，并强制使用 UTF-8 输出)
+        _dio.interceptors.add(LogInterceptor(
+          request: true,
+          requestHeader: false,
+          requestBody: false,
+          responseHeader: false,
+          responseBody: false,
+          error: true,
+          logPrint: (obj) => _logger.d(obj.toString()),
+        ));
+      }
+
       _initialized = true;
-      _logger.i('DioClient initialized successfully');
+      _logger.i(
+        sharedSessionDio != null
+            ? 'DioClient initialized with shared SessionDio'
+            : 'DioClient initialized successfully',
+      );
     } catch (e) {
       _logger.e('Failed to initialize DioClient: $e');
       throw NetworkException('DioClient 初始化失败: $e');

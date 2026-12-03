@@ -5,18 +5,19 @@ import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
 
 final classroomServiceProvider = Provider<ClassroomService>((ref) {
-  return ClassroomService(dioClient: ref.watch(dioClientProvider));
+  return ClassroomService(gateway: ref.watch(campusApiProvider).classrooms);
 });
 
-/// 空教室查询服务（委托给 `chilleast_core` 的 [ClassroomGatewayImpl]）。
+/// 空教室查询服务（委托给 `chilleast_core` 的 [ClassroomGateway]）。
 class ClassroomService {
   final DioClient _dioClient;
-  ClassroomGatewayImpl? _gatewayCache;
+  ClassroomGateway? _gatewayCache;
 
-  ClassroomService({DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+  ClassroomService({DioClient? dioClient, ClassroomGateway? gateway})
+      : _dioClient = dioClient ?? DioClient(),
+        _gatewayCache = gateway;
 
-  ClassroomGatewayImpl get _gateway =>
+  ClassroomGateway get _gateway =>
       _gatewayCache ??= ClassroomGatewayImpl(
         dio: _dioClient.dio,
         logger: appCampusLogger,

@@ -89,12 +89,22 @@ final authGatewayProvider = Provider<AuthGateway>((ref) {
   );
 });
 
-/// Riverpod provider for [CampusSessionManager] wired to Flutter [HostPorts].
-final campusSessionManagerProvider = Provider<CampusSessionManager>((ref) {
-  return CampusSessionManager(
+/// Riverpod provider for the unified [CampusApi] composition root.
+final campusApiProvider = Provider<CampusApi>((ref) {
+  return CampusApi(
+    keyValueStore: ref.watch(keyValueStoreProvider),
     authGateway: ref.watch(authGatewayProvider),
     credentialStore: ref.watch(credentialStoreProvider),
-    keyValueStore: ref.watch(keyValueStoreProvider),
     logger: ref.watch(campusLoggerProvider),
   );
+});
+
+/// Riverpod provider for [CampusSessionManager] backed by [campusApiProvider].
+final campusSessionManagerProvider = Provider<CampusSessionManager>((ref) {
+  return ref.watch(campusApiProvider).sessionManager;
+});
+
+/// Riverpod provider for the shared [SessionDio] backed by [campusApiProvider].
+final sessionDioProvider = Provider<SessionDio>((ref) {
+  return ref.watch(campusApiProvider).sessionDio;
 });

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
 import '../models/library_models.dart';
 import '../models/library_book_models.dart';
@@ -13,11 +14,13 @@ final libraryRescheduleNotificationsProvider =
     Provider<Future<void> Function()?>((ref) => null);
 
 final libraryServiceProvider = Provider<LibraryService>((ref) {
-  return LibraryService(dioClient: ref.watch(dioClientProvider));
+  return LibraryService(gateway: ref.watch(campusApiProvider).library);
 });
 
 final libraryBookServiceProvider = Provider<LibraryBookService>((ref) {
-  return LibraryBookService(dioClient: ref.watch(dioClientProvider));
+  return LibraryBookService(
+    gateway: ref.watch(campusApiProvider).libraryBooks,
+  );
 });
 
 /// 本地缓存的图书馆有效预约列表 Provider

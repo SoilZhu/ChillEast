@@ -1,8 +1,9 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/network/cookie_manager.dart';
-import '../../../core/network/dio_client.dart';
 import '../../../core/state/auth_state.dart';
 import '../models/exam_schedule_model.dart';
 import '../services/exam_service.dart';
@@ -15,8 +16,9 @@ import 'package:intl/intl.dart';
 final examRescheduleNotificationsProvider =
     Provider<Future<void> Function()?>((ref) => null);
 
-final examServiceProvider =
-    Provider((ref) => ExamService(dioClient: ref.watch(dioClientProvider)));
+final examServiceProvider = Provider((ref) => ExamService(
+      gateway: ref.watch(campusApiProvider).exams as ExamGatewayImpl,
+    ));
 final examStorageProvider = Provider(
   (ref) => ExamStorage(
     onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),

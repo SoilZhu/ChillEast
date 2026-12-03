@@ -6,23 +6,25 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/services/ydjwxt_auth_service.dart';
 
 final scoreServiceProvider = Provider<ScoreService>((ref) => ScoreService(
-      dioClient: ref.watch(dioClientProvider),
+      gateway: ref.watch(campusApiProvider).scores,
       authService: ref.watch(ydjwxtAuthServiceProvider),
     ));
 
-/// 成绩查询服务（委托给 `chilleast_core` 的 [ScoreGatewayImpl]）。
+/// 成绩查询服务（委托给 `chilleast_core` 的 [ScoreGateway]）。
 class ScoreService {
   final DioClient _dioClient;
   final YdjwxtAuthService _authService;
-  ScoreGatewayImpl? _gatewayCache;
+  ScoreGateway? _gatewayCache;
 
   ScoreService({
     DioClient? dioClient,
     YdjwxtAuthService? authService,
+    ScoreGateway? gateway,
   })  : _dioClient = dioClient ?? DioClient(),
-        _authService = authService ?? YdjwxtAuthService();
+        _authService = authService ?? YdjwxtAuthService(),
+        _gatewayCache = gateway;
 
-  ScoreGatewayImpl get _gateway => _gatewayCache ??= ScoreGatewayImpl(
+  ScoreGateway get _gateway => _gatewayCache ??= ScoreGatewayImpl(
         dio: _dioClient.dio,
         tokenDelegate: _authService,
         logger: appCampusLogger,

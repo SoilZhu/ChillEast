@@ -3,18 +3,19 @@ import 'package:chilleast_core/chilleast_core.dart';
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
 
-/// 图书馆座位预约服务（委托给 `chilleast_core` 的 [LibraryGatewayImpl]）。
+/// 图书馆座位预约服务（委托给 `chilleast_core` 的 [LibraryGateway]）。
 class LibraryService {
   static const String deptIdEnc = LibraryGatewayImpl.defaultDeptIdEnc;
   static const String officeBase = LibraryGatewayImpl.defaultOfficeBase;
 
   final DioClient _dioClient;
-  LibraryGatewayImpl? _gatewayCache;
+  LibraryGateway? _gatewayCache;
 
-  LibraryService({DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+  LibraryService({DioClient? dioClient, LibraryGateway? gateway})
+      : _dioClient = dioClient ?? DioClient(),
+        _gatewayCache = gateway;
 
-  LibraryGatewayImpl get _gateway => _gatewayCache ??= LibraryGatewayImpl(
+  LibraryGateway get _gateway => _gatewayCache ??= LibraryGatewayImpl(
         dio: _dioClient.dio,
         logger: appCampusLogger,
       );

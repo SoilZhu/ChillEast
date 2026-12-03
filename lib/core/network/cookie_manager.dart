@@ -1,31 +1,50 @@
 import 'dart:io' as io;
+import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+import '../adapters/host_ports_adapters.dart';
 import '../constants/app_constants.dart';
 import '../exceptions/app_exceptions.dart';
 import 'package:logger/logger.dart';
 
-final appCookieManagerProvider =
-    Provider<AppCookieManager>((ref) => AppCookieManager());
+final appCookieManagerProvider = Provider<AppCookieManager>((ref) {
+  final api = ref.watch(campusApiProvider);
+  return AppCookieManager(
+    campusCookieJar: api.cookieJar,
+    keyValueStore: ref.watch(keyValueStoreProvider),
+    onPersist: api.sessionManager.persistCookies,
+  );
+});
 
 /// 全局 Cookie 管理器
 /// 负责在 Dio 和 InAppWebView 之间同步和持久化 Cookie
 class AppCookieManager {
-  AppCookieManager({Logger? logger}) : _logger = logger ?? Logger();
+  AppCookieManager({
+    Logger? logger,
+    core.CampusCookieJar? campusCookieJar,
+    core.KeyValueStore? keyValueStore,
+    Future<void> Function()? onPersist,
+  })  : _logger = logger ?? Logger(),
+        _campusCookieJar = campusCookieJar,
+        _keyValueStore = keyValueStore,
+        _onPersist = onPersist;
 
   final Logger _logger;
-  
-  // Dio 的 CookieJar
-  late PersistCookieJar _dioCookieJar;
-  
+  final core.CampusCookieJar? _campusCookieJar;
+  final core.KeyValueStore? _keyValueStore;
+  final Future<void> Function()? _onPersist;
+
+  // Dio 的 CookieJar（优先共享 CampusCookieJar，消除双 Cookie 体系）
+  late CookieJar _dioCookieJar;
+
   // InAppWebView 的 CookieManager
   late webview.CookieManager _webViewCookieManager;
-  
+
   bool _initialized = false;
   Future<void>? _initFuture;
-  
+
   /// 初始化 CookieManager
   Future<void> initialize() async {
     if (_initialized) return;
@@ -40,29 +59,48 @@ class AppCookieManager {
 
   Future<void> _doInitialize() async {
     try {
-      // 获取应用文档目录 (可写)
-      final appDocDir = await getApplicationDocumentsDirectory();
-      final cookiePath = '${appDocDir.path}/.cookies';
-      
-      // 初始化 Dio CookieJar
-      _dioCookieJar = PersistCookieJar(
-        ignoreExpires: false,
-        storage: FileStorage(cookiePath),
-      );
-      
+      final sharedJar = _campusCookieJar;
+      if (sharedJar != null) {
+        if (sharedJar.isEmpty && _keyValueStore != null) {
+          try {
+            final raw = await _keyValueStore!
+                .getString(core.CampusSessionManager.defaultCookieStorageKey);
+            if (raw != null && raw.isNotEmpty) {
+              final restored = core.CampusCookieJar.fromJsonString(raw);
+              sharedJar.setCookies(restored.allCookies);
+            }
+          } catch (e) {
+            _logger.w('⚠️ Failed to restore CampusCookieJar: $e');
+          }
+        }
+        _dioCookieJar = core.JarBackedCookieStore(sharedJar);
+      } else {
+        // 兼容未注入 CampusCookieJar 的独立单元测试
+        final appDocDir = await getApplicationDocumentsDirectory();
+        final cookiePath = '${appDocDir.path}/.cookies';
+        _dioCookieJar = PersistCookieJar(
+          ignoreExpires: false,
+          storage: FileStorage(cookiePath),
+        );
+      }
+
       // 初始化 WebView CookieManager
       _webViewCookieManager = webview.CookieManager.instance();
-      
+
       _initialized = true;
-      _logger.i('AppCookieManager initialized successfully at: $cookiePath');
+      _logger.i(
+        sharedJar != null
+            ? 'AppCookieManager initialized with shared CampusCookieJar'
+            : 'AppCookieManager initialized with PersistCookieJar fallback',
+      );
     } catch (e) {
       _logger.e('Failed to initialize AppCookieManager: $e');
       throw CookieException('CookieManager 初始化失败: $e');
     }
   }
-  
+
   /// 获取 Dio CookieJar
-  PersistCookieJar get dioCookieJar {
+  CookieJar get dioCookieJar {
     if (!_initialized) {
       throw const CookieException('CookieManager 未初始化,请先调用 initialize()');
     }
@@ -93,6 +131,7 @@ class AppCookieManager {
 
       // 清除 WebView 中的所有 Cookie
       await _webViewCookieManager.deleteAllCookies();
+      await _onPersist?.call();
 
       _logger.i('✅ SSO and Portal cookies cleared successfully');
     } catch (e) {
@@ -131,6 +170,7 @@ class AppCookieManager {
       for (final entry in storageBatches.entries) {
         await _dioCookieJar.saveFromResponse(entry.key, entry.value);
       }
+      await _onPersist?.call();
       final storageMs = clock.elapsedMilliseconds;
       clock.reset();
       final groups = webViewGroups.values.toList();
@@ -189,7 +229,8 @@ class AppCookieManager {
       // 清除 WebView 中的所有 Cookie
       await _webViewCookieManager.deleteAllCookies();
       _logger.d('WebView cookies cleared');
-      
+      await _onPersist?.call();
+
       _logger.i('✅ All cookies cleared successfully');
     } catch (e) {
       _logger.e('Failed to clear all cookies: $e');
@@ -211,6 +252,9 @@ class AppCookieManager {
       dioCookie.domain = cookie.domain ?? Uri.parse(url).host;
       dioCookie.path = cookie.path ?? '/';
       await _dioCookieJar.saveFromResponse(Uri.parse(url), [dioCookie]);
+    }
+    if (cookies.isNotEmpty) {
+      await _onPersist?.call();
     }
     _logger.d('🍪 Synced ${cookies.length} cookies from $url (narrow)');
     return cookies.length;

@@ -17,7 +17,7 @@ export 'package:chilleast_core/chilleast_core.dart' show TimetableSyncResult;
 
 final ydjwxtServiceProvider = Provider<YdjwxtService>((ref) {
   return YdjwxtService(
-    dioClient: ref.watch(dioClientProvider),
+    gateway: ref.watch(campusApiProvider).timetable,
     authService: ref.watch(ydjwxtAuthServiceProvider),
     ruleService: ref.watch(timetableRuleServiceProvider),
   );
@@ -28,17 +28,19 @@ class YdjwxtService {
     DioClient? dioClient,
     YdjwxtAuthService? authService,
     TimetableRuleService? ruleService,
+    TimetableGateway? gateway,
   })  : _dioClient = dioClient ?? DioClient(),
         _authService = authService ?? YdjwxtAuthService(),
-        _ruleService = ruleService ?? TimetableRuleService();
+        _ruleService = ruleService ?? TimetableRuleService(),
+        _gatewayCache = gateway;
 
   final _logger = AppLogger.instance;
   final DioClient _dioClient;
   final YdjwxtAuthService _authService;
   final TimetableRuleService _ruleService;
-  TimetableGatewayImpl? _gatewayCache;
+  TimetableGateway? _gatewayCache;
 
-  TimetableGatewayImpl get _gateway => _gatewayCache ??= TimetableGatewayImpl(
+  TimetableGateway get _gateway => _gatewayCache ??= TimetableGatewayImpl(
         dio: _dioClient.dio,
         tokenDelegate: _authService,
         logger: appCampusLogger,

@@ -4,16 +4,17 @@ import 'package:dio/dio.dart';
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
 
-/// 图书馆藏书检索服务（委托给 `chilleast_core` 的 [LibraryBookGatewayImpl]）。
+/// 图书馆藏书检索服务（委托给 `chilleast_core` 的 [LibraryBookGateway]）。
 class LibraryBookService {
   static const String baseUrl = LibraryBookGatewayImpl.defaultBaseUrl;
   final DioClient _dioClient;
-  LibraryBookGatewayImpl? _gatewayCache;
+  LibraryBookGateway? _gatewayCache;
 
-  LibraryBookService({DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+  LibraryBookService({DioClient? dioClient, LibraryBookGateway? gateway})
+      : _dioClient = dioClient ?? DioClient(),
+        _gatewayCache = gateway;
 
-  LibraryBookGatewayImpl get _gateway =>
+  LibraryBookGateway get _gateway =>
       _gatewayCache ??= LibraryBookGatewayImpl(
         dio: _dioClient.dio,
         logger: appCampusLogger,

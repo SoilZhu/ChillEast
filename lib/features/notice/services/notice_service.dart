@@ -6,25 +6,26 @@ import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
 
 final noticeServiceProvider = Provider<NoticeService>((ref) => NoticeService(
-      dioClient: ref.watch(dioClientProvider),
-      cookieManager: ref.watch(appCookieManagerProvider),
+      gateway: ref.watch(campusApiProvider).notices,
     ));
 
-/// 通知公告服务（委托给 `chilleast_core` 的 [NoticeGatewayImpl]）。
+/// 通知公告服务（委托给 `chilleast_core` 的 [NoticeGateway]）。
 class NoticeService {
   final DioClient _dioClient;
   // Kept for constructor compatibility with callers/tests.
   // ignore: unused_field
   final AppCookieManager _cookieManager;
-  NoticeGatewayImpl? _gatewayCache;
+  NoticeGateway? _gatewayCache;
 
   NoticeService({
     DioClient? dioClient,
     AppCookieManager? cookieManager,
+    NoticeGateway? gateway,
   })  : _dioClient = dioClient ?? DioClient(),
-        _cookieManager = cookieManager ?? AppCookieManager();
+        _cookieManager = cookieManager ?? AppCookieManager(),
+        _gatewayCache = gateway;
 
-  NoticeGatewayImpl get _gateway => _gatewayCache ??= NoticeGatewayImpl(
+  NoticeGateway get _gateway => _gatewayCache ??= NoticeGatewayImpl(
         dio: _dioClient.dio,
         logger: appCampusLogger,
       );

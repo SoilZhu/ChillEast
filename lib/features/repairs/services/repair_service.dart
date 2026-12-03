@@ -6,17 +6,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/state/auth_state.dart';
-import '../../../core/state/session_lifecycle_registry.dart';
 
 final repairServiceProvider = Provider<RepairService>((ref) => RepairService(
       const AuthState.initial(),
-      authGetter: () => ref.read(authStateProvider),
-      dioClient: ref.watch(dioClientProvider),
-      cookieManager: ref.watch(appCookieManagerProvider),
-      reauthenticate: ref.read(sessionAuthGatewayProvider).silentLogin,
+      gateway: ref.watch(campusApiProvider).repair,
     ));
 
 class RepairException implements Exception {
@@ -49,7 +46,7 @@ class RepairService {
   final DioClient? _dioClient;
   final AppCookieManager _cookieManager;
   final Future<void> Function()? _reauthenticate;
-  RepairGatewayImpl? _gatewayCache;
+  RepairGateway? _gatewayCache;
 
   RepairService(
     this._fallbackAuth, {
@@ -58,11 +55,14 @@ class RepairService {
     DioClient? dioClient,
     AppCookieManager? cookieManager,
     Future<void> Function()? reauthenticate,
+    RepairGateway? gateway,
   })  : _authGetter = authGetter,
         _dioOverride = dio,
-        _dioClient = dio != null ? null : (dioClient ?? DioClient()),
+        _dioClient =
+            (gateway != null || dio != null) ? null : (dioClient ?? DioClient()),
         _cookieManager = cookieManager ?? AppCookieManager(),
-        _reauthenticate = reauthenticate;
+        _reauthenticate = reauthenticate,
+        _gatewayCache = gateway;
 
   AuthState get auth => _authGetter?.call() ?? _fallbackAuth;
 
@@ -76,7 +76,7 @@ class RepairService {
 
   void invalidateSession() => _gateway.invalidateSession();
 
-  RepairGatewayImpl get _gateway => _gatewayCache ??= RepairGatewayImpl(
+  RepairGateway get _gateway => _gatewayCache ??= RepairGatewayImpl(
         dio: _dioOverride ?? _dioClient!.dio,
         getUid: () => auth.uid,
         getRealName: () => auth.realName,

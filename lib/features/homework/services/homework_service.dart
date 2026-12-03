@@ -5,18 +5,19 @@ import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
 
 final homeworkServiceProvider = Provider<HomeworkService>((ref) {
-  return HomeworkService(dioClient: ref.watch(dioClientProvider));
+  return HomeworkService(gateway: ref.watch(campusApiProvider).homework);
 });
 
-/// 作业查询服务（委托给 `chilleast_core` 的 [HomeworkGatewayImpl]）。
+/// 作业查询服务（委托给 `chilleast_core` 的 [HomeworkGateway]）。
 class HomeworkService {
-  HomeworkService({DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+  HomeworkService({DioClient? dioClient, HomeworkGateway? gateway})
+      : _dioClient = dioClient ?? DioClient(),
+        _gatewayCache = gateway;
 
   final DioClient _dioClient;
-  HomeworkGatewayImpl? _gatewayCache;
+  HomeworkGateway? _gatewayCache;
 
-  HomeworkGatewayImpl get _gateway => _gatewayCache ??= HomeworkGatewayImpl(
+  HomeworkGateway get _gateway => _gatewayCache ??= HomeworkGatewayImpl(
         dio: _dioClient.dio,
         logger: appCampusLogger,
       );

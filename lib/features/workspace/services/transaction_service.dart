@@ -9,19 +9,23 @@ export '../models/transaction_model.dart';
 
 final transactionServiceProvider = Provider((ref) => TransactionService(
       ref,
-      dioClient: ref.watch(dioClientProvider),
+      gateway: ref.watch(campusApiProvider).transactions,
     ));
 
-/// 校园卡流水查询服务（委托给 `chilleast_core` 的 [TransactionGatewayImpl]）。
+/// 校园卡流水查询服务（委托给 `chilleast_core` 的 [TransactionGateway]）。
 class TransactionService {
   final Ref _ref;
   final DioClient _dioClient;
-  TransactionGatewayImpl? _gatewayCache;
+  TransactionGateway? _gatewayCache;
 
-  TransactionService(this._ref, {DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+  TransactionService(
+    this._ref, {
+    DioClient? dioClient,
+    TransactionGateway? gateway,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _gatewayCache = gateway;
 
-  TransactionGatewayImpl get _gateway =>
+  TransactionGateway get _gateway =>
       _gatewayCache ??= TransactionGatewayImpl(
         dio: _dioClient.dio,
         sessionDelegate: _ref.read(campusCardServiceProvider).gateway,

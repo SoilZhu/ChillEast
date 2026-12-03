@@ -2,8 +2,8 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
-import '../../../core/state/session_lifecycle_registry.dart';
 
 /// Overridable hook for XGXT CAS re-login, wired at app startup so
 /// `features/questionnaire` never imports `features/xgxt`.
@@ -11,9 +11,7 @@ final questionnaireXgxtReloginProvider =
     Provider<Future<void> Function()?>((ref) => null);
 
 final questionnaireServiceProvider = Provider((ref) => QuestionnaireService(
-      dioClient: ref.watch(dioClientProvider),
-      reauthenticate: ref.read(sessionAuthGatewayProvider).silentLogin,
-      xgxtRelogin: ref.watch(questionnaireXgxtReloginProvider),
+      gateway: ref.watch(campusApiProvider).questionnaire,
     ));
 
 class QuestionnaireException implements Exception {
@@ -23,25 +21,28 @@ class QuestionnaireException implements Exception {
   String toString() => message;
 }
 
-/// 学工问卷服务（委托给 `chilleast_core` 的 [QuestionnaireGatewayImpl]）。
+/// 学工问卷服务（委托给 `chilleast_core` 的 [QuestionnaireGateway]）。
 class QuestionnaireService {
   final Dio? _client;
   final DioClient? _dioClient;
   final Future<void> Function()? _reauthenticate;
   final Future<void> Function()? _xgxtRelogin;
-  QuestionnaireGatewayImpl? _gatewayCache;
+  QuestionnaireGateway? _gatewayCache;
 
   QuestionnaireService({
     Dio? dio,
     DioClient? dioClient,
     Future<void> Function()? reauthenticate,
     Future<void> Function()? xgxtRelogin,
+    QuestionnaireGateway? gateway,
   })  : _client = dio,
-        _dioClient = dio != null ? null : (dioClient ?? DioClient()),
+        _dioClient =
+            (gateway != null || dio != null) ? null : (dioClient ?? DioClient()),
         _reauthenticate = reauthenticate,
-        _xgxtRelogin = xgxtRelogin;
+        _xgxtRelogin = xgxtRelogin,
+        _gatewayCache = gateway;
 
-  QuestionnaireGatewayImpl get _gateway =>
+  QuestionnaireGateway get _gateway =>
       _gatewayCache ??= QuestionnaireGatewayImpl(
         dio: _client ?? _dioClient!.dio,
         reauthenticate: _reauthenticate,

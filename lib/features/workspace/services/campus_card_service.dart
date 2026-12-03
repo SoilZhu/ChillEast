@@ -16,8 +16,7 @@ export 'package:chilleast_core/chilleast_core.dart'
         WeChatPayStatusResult;
 
 final campusCardServiceProvider = Provider((ref) => CampusCardService(
-      dioClient: ref.watch(dioClientProvider),
-      cookieManager: ref.watch(appCookieManagerProvider),
+      gateway: ref.watch(campusApiProvider).campusCard as CampusCardGatewayImpl,
       keyValueStore: ref.watch(keyValueStoreProvider),
     ));
 
@@ -37,10 +36,12 @@ class CampusCardService {
     DioClient? dioClient,
     AppCookieManager? cookieManager,
     KeyValueStore? keyValueStore,
+    CampusCardGatewayImpl? gateway,
   })  : _dioClient = dioClient ?? DioClient(),
         _cookieManager = cookieManager ?? AppCookieManager(),
         _keyValueStore = keyValueStore ??
-            const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore());
+            const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+        _gatewayCache = gateway;
 
   CampusCardGatewayImpl _buildGateway(Dio dio) => CampusCardGatewayImpl(
         dio: dio,
@@ -103,6 +104,7 @@ class CampusCardService {
     final result = <String, dynamic>{
       'qrBase64': code.qrBase64,
       'paycode': code.paycode,
+      'info': code.info,
       'infoText': code.info,
       'openid': code.openid ?? openid,
     };

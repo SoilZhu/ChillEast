@@ -8,7 +8,7 @@ export 'package:chilleast_core/chilleast_core.dart'
     show CloudiskSession, CloudiskListResult;
 
 final cloudiskServiceProvider = Provider<CloudiskService>((ref) {
-  return CloudiskService(dioClient: ref.watch(dioClientProvider));
+  return CloudiskService(gateway: ref.watch(campusApiProvider).cloudisk);
 });
 
 /// 学习通云盘操作异常
@@ -24,7 +24,7 @@ class CloudiskAuthException extends CloudiskException {
   const CloudiskAuthException(super.message);
 }
 
-/// 学习通云盘服务（委托给 `chilleast_core` 的 [CloudiskGatewayImpl]）。
+/// 学习通云盘服务（委托给 `chilleast_core` 的 [CloudiskGateway]）。
 class CloudiskService {
   static const String host = 'https://pan-yz.cldisk.com';
   static const String schoolFid = '128516';
@@ -33,12 +33,13 @@ class CloudiskService {
       '$host/pcuserpan/upload?bigFile=0&yunpanFidEnc=&barrierFree=false&isSuperstarfirefly=';
 
   final DioClient _dioClient;
-  CloudiskGatewayImpl? _gatewayCache;
+  CloudiskGateway? _gatewayCache;
 
-  CloudiskService({DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+  CloudiskService({DioClient? dioClient, CloudiskGateway? gateway})
+      : _dioClient = dioClient ?? DioClient(),
+        _gatewayCache = gateway;
 
-  CloudiskGatewayImpl get _gateway => _gatewayCache ??= CloudiskGatewayImpl(
+  CloudiskGateway get _gateway => _gatewayCache ??= CloudiskGatewayImpl(
         dio: _dioClient.dio,
         logger: appCampusLogger,
       );

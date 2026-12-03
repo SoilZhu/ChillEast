@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/adapters/host_ports_adapters.dart';
 import '../../core/contracts/agenda_contracts.dart';
 import '../../core/contracts/backup_contracts.dart';
 import '../../core/contracts/settings_contracts.dart';
@@ -79,13 +80,18 @@ class AppCloudBackupHook implements CloudBackupHook {
 }
 
 Future<void> appCloudSessionRelogin(String username, String password) async {
-  await HttpLoginService().login(username, password);
+  await startupCampusApi.sessionManager.loginWithCredentials(
+    username,
+    password,
+    saveCredentials: false,
+  );
 }
 
 /// Core infrastructure and cross-feature contract overrides.
 List<Override> buildCoreContractOverrides() {
   return [
-    // Network singletons initialized during AppBootstrap
+    // Network & core API singletons initialized during AppBootstrap
+    campusApiProvider.overrideWithValue(startupCampusApi),
     appCookieManagerProvider.overrideWithValue(startupCookieManager),
     dioClientProvider.overrideWithValue(startupDioClient),
 

@@ -2,12 +2,11 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
-import '../../../core/state/session_lifecycle_registry.dart';
 
 final sunshineServiceProvider = Provider((ref) => SunshineService(
-      dioClient: ref.watch(dioClientProvider),
-      reauthenticate: ref.read(sessionAuthGatewayProvider).silentLogin,
+      gateway: ref.watch(campusApiProvider).sunshine,
     ));
 
 class SunshineException implements Exception {
@@ -17,7 +16,7 @@ class SunshineException implements Exception {
   String toString() => message;
 }
 
-/// 阳光服务（委托给 `chilleast_core` 的 [SunshineGatewayImpl]）。
+/// 阳光服务（委托给 `chilleast_core` 的 [SunshineGateway]）。
 class SunshineService {
   static const String baseUrl = SunshineGatewayImpl.defaultBaseUrl;
   static const String authorizationUrl =
@@ -26,17 +25,20 @@ class SunshineService {
   final Dio? _client;
   final DioClient? _dioClient;
   final Future<void> Function()? _reauthenticate;
-  SunshineGatewayImpl? _gatewayCache;
+  SunshineGateway? _gatewayCache;
 
   SunshineService({
     Dio? dio,
     DioClient? dioClient,
     Future<void> Function()? reauthenticate,
+    SunshineGateway? gateway,
   })  : _client = dio,
-        _dioClient = dio != null ? null : (dioClient ?? DioClient()),
-        _reauthenticate = reauthenticate;
+        _dioClient =
+            (gateway != null || dio != null) ? null : (dioClient ?? DioClient()),
+        _reauthenticate = reauthenticate,
+        _gatewayCache = gateway;
 
-  SunshineGatewayImpl get _gateway => _gatewayCache ??= SunshineGatewayImpl(
+  SunshineGateway get _gateway => _gatewayCache ??= SunshineGatewayImpl(
         dio: _client ?? _dioClient!.dio,
         reauthenticate: _reauthenticate,
       );

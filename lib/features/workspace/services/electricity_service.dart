@@ -28,7 +28,7 @@ class _CampusCardSessionDelegate implements ElectricitySessionDelegate {
     if (force ||
         _cardService.openid == null ||
         _cardService.cachedInfo == null) {
-      await _cardService.fetchRechargeInfo(isRetry: force);
+      await _cardService.ensureCardPayAuthenticated(force: force);
     }
     return _cardService.openid;
   }
