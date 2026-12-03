@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../adapters/host_ports_adapters.dart';
 import '../constants/app_constants.dart';
 import '../network/cookie_manager.dart';
 import '../utils/app_logger.dart';
@@ -10,17 +11,24 @@ import '../utils/app_logger.dart';
 final ydjwxtAuthServiceProvider = Provider<YdjwxtAuthService>((ref) {
   return YdjwxtAuthService(
     cookieManager: ref.watch(appCookieManagerProvider),
+    sessionManager: ref.watch(campusSessionManagerProvider),
   );
 });
 
 class YdjwxtAuthService implements YdjwxtTokenDelegate {
-  YdjwxtAuthService({AppCookieManager? cookieManager})
-      : _cookieManager = cookieManager ?? AppCookieManager();
+  YdjwxtAuthService({
+    AppCookieManager? cookieManager,
+    CampusSessionManager? sessionManager,
+  })  : _cookieManager = cookieManager ?? AppCookieManager(),
+        _sessionManager = sessionManager;
 
-  YdjwxtAuthService.withDeps({AppCookieManager? cookieManager})
-      : this(cookieManager: cookieManager);
+  YdjwxtAuthService.withDeps({
+    AppCookieManager? cookieManager,
+    CampusSessionManager? sessionManager,
+  }) : this(cookieManager: cookieManager, sessionManager: sessionManager);
 
   final AppCookieManager _cookieManager;
+  final CampusSessionManager? _sessionManager;
 
   final _logger = AppLogger.instance;
   String? _cachedToken;
@@ -28,10 +36,23 @@ class YdjwxtAuthService implements YdjwxtTokenDelegate {
   Future<String>? _ongoingAuthFuture;
 
   /// 获取移动教务系统的 Token (支持缓存与自动刷新)
+  @override
   Future<String> getToken({bool forceRefresh = false}) async {
     if (!forceRefresh && _cachedToken != null && _isTokenValid(_cachedToken!)) {
       _logger.d('🔑 Using cached YDJWXT token');
       return _cachedToken!;
+    }
+
+    final manager = _sessionManager;
+    if (manager != null) {
+      try {
+        final token = await manager.getYdjwxtToken(forceRefresh: forceRefresh);
+        _cachedToken = token;
+        _tokenExpiry = DateTime.now().add(const Duration(hours: 12));
+        return token;
+      } catch (e) {
+        _logger.w('⚠️ CampusSessionManager.getYdjwxtToken failed ($e), falling back to local OAuth');
+      }
     }
 
     // 防止并发重复触发认证

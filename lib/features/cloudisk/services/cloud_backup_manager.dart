@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/secure_storage_helper.dart';
@@ -25,6 +27,7 @@ final cloudBackupManagerProvider = Provider<CloudBackupManager>((ref) {
     secureStorage: ref.watch(secureStorageHelperProvider),
     cookieManager: ref.watch(appCookieManagerProvider),
     cloudisk: ref.watch(cloudiskServiceProvider),
+    backupGateway: ref.watch(campusApiProvider).cloudiskBackup,
     onRelogin: ref.watch(cloudReloginCallbackProvider),
     serializer: ref.watch(cloudBackupSerializerProvider),
   );
@@ -42,11 +45,13 @@ class CloudBackupManager {
     SecureStorageHelper? secureStorage,
     AppCookieManager? cookieManager,
     CloudiskService? cloudisk,
+    core.CloudiskBackupGateway? backupGateway,
     CloudSessionReloginCallback? onRelogin,
     CloudBackupSerializer? serializer,
   })  : _secureStorage = secureStorage ?? SecureStorageHelper(),
         _cookieManager = cookieManager ?? AppCookieManager(),
         _cloudisk = cloudisk ?? CloudiskService(),
+        _backupGateway = backupGateway,
         _onRelogin = onRelogin,
         _serializer = serializer ?? const DefaultCloudBackupSerializer();
   CloudBackupManager._internal() : this.withDeps();
@@ -76,6 +81,7 @@ class CloudBackupManager {
   final SecureStorageHelper _secureStorage;
   final AppCookieManager _cookieManager;
   final CloudiskService _cloudisk;
+  final core.CloudiskBackupGateway? _backupGateway;
   CloudSessionReloginCallback? _onRelogin;
   CloudBackupSerializer _serializer;
   Timer? _debounceTimer;
@@ -598,6 +604,38 @@ class CloudBackupManager {
   /// 优先拉取现代全量轨（chilleast-modern-*）；若老版本兼容快照更新，执行智能对齐合并。
   Future<Map<String, dynamic>?> _pullAndApply(SharedPreferences prefs) async {
     final currentGen = _sessionGeneration;
+    final gateway = _backupGateway;
+    if (gateway != null) {
+      final core.LoadedCloudiskBackup loaded;
+      try {
+        loaded = await gateway.readLatestBackup();
+      } on core.CloudiskBackupNotFoundException {
+        return null;
+      } on core.SessionExpiredException catch (e) {
+        throw CloudiskAuthException(e.message);
+      }
+
+      if (_sessionGeneration != currentGen) {
+        _logger.w('☁️ Pull backup aborted: session generation changed');
+        return null;
+      }
+
+      final backup = _serializer.parseBackupJson(jsonEncode(loaded.backup));
+      await _serializer.applyBackupData(backup);
+      if (_sessionGeneration != currentGen) {
+        return null;
+      }
+
+      await prefs.setString(_activeSlotKey, loaded.slot);
+      await prefs.setString(_activeResidKey, loaded.entry.id);
+      await prefs.setString(_activeEncryptedIdKey, loaded.entry.encryptedId);
+      _logger.i(
+        '☁️ Cloud backup pulled via CloudiskBackupGateway '
+        '(branch=${loaded.branch.wireName}, file=${loaded.entry.name})',
+      );
+      return backup;
+    }
+
     final session = await _cloudisk.ensureSession();
     final scan = await _findLatestBackups(session);
     final modernEntry = scan.modern;
@@ -745,6 +783,49 @@ class CloudBackupManager {
     } catch (e) {
       _logger.e('☁️ Cloud modern backup pre-upload integrity check failed: $e');
       return false;
+    }
+
+    final gateway = _backupGateway;
+    if (gateway != null) {
+      final core.WrittenCloudiskBackup modernWritten;
+      try {
+        modernWritten = await gateway.writeBackup(modernData);
+      } on core.SessionExpiredException catch (e) {
+        throw CloudiskAuthException(e.message);
+      }
+
+      if (_sessionGeneration != currentGen) {
+        _logger.w('☁️ Sync backup aborted: session generation changed');
+        return false;
+      }
+
+      try {
+        final legacyData = await _serializer.buildBackupData(
+          format: _serializer.legacyBackupFormat,
+        );
+        await gateway.writeBackup(
+          legacyData,
+          previousSlot: prefs.getString(_activeSlotKey),
+        );
+      } on core.SessionExpiredException catch (e) {
+        throw CloudiskAuthException(e.message);
+      } catch (e) {
+        _logger.w('☁️ Legacy mirror sync failed: $e');
+      }
+
+      if (_sessionGeneration != currentGen) {
+        return false;
+      }
+
+      await prefs.setString(_activeSlotKey, fixedSlot);
+      await prefs.setString(_activeResidKey, modernWritten.resid);
+      await prefs.setString(_activeEncryptedIdKey, modernWritten.encryptedId);
+      await prefs.remove(_dirtyStorageKey);
+      _logger.i(
+        '☁️ Dual cloud backup synced via CloudiskBackupGateway: '
+        '${modernWritten.filename}',
+      );
+      return true;
     }
 
     final session = await _cloudisk.ensureSession();

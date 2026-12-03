@@ -8,7 +8,10 @@ import '../../../../core/contracts/backup_contracts.dart';
 import '../../../../core/network/dio_client.dart';
 import 'campus_card_service.dart';
 
-final electricityServiceProvider = Provider((ref) => ElectricityService(ref));
+final electricityServiceProvider = Provider((ref) => ElectricityService(
+      ref,
+      gateway: ref.watch(campusApiProvider).electricity,
+    ));
 
 class _CampusCardSessionDelegate implements ElectricitySessionDelegate {
   _CampusCardSessionDelegate(this._ref);
@@ -37,12 +40,13 @@ class _CampusCardSessionDelegate implements ElectricitySessionDelegate {
 class ElectricityService {
   final Ref _ref;
 
-  ElectricityGatewayImpl? _networkGateway;
-  ElectricityGatewayImpl? _storageGateway;
+  ElectricityGateway? _networkGateway;
+  ElectricityGateway? _storageGateway;
 
-  ElectricityService(this._ref);
+  ElectricityService(this._ref, {ElectricityGateway? gateway})
+      : _networkGateway = gateway;
 
-  ElectricityGatewayImpl _buildGateway(Dio dio) => ElectricityGatewayImpl(
+  ElectricityGateway _buildGateway(Dio dio) => ElectricityGatewayImpl(
         dio: dio,
         sessionDelegate: _CampusCardSessionDelegate(_ref),
         keyValueStore: _ref.read(keyValueStoreProvider),
@@ -54,10 +58,10 @@ class ElectricityService {
 
   // Lazily resolves DioClient.dio so persistence-only callers and unit tests
   // do not fail when DioClient has not been initialized.
-  ElectricityGatewayImpl get _gateway =>
+  ElectricityGateway get _gateway =>
       _networkGateway ??= _buildGateway(_ref.read(dioClientProvider).dio);
 
-  ElectricityGatewayImpl get _slotGateway =>
+  ElectricityGateway get _slotGateway =>
       _networkGateway ?? (_storageGateway ??= _buildGateway(Dio()));
 
   /// 获取校区列表
@@ -81,14 +85,17 @@ class ElectricityService {
     required String roomId,
     required String mertype,
     int? slot,
-  }) =>
-      _gateway.getBalance(
-        areaName: areaName,
-        buildingName: buildingName,
-        roomId: roomId,
-        mertype: mertype,
-        slot: slot,
-      );
+  }) async {
+    final result = await _gateway.getBalance(
+      areaName: areaName,
+      buildingName: buildingName,
+      roomId: roomId,
+      mertype: mertype,
+      slot: slot,
+    );
+    _ref.read(backupDirtyNotifierProvider).markDirty();
+    return result;
+  }
 
   /// 执行充值 (校园卡支付)
   Future<bool> recharge({
@@ -119,16 +126,22 @@ class ElectricityService {
       _slotGateway.getSavedRooms(maxSlots: maxSlots);
 
   /// 保存当前选择的宿舍房间到指定槽位
-  Future<void> saveSavedRoom(SavedElectricityRoom room, {int slot = 0}) =>
-      _slotGateway.saveSavedRoom(room, slot: slot);
+  Future<void> saveSavedRoom(SavedElectricityRoom room, {int slot = 0}) async {
+    await _slotGateway.saveSavedRoom(room, slot: slot);
+    _ref.read(backupDirtyNotifierProvider).markDirty();
+  }
 
   /// 清除指定槽位保存的宿舍房间和余额
-  Future<void> clearSavedRoom({int slot = 0}) =>
-      _slotGateway.clearSavedRoom(slot: slot);
+  Future<void> clearSavedRoom({int slot = 0}) async {
+    await _slotGateway.clearSavedRoom(slot: slot);
+    _ref.read(backupDirtyNotifierProvider).markDirty();
+  }
 
   /// 清除所有保存的宿舍房间与余额
-  Future<void> clearAllSavedRooms({int maxSlots = 2}) =>
-      _slotGateway.clearAllSavedRooms(maxSlots: maxSlots);
+  Future<void> clearAllSavedRooms({int maxSlots = 2}) async {
+    await _slotGateway.clearAllSavedRooms(maxSlots: maxSlots);
+    _ref.read(backupDirtyNotifierProvider).markDirty();
+  }
 
   /// 获取指定槽位保存的宿舍电费余额信息
   Future<ElectricityBalanceInfo?> getSavedBalance({int slot = 0}) =>
@@ -139,10 +152,14 @@ class ElectricityService {
       _slotGateway.getSavedBalances(maxSlots: maxSlots);
 
   /// 保存指定槽位宿舍的电费余额信息
-  Future<void> saveSavedBalance(ElectricityBalanceInfo info, {int slot = 0}) =>
-      _slotGateway.saveSavedBalance(info, slot: slot);
+  Future<void> saveSavedBalance(ElectricityBalanceInfo info, {int slot = 0}) async {
+    await _slotGateway.saveSavedBalance(info, slot: slot);
+    _ref.read(backupDirtyNotifierProvider).markDirty();
+  }
 
   /// 清除指定槽位保存的宿舍电费余额
-  Future<void> clearSavedBalance({int slot = 0}) =>
-      _slotGateway.clearSavedBalance(slot: slot);
+  Future<void> clearSavedBalance({int slot = 0}) async {
+    await _slotGateway.clearSavedBalance(slot: slot);
+    _ref.read(backupDirtyNotifierProvider).markDirty();
+  }
 }

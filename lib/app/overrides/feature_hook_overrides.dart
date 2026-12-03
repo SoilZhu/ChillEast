@@ -1,8 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/adapters/host_ports_adapters.dart';
 import '../../core/contracts/settings_contracts.dart';
 import '../../core/contracts/xgxt_session_contract.dart';
-import '../../features/auth/services/http_login_service.dart';
 import '../../features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/exam/providers/exam_provider.dart';
@@ -29,8 +31,12 @@ List<Override> buildFeatureHookOverrides() {
     // Cloudisk hooks
     cloudReloginCallbackProvider.overrideWith(
       (ref) => (username, password) async {
-        final result = await HttpLoginService().login(username, password);
-        return result.cookies;
+        await ref.read(campusSessionManagerProvider).loginWithCredentials(
+              username,
+              password,
+              saveCredentials: false,
+            );
+        return const <Uri, List<Cookie>>{};
       },
     ),
     cloudBackupSerializerProvider.overrideWith(
