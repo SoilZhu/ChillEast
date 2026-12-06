@@ -73,20 +73,44 @@ div[class*="searchBox"],
 
 /* ==========================================================================
    Hidden Duplicate Apps (Native ChillEast features already exist)
+   Must have higher specificity than `.applicationBox .list .item` (0,3,0)
+   and `div[class*="applicationBox"] .list .item` (0,3,1) so `display: none`
+   is never overridden by `display: flex` before JS runs.
    ========================================================================== */
+.applicationBox .list .item[valid="6336614"], .applicationBox .list .item[valId="6336614"],
+div[class*="applicationBox"] .list .item[valid="6336614"], div[class*="applicationBox"] .list .item[valId="6336614"],
 .item[valid="6336614"], .item[valId="6336614"],      /* 学工系统 */
+.applicationBox .list .item[valid="7710759"], .applicationBox .list .item[valId="7710759"],
+div[class*="applicationBox"] .list .item[valid="7710759"], div[class*="applicationBox"] .list .item[valId="7710759"],
 .item[valid="7710759"], .item[valId="7710759"],      /* 本科生公寓 */
+.applicationBox .list .item[valid="8056745"], .applicationBox .list .item[valId="8056745"],
+div[class*="applicationBox"] .list .item[valid="8056745"], div[class*="applicationBox"] .list .item[valId="8056745"],
 .item[valid="8056745"], .item[valId="8056745"],      /* 教学评价平台 */
+.applicationBox .list .item[valid="4311705"], .applicationBox .list .item[valId="4311705"],
+div[class*="applicationBox"] .list .item[valid="4311705"], div[class*="applicationBox"] .list .item[valId="4311705"],
 .item[valid="4311705"], .item[valId="4311705"],      /* 办事大厅 */
+.applicationBox .list .item[valid="15336377"], .applicationBox .list .item[valId="15336377"],
+div[class*="applicationBox"] .list .item[valid="15336377"], div[class*="applicationBox"] .list .item[valId="15336377"],
 .item[valid="15336377"], .item[valId="15336377"],    /* 综合报修平台 */
+.applicationBox .list .item[valid="4311769"], .applicationBox .list .item[valId="4311769"],
+div[class*="applicationBox"] .list .item[valid="4311769"], div[class*="applicationBox"] .list .item[valId="4311769"],
 .item[valid="4311769"], .item[valId="4311769"],      /* 成绩查询 */
+.applicationBox .list .item[valid="4311750"], .applicationBox .list .item[valId="4311750"],
+div[class*="applicationBox"] .list .item[valid="4311750"], div[class*="applicationBox"] .list .item[valId="4311750"],
 .item[valid="4311750"], .item[valId="4311750"],      /* 课表查询 */
+.applicationBox .list .item[valid="18418170"], .applicationBox .list .item[valId="18418170"],
+div[class*="applicationBox"] .list .item[valid="18418170"], div[class*="applicationBox"] .list .item[valId="18418170"],
 .item[valid="18418170"], .item[valId="18418170"],    /* 体育馆预约 */
+.applicationBox .list .item[valid="6243391"], .applicationBox .list .item[valId="6243391"],
+div[class*="applicationBox"] .list .item[valid="6243391"], div[class*="applicationBox"] .list .item[valId="6243391"],
 .item[valid="6243391"], .item[valId="6243391"],      /* 馆藏查询 */
+.applicationBox .list .item[valid="4610339"], .applicationBox .list .item[valId="4610339"],
+div[class*="applicationBox"] .list .item[valid="4610339"], div[class*="applicationBox"] .list .item[valId="4610339"],
 .item[valid="4610339"], .item[valId="4610339"] {     /* 借阅记录 */
   display: none !important;
   visibility: hidden !important;
   height: 0 !important;
+  min-height: 0 !important;
   width: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -632,17 +656,29 @@ div[class*="applicationBox"] .list > div[style*="display: none"] {
       source: """
         (function() {
           const url = window.location.href;
-          if (!url.includes('toApps2') && !url.includes('microService2')) return;
+          if (!url.includes('toApps2') && !url.includes('microService/v2') && !url.includes('microService2')) return;
           const style = document.createElement('style');
           style.id = 'chilleast-info-portal-md2-theme';
           style.textContent = ${jsonEncode(md2Css)};
-          if (document.head) {
-            document.head.appendChild(style);
+          const root = document.head || document.documentElement;
+          if (root) {
+            root.appendChild(style);
           } else {
-            document.addEventListener('DOMContentLoaded', function() {
-              document.head.appendChild(style);
+            const observer = new MutationObserver(function() {
+              if (document.head) {
+                document.head.appendChild(style);
+                observer.disconnect();
+              } else if (document.documentElement && !style.parentNode) {
+                document.documentElement.appendChild(style);
+              }
             });
+            observer.observe(document, { childList: true, subtree: true });
           }
+          document.addEventListener('DOMContentLoaded', function() {
+            if (document.head) {
+              document.head.appendChild(style);
+            }
+          });
         })();
       """,
       injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,

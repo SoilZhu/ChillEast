@@ -39,7 +39,7 @@ class WebViewDetailScreen extends ConsumerStatefulWidget {
     this.allowExternalLinks = false,
   });
 
-  /// 判断目标 URL 是否属于信息门户首页 (https://portal.hunau.edu.cn/ydd/microService2/toApps2)
+  /// 判断目标 URL 是否属于信息门户首页 (https://portal.hunau.edu.cn/ydd/microService/v2/toApps2)
   static bool isToApps2Url(String? url) =>
       WebViewNavigationHelpers.isToApps2Url(url);
 
