@@ -66,8 +66,8 @@ class CampusCardAuthHelper {
   Future<void> clearDomainCookies() async {
     try {
       _logger.i('🧹 Clearing fin-serv.hunau.edu.cn cookies...');
-      await _cookieManager.dioCookieJar
-          .delete(Uri.parse(CampusCardGatewayImpl.defaultBaseUrl));
+      await _cookieManager
+          .clearDomainCookies(CampusCardGatewayImpl.defaultBaseUrl);
       _logger.i('✅ Domain cookies cleared');
     } catch (e) {
       _logger.w('⚠️ Failed to clear domain cookies: $e');

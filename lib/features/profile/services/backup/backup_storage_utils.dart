@@ -1,10 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../core/utils/atomic_storage_helper.dart';
+import '../../../../core/platform/text_file_store.dart';
 
 /// Shared primitive serialization, SharedPreferences, and document-file helpers
 /// used by backup contributors.
@@ -81,10 +79,7 @@ class BackupStorageUtils {
 
   static Future<String?> readDocFileText(String fileName) async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/$fileName');
-      if (await file.exists()) return file.readAsString();
-      return null;
+      return await const TextFileStore().readString(fileName);
     } catch (_) {
       return null;
     }
@@ -95,12 +90,8 @@ class BackupStorageUtils {
     String logTag = 'BackupExportService',
   }) async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/$fileName');
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(
-        file,
-        logTag: logTag,
-      );
+      final decoded =
+          await TextFileStore(logTag: logTag).readJsonWithRecovery(fileName);
       if (decoded != null) return decoded;
       // 容错：若非 JSON 格式文本文件则回退原样返回文本
       return await readDocFileText(fileName);
@@ -117,10 +108,8 @@ class BackupStorageUtils {
     if (!parent.containsKey(field)) return;
     final v = parent[field];
     if (v == null) return;
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/$fileName');
     final content = v is String ? v : jsonEncode(v);
-    await AtomicStorageHelper.atomicWriteString(file, content);
+    await const TextFileStore().writeString(fileName, content);
   }
 
   /// Reads manual-only entries (`isManual == true`) from a JSON list file in
@@ -158,13 +147,12 @@ class BackupStorageUtils {
             (manualFilter == null || manualFilter(item)))
         .toList();
 
-    final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/$fileName');
-
+    const store = TextFileStore();
     var localList = <Map<String, dynamic>>[];
-    if (await file.exists()) {
+    final rawLocal = await store.readString(fileName);
+    if (rawLocal != null && rawLocal.isNotEmpty) {
       try {
-        final decoded = jsonDecode(await file.readAsString());
+        final decoded = jsonDecode(rawLocal);
         if (decoded is List) {
           localList = decoded
               .whereType<Map>()
@@ -203,7 +191,7 @@ class BackupStorageUtils {
         ? combined
         : combined.where(finalFilter).toList();
 
-    await AtomicStorageHelper.atomicWriteString(file, jsonEncode(finalList));
+    await store.writeString(fileName, jsonEncode(finalList));
   }
 
   /// Extracts unknown keys from a flat nested map under [parent].

@@ -15,7 +15,7 @@ class FakeRepairService extends RepairService {
 
   bool submitCalled = false;
   Map<String, dynamic>? lastSubmittedValues;
-  List<File> uploadedFiles = [];
+  List<String> uploadedFileNames = [];
   bool cancelCalled = false;
   RepairOrder? lastCancelledOrder;
 
@@ -134,14 +134,15 @@ class FakeRepairService extends RepairService {
   @override
   Future<RepairAttachment> uploadAttachment(
     RepairFormSession session,
-    RepairField field,
-    File file,
-  ) async {
-    uploadedFiles.add(file);
+    RepairField field, {
+    required List<int> bytes,
+    required String fileName,
+  }) async {
+    uploadedFileNames.add(fileName);
     return RepairAttachment(
-      id: 'att-${uploadedFiles.length}',
-      fileName: file.path.split(Platform.pathSeparator).last,
-      downloadUrl: 'https://bxpt.hunau.edu.cn/relax/file/att-${uploadedFiles.length}',
+      id: 'att-${uploadedFileNames.length}',
+      fileName: fileName,
+      downloadUrl: 'https://bxpt.hunau.edu.cn/relax/file/att-${uploadedFileNames.length}',
       createTime: DateTime.now(),
     );
   }
@@ -329,7 +330,7 @@ void main() {
       expect(json['preview']['imageCount'], 1);
       expect(json['preview']['imageFiles'], contains(testImgFile.path));
       expect(service.submitCalled, isFalse);
-      expect(service.uploadedFiles, isEmpty);
+      expect(service.uploadedFileNames, isEmpty);
     });
 
     test('submit_repair_order for logistics with image uploads image and submits when confirmed=true', () async {
@@ -348,8 +349,8 @@ void main() {
       final json = jsonDecode(res.content.first.text!);
       expect(json['success'], isTrue);
       expect(json['uploadedImages'], 1);
-      expect(service.uploadedFiles.length, 1);
-      expect(service.uploadedFiles.first.path, testImgFile.path);
+      expect(service.uploadedFileNames.length, 1);
+      expect(service.uploadedFileNames.first, testImgFile.path.split('/').last);
       expect(service.submitCalled, isTrue);
       expect(service.lastSubmittedValues?['scwttp'], 1);
       expect(service.lastSubmittedValues?['wtmsh'], '水龙头漏水严重');
@@ -371,8 +372,8 @@ void main() {
       expect(res.isError, isFalse);
       final json = jsonDecode(res.content.first.text!);
       expect(json['success'], isTrue);
-      expect(service.uploadedFiles.length, 1);
-      expect(service.uploadedFiles.first.path, testImgFile.path);
+      expect(service.uploadedFileNames.length, 1);
+      expect(service.uploadedFileNames.first, testImgFile.path.split('/').last);
       // 成功提交后自动清空 lastChatImagePath
       expect(RepairSubmitTool.lastChatImagePath, isNull);
     });

@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../../core/platform/local_file_image.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -345,8 +345,8 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(4),
-                          child: Image.file(
-                            File(_selectedImagePath!),
+                          child: buildLocalFileImage(
+                            _selectedImagePath!,
                             width: 30,
                             height: 30,
                             fit: BoxFit.cover,

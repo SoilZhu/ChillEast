@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../../core/platform/platform_info.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -179,7 +179,7 @@ class LiveSectionController
 /// 开启通知提醒时自动申请缺失的系统权限。
 Future<void> ensureNotificationPermissionsIfNeeded(WidgetRef ref) async {
   try {
-    if (Platform.isIOS) {
+    if (AppPlatform.isIOS) {
       final status = await Permission.notification.status;
       if (!status.isGranted) {
         await Permission.notification.request();
@@ -187,7 +187,7 @@ Future<void> ensureNotificationPermissionsIfNeeded(WidgetRef ref) async {
       return;
     }
 
-    if (!Platform.isAndroid) return;
+    if (!AppPlatform.isAndroid) return;
 
     final notificationService = ref.read(notificationServiceProvider);
     final notifEnabled = await notificationService.areNotificationsEnabled();

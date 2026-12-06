@@ -1,27 +1,20 @@
 import 'dart:convert';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import '../../../core/utils/atomic_storage_helper.dart';
+import '../../../core/platform/text_file_store.dart';
 import '../models/exam_schedule_model.dart';
 
 class ExamStorage {
   static const String _fileName = 'exam_schedule_list.json';
   static const String _expiredIdsFileName = 'expired_exam_ids.json';
 
-  final Directory? baseDirectory;
+  final Object? baseDirectory;
   final void Function()? onDirty;
 
   ExamStorage({this.baseDirectory, this.onDirty});
 
-  Future<File> _getFile() async {
-    final directory = baseDirectory ?? await getApplicationDocumentsDirectory();
-    return File('${directory.path}/$_fileName');
-  }
-
-  Future<File> _getExpiredIdsFile() async {
-    final directory = baseDirectory ?? await getApplicationDocumentsDirectory();
-    return File('${directory.path}/$_expiredIdsFileName');
-  }
+  TextFileStore get _store => TextFileStore(
+        baseDirectory: baseDirectory,
+        logTag: 'ExamStorage',
+      );
 
   /// 判断考试开始时间是否为今天或今天之后的日期（无具体时间的考试一律保留）
   static bool isUpcomingOrToday(ExamScheduleModel exam, [DateTime? now]) {
@@ -53,9 +46,8 @@ class ExamStorage {
   Future<void> saveExamList(List<ExamScheduleModel> exams) async {
     try {
       final validList = filterUpcomingAndToday(exams);
-      final file = await _getFile();
       final jsonList = validList.map((e) => e.toJson()).toList();
-      await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
+      await _store.writeString(_fileName, jsonEncode(jsonList));
       onDirty?.call();
     } catch (_) {
       // 忽略写入失败
@@ -65,9 +57,7 @@ class ExamStorage {
   /// 读取考试日程列表（自动清理开始时间早于今天的考试）
   Future<List<ExamScheduleModel>> readExamList() async {
     try {
-      final file = await _getFile();
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(file,
-          logTag: 'ExamStorage');
+      final decoded = await _store.readJsonWithRecovery(_fileName);
       if (decoded is List) {
         final list = decoded
             .whereType<Map>()
@@ -88,9 +78,7 @@ class ExamStorage {
   /// 保存已过期的考试 ID 集合
   Future<void> saveExpiredExamIds(Set<String> ids) async {
     try {
-      final file = await _getExpiredIdsFile();
-      await AtomicStorageHelper.atomicWriteString(
-          file, jsonEncode(ids.toList()));
+      await _store.writeString(_expiredIdsFileName, jsonEncode(ids.toList()));
     } catch (_) {
       // 忽略
     }
@@ -99,9 +87,7 @@ class ExamStorage {
   /// 读取已过期的考试 ID 集合
   Future<Set<String>> readExpiredExamIds() async {
     try {
-      final file = await _getExpiredIdsFile();
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(file,
-          logTag: 'ExamStorage.expired');
+      final decoded = await _store.readJsonWithRecovery(_expiredIdsFileName);
       if (decoded is List) {
         return decoded.map((e) => e.toString()).toSet();
       }
@@ -114,10 +100,8 @@ class ExamStorage {
   /// 清除所有考试日程缓存
   Future<void> deleteExamList() async {
     try {
-      final file = await _getFile();
-      await AtomicStorageHelper.deleteWithBackups(file);
-      final expiredFile = await _getExpiredIdsFile();
-      await AtomicStorageHelper.deleteWithBackups(expiredFile);
+      await _store.deleteWithBackups(_fileName);
+      await _store.deleteWithBackups(_expiredIdsFileName);
     } catch (_) {
       // 忽略
     }

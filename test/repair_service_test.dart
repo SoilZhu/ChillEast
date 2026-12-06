@@ -904,7 +904,12 @@ void main() {
       return Response(requestOptions: options, statusCode: 200);
     };
 
-    final attachment = await service.uploadAttachment(session, field, tempFile);
+    final attachment = await service.uploadAttachment(
+      session,
+      field,
+      bytes: await tempFile.readAsBytes(),
+      fileName: 'test_photo.jpg',
+    );
     tempDir.deleteSync(recursive: true);
 
     expect(uploadCalled, isTrue);

@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../core/platform/platform_info.dart';
 
 import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:flutter/foundation.dart';
@@ -67,7 +67,7 @@ final startupTasksProvider = Provider<StartupTasks>((ref) {
 
 /// Android Photo Picker 配置（非 Android 平台直接跳过）。
 Future<void> configurePlatformPickers() async {
-  if (!Platform.isAndroid) return;
+  if (!AppPlatform.isAndroid) return;
   final picker = ImagePickerPlatform.instance;
   if (picker is ImagePickerAndroid) {
     picker.useAndroidPhotoPicker = true;

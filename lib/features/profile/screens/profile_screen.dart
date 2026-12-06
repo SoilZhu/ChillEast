@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'dart:io';
+import '../../../core/platform/local_file_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/state/auth_state.dart';
@@ -92,13 +92,11 @@ class ProfileScreen extends ConsumerWidget {
     
     ImageProvider? avatarImage;
     if (!isUnauthenticated && authState.avatarUrl != null) {
-      if (authState.avatarUrl!.startsWith('http')) {
+      if (authState.avatarUrl!.startsWith('http') ||
+          authState.avatarUrl!.startsWith('data:')) {
         avatarImage = NetworkImage(authState.avatarUrl!);
       } else {
-        final file = File(authState.avatarUrl!);
-        if (file.existsSync()) {
-          avatarImage = FileImage(file);
-        }
+        avatarImage = localFileImageProvider(authState.avatarUrl!);
       }
     }
 

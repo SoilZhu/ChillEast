@@ -1,6 +1,5 @@
 import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
-import 'package:dio_cookie_manager/dio_cookie_manager.dart' as dio_cookie;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../adapters/host_ports_adapters.dart';
 import '../constants/app_constants.dart';
@@ -91,8 +90,11 @@ class DioClient {
           validateStatus: (status) => status != null && status < 500, // 接受所有非 5xx 状态码
         ));
 
-        // 添加 Cookie 管理器拦截器
-        _dio.interceptors.add(dio_cookie.CookieManager(_cookieManager.dioCookieJar));
+        // 添加 Cookie 管理器拦截器（仅 IO 端）
+        final cookieInterceptor = _cookieManager.createDioCookieInterceptor();
+        if (cookieInterceptor != null) {
+          _dio.interceptors.add(cookieInterceptor);
+        }
 
         // 添加日志拦截器 (精简版：仅记录请求行和错误，并强制使用 UTF-8 输出)
         _dio.interceptors.add(LogInterceptor(

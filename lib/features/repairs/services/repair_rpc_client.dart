@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 
@@ -59,10 +57,9 @@ class RepairRpcClient {
   Future<RepairAttachment> uploadAttachmentRaw({
     required RepairFormSession session,
     required RepairField field,
-    required File file,
+    required List<int> bytes,
+    required String fileName,
   }) async {
-    final fileName = file.path.split(Platform.pathSeparator).last;
-    final bytes = await file.readAsBytes();
     return _repairGateway.uploadAttachment(
       session,
       field,

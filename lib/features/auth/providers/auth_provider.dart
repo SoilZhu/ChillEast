@@ -1,9 +1,7 @@
-import 'dart:io';
+import '../../../core/platform/local_avatar_cache.dart';
 import 'package:flutter/foundation.dart';
 import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/constants/app_constants.dart';
@@ -86,8 +84,6 @@ class AuthService {
   /// Avoid GETting the image once to inspect it and downloading it a second time.
   Future<String?> _fetchAvatar(String uid, Dio dio) async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final savePath = p.join(directory.path, 'avatar_$uid.png');
       var uri = Uri.parse(AppConstants.fusionAvatarUrl(uid));
       for (var redirect = 0; redirect < 5; redirect++) {
         final response = await dio.get<List<int>>(uri.toString(),
@@ -97,7 +93,7 @@ class AuthService {
               validateStatus: (status) => status != null && status < 500,
             ));
         if ([301, 302, 303, 307, 308].contains(response.statusCode)) {
-          final location = response.headers.value(HttpHeaders.locationHeader);
+          final location = response.headers.value('location');
           if (location == null) return null;
           final next = uri.resolve(location);
           if (next.scheme != 'https' ||
@@ -109,8 +105,7 @@ class AuthService {
           uri = next;
           continue;
         }
-        final type =
-            response.headers.value(HttpHeaders.contentTypeHeader) ?? '';
+        final type = response.headers.value('content-type') ?? '';
         final bytes = response.data;
         if (response.statusCode != 200 ||
             !type.toLowerCase().startsWith('image/') ||
@@ -118,8 +113,7 @@ class AuthService {
             bytes.isEmpty) {
           return null;
         }
-        await File(savePath).writeAsBytes(bytes);
-        return savePath;
+        return await saveAvatarBytes(uid, bytes);
       }
     } catch (_) {
       _logger.d('头像更新跳过');

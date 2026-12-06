@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../../core/platform/local_file_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -46,7 +46,7 @@ class AiMessageItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (msg.imagePath != null &&
-                      File(msg.imagePath!).existsSync()) ...[
+                      localFileExistsSync(msg.imagePath!)) ...[
                     GestureDetector(
                       onTap: () => _showImagePreview(context, msg.imagePath!),
                       child: Padding(
@@ -54,8 +54,8 @@ class AiMessageItem extends StatelessWidget {
                             EdgeInsets.only(bottom: msg.text.isNotEmpty ? 6 : 0),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(6),
-                          child: Image.file(
-                            File(msg.imagePath!),
+                          child: buildLocalFileImage(
+                            msg.imagePath!,
                             width: 140,
                             height: 140,
                             fit: BoxFit.cover,
@@ -230,7 +230,7 @@ class AiMessageItem extends StatelessWidget {
               child: InteractiveViewer(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.file(File(imagePath)),
+                  child: buildLocalFileImage(imagePath),
                 ),
               ),
             ),

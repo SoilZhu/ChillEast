@@ -1,16 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/cookie_manager.dart';
+import '../../../core/platform/text_file_store.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../../core/utils/atomic_storage_helper.dart';
 import '../../../core/utils/secure_storage_helper.dart';
 import 'cloud_backup_contracts.dart';
 import 'cloudisk_service.dart';
@@ -294,23 +292,12 @@ class CloudBackupManager {
   static const String _syncedBaseFileName = 'last_synced_base.json';
   int _sessionGeneration = 0;
 
-  Future<File?> _syncedBaseFile() async {
-    try {
-      final dir = await getApplicationDocumentsDirectory();
-      return File('${dir.path}/$_syncedBaseFileName');
-    } catch (_) {
-      return null;
-    }
-  }
+  static const _syncedBaseStore = TextFileStore(logTag: 'CloudBackupManager');
 
   Future<Map<String, dynamic>?> _loadSyncedBase() async {
     try {
-      final file = await _syncedBaseFile();
-      if (file == null) return null;
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(
-        file,
-        logTag: 'CloudBackupManager',
-      );
+      final decoded =
+          await _syncedBaseStore.readJsonWithRecovery(_syncedBaseFileName);
       if (decoded is Map) {
         return decoded.map((k, v) => MapEntry<String, dynamic>('$k', v));
       }
@@ -320,9 +307,10 @@ class CloudBackupManager {
 
   Future<void> _saveSyncedBase(Map<String, dynamic> backup) async {
     try {
-      final file = await _syncedBaseFile();
-      if (file == null) return;
-      await AtomicStorageHelper.atomicWriteString(file, jsonEncode(backup));
+      await _syncedBaseStore.writeString(
+        _syncedBaseFileName,
+        jsonEncode(backup),
+      );
     } catch (e) {
       _logger.w('☁️ Save synced base failed: $e');
     }
@@ -330,14 +318,7 @@ class CloudBackupManager {
 
   Future<void> _clearSyncedBase() async {
     try {
-      final file = await _syncedBaseFile();
-      if (file != null && await file.exists()) {
-        await file.delete();
-      }
-      final bak = file == null ? null : File('${file.path}.bak');
-      if (bak != null && await bak.exists()) {
-        await bak.delete();
-      }
+      await _syncedBaseStore.deleteWithBackups(_syncedBaseFileName);
     } catch (_) {}
   }
 

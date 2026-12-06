@@ -1,28 +1,24 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import '../../utils/atomic_storage_helper.dart';
+import '../../platform/text_file_store.dart';
 import '../models/ai_memory_item.dart';
 
 class AiMemoryStorage {
   static const String fileName = 'ai_memories.json';
-  final Directory? baseDirectory;
+  final Object? baseDirectory;
   final void Function()? onDirty;
 
   AiMemoryStorage({this.baseDirectory, this.onDirty});
 
-  Future<File> _getFile() async {
-    final dir = baseDirectory ?? await getApplicationDocumentsDirectory();
-    return File('${dir.path}/$fileName');
-  }
+  TextFileStore get _store => TextFileStore(
+        baseDirectory: baseDirectory,
+        logTag: 'AiMemoryStorage',
+      );
 
   /// 读取记忆列表（按创建时间由旧到新）
   Future<List<AiMemoryItem>> readMemories() async {
     try {
-      final file = await _getFile();
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(file,
-          logTag: 'AiMemoryStorage');
+      final decoded = await _store.readJsonWithRecovery(fileName);
       if (decoded is List) {
         return decoded
             .whereType<Map>()
@@ -53,9 +49,8 @@ class AiMemoryStorage {
 
   Future<void> _writeDirect(List<AiMemoryItem> memories) async {
     try {
-      final file = await _getFile();
       final jsonList = memories.map((e) => e.toJson()).toList();
-      await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
+      await _store.writeString(fileName, jsonEncode(jsonList));
       onDirty?.call();
     } catch (_) {}
   }

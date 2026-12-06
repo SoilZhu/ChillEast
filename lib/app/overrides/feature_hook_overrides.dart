@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/adapters/host_ports_adapters.dart';
@@ -36,7 +34,7 @@ List<Override> buildFeatureHookOverrides() {
               password,
               saveCredentials: false,
             );
-        return const <Uri, List<Cookie>>{};
+        return const <Uri, List<dynamic>>{};
       },
     ),
     cloudBackupSerializerProvider.overrideWith(

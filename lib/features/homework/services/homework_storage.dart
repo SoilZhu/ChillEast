@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import '../../../core/utils/atomic_storage_helper.dart';
+import '../../../core/platform/text_file_store.dart';
 import '../models/homework_model.dart';
 
 class HomeworkStorage {
@@ -10,16 +8,12 @@ class HomeworkStorage {
 
   HomeworkStorage({this.onDirty});
 
-  Future<File> _getFile() async {
-    final directory = await getApplicationDocumentsDirectory();
-    return File('${directory.path}/$_fileName');
-  }
+  static const _store = TextFileStore(logTag: 'HomeworkStorage');
 
   Future<void> saveHomeworkList(List<HomeworkModel> homeworks) async {
     try {
-      final file = await _getFile();
       final jsonList = homeworks.map((h) => h.toJson()).toList();
-      await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
+      await _store.writeString(_fileName, jsonEncode(jsonList));
       onDirty?.call();
     } catch (e) {
       // 忽略
@@ -28,9 +22,7 @@ class HomeworkStorage {
 
   Future<List<HomeworkModel>> readHomeworkList() async {
     try {
-      final file = await _getFile();
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(file,
-          logTag: 'HomeworkStorage');
+      final decoded = await _store.readJsonWithRecovery(_fileName);
       if (decoded is List) {
         return decoded
             .whereType<Map>()
@@ -45,8 +37,7 @@ class HomeworkStorage {
 
   Future<void> deleteHomeworkList() async {
     try {
-      final file = await _getFile();
-      await AtomicStorageHelper.deleteWithBackups(file);
+      await _store.deleteWithBackups(_fileName);
     } catch (e) {
       // 忽略
     }

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import '../platform/platform_info.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -103,7 +103,7 @@ class LiveScheduler {
   void start() {
     if (kIsWeb || _started) return;
     try {
-      if (!Platform.isAndroid) return;
+      if (!AppPlatform.isAndroid) return;
     } catch (_) {
       return;
     }
@@ -123,7 +123,7 @@ class LiveScheduler {
   /// 在课表/预约/开关变化后调用（SettingsNotifier._doRescheduleNotifications 末尾）。
   Future<void> sync() async {
     if (kIsWeb) return;
-    if (!Platform.isAndroid) return;
+    if (!AppPlatform.isAndroid) return;
     final prefs = await SharedPreferences.getInstance();
     final channel = _channelOf(prefs);
     final now = DateTime.now();
@@ -169,7 +169,7 @@ class LiveScheduler {
     String? channelOverride,
   }) async {
     if (kIsWeb) return;
-    if (!Platform.isAndroid) return;
+    if (!AppPlatform.isAndroid) return;
     try {
       final now = nowOverride ?? DateTime.now();
       String? channel = channelOverride;

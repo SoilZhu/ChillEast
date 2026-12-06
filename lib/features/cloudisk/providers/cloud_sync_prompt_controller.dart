@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../../core/platform/platform_info.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -272,7 +272,7 @@ class CloudSyncPromptController
 
   Future<void> _requestNotificationPermissionIfNeeded() async {
     try {
-      if (Platform.isIOS) {
+      if (AppPlatform.isIOS) {
         final status = await Permission.notification.status;
         if (!status.isGranted) {
           await Permission.notification.request();
@@ -280,7 +280,7 @@ class CloudSyncPromptController
         return;
       }
 
-      if (Platform.isAndroid) {
+      if (AppPlatform.isAndroid) {
         final notificationService = ref.read(notificationServiceProvider);
         final notifEnabled =
             await notificationService.areNotificationsEnabled();
