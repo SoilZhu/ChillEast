@@ -18,8 +18,51 @@ env:
   FLUTTER_VERSION: "3.44.8"
 
 jobs:
+  verify:
+    name: Analyze & Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Verify dependency manifests
+        run: |
+          test -f pubspec.yaml
+          test -f pubspec.lock
+          if [ -f pubspec_overrides.yaml ]; then
+            echo "Error: pubspec_overrides.yaml must not be committed to the repository."
+            exit 1
+          fi
+          if grep -qE '^\s*source:\s*path\s*$' pubspec.lock; then
+            echo "Error: pubspec.lock contains a local path dependency (likely generated with pubspec_overrides.yaml)."
+            exit 1
+          fi
+
+      - name: Install locked dependencies
+        run: |
+          flutter pub get --enforce-lockfile
+          git diff --exit-code -- pubspec.lock
+
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
   build-and-deploy:
     name: Build Release APKs & Deploy
+    needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 
