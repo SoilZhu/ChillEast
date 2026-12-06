@@ -315,42 +315,26 @@ class _ServerClassroomGateway implements ClassroomGateway {
         },
       ),
     );
+    final dateRangeRaw = data['dateRange'];
     return ClassroomInquiryOptions(
+      dateRange: dateRangeRaw is Map
+          ? ClassroomDateRange.fromJson(Map<String, dynamic>.from(dateRangeRaw))
+          : null,
       campuses: _asMapList(data['campuses'])
-          .map(
-            (m) => ClassroomCampus(
-              campusId: m['campusId']?.toString() ?? m['id']?.toString() ?? '',
-              campusName:
-                  m['campusName']?.toString() ?? m['name']?.toString() ?? '',
-            ),
-          )
+          .map(ClassroomCampus.fromJson)
+          .where((c) => c.campusName.isNotEmpty)
           .toList(),
       buildings: _asMapList(data['buildings'])
-          .map(
-            (m) => ClassroomBuilding(
-              buildingId:
-                  m['buildingId']?.toString() ?? m['id']?.toString() ?? '',
-              buildingName:
-                  m['buildingName']?.toString() ?? m['name']?.toString() ?? '',
-            ),
-          )
+          .map(ClassroomBuilding.fromJson)
+          .where((b) => b.buildingName.isNotEmpty)
           .toList(),
       nodes: _asMapList(data['nodes'])
-          .map(
-            (m) => ClassroomNode(
-              nodeId: m['nodeId']?.toString() ?? m['id']?.toString() ?? '',
-              nodeName:
-                  m['nodeName']?.toString() ?? m['label']?.toString() ?? '',
-            ),
-          )
+          .map(ClassroomNode.fromJson)
+          .where((n) => n.nodeId.isNotEmpty)
           .toList(),
       roomTypes: _asMapList(data['roomTypes'])
-          .map(
-            (m) => ClassroomTypeOption(
-              code: m['code']?.toString() ?? '',
-              name: m['name']?.toString() ?? '',
-            ),
-          )
+          .map(ClassroomTypeOption.fromJson)
+          .where((t) => t.name.isNotEmpty)
           .toList(),
     );
   }
@@ -1745,7 +1729,14 @@ class _ServerLeaveGateway implements LeaveGateway {
   }) async {
     await _client.post<dynamic>(
       '/api/xgxt/leave',
-      data: <String, dynamic>{'fields': fields},
+      data: <String, dynamic>{
+        'fields': fields,
+        if (attachmentBytes != null && attachmentBytes.isNotEmpty) ...{
+          'attachmentBase64': base64Encode(attachmentBytes),
+          if (attachmentFilename != null && attachmentFilename.isNotEmpty)
+            'attachmentFilename': attachmentFilename,
+        },
+      },
     );
   }
 
@@ -1785,11 +1776,15 @@ class _ServerQuestionnaireGateway implements QuestionnaireGateway {
     required QuestionnaireDetail detail,
     required Map<String, dynamic> answers,
   }) async {
+    final fullAnswers = <String, dynamic>{
+      for (final q in detail.questions) q.dm: answers[q.dm] ?? '',
+    };
     await _client.post<dynamic>(
       '/api/xgxt/questionnaires/submit',
       data: <String, dynamic>{
         'id': detail.dm,
-        'answers': answers,
+        'ks_jgdm': detail.jgM,
+        'answers': fullAnswers,
       },
     );
   }
