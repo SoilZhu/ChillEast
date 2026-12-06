@@ -90,6 +90,32 @@ class ServerApiClient {
     return _request<T>('GET', path, queryParameters: queryParameters);
   }
 
+  Future<List<int>?> getBytes(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final token = await getSessionToken();
+    final headers = <String, dynamic>{
+      if (token != null && token.isNotEmpty) 'X-Client-Session': token,
+    };
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        queryParameters: queryParameters,
+        options: Options(
+          headers: headers,
+          responseType: ResponseType.bytes,
+        ),
+      );
+      if (response.statusCode == 200) {
+        return response.data;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<T> post<T>(
     String path, {
     dynamic data,
