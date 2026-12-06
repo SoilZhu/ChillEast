@@ -191,6 +191,13 @@ void main() {
       };
 
       final model = LibraryMatchedSeatModel.fromJson(harMatchedJson);
+      final expectedStart = DateTime.fromMillisecondsSinceEpoch(1791450000000);
+      final expectedEnd = DateTime.fromMillisecondsSinceEpoch(1791451800000);
+      String fmtHm(DateTime dt) =>
+          '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+      String fmtYmd(DateTime dt) =>
+          '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
       expect(model.roomId, 14100);
       expect(model.seatNum, '042');
       expect(model.firstLevelName, '图书馆');
@@ -198,8 +205,11 @@ void main() {
       expect(model.thirdLevelName, '社会科学图书阅览四区301');
       expect(model.fullRoomName, '图书馆 · 3楼 · 社会科学图书阅览四区301');
       expect(model.duration, '0.5');
-      expect(model.formattedTimeRange, '17:00 ~ 17:30');
-      expect(model.formattedDate, '2026-10-08');
+      expect(
+        model.formattedTimeRange,
+        '${fmtHm(expectedStart)} ~ ${fmtHm(expectedEnd)}',
+      );
+      expect(model.formattedDate, fmtYmd(expectedStart));
     });
 
     test('HAR submission MD5 signature generation matches HAR Entry 12', () {

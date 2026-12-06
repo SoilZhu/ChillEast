@@ -7,12 +7,15 @@ import 'package:ChillEast/features/library/services/library_book_service.dart';
 
 void main() {
   group('LibraryBookService HTML Parsing Tests', () {
+    final harFile = File('debug/图书馆查书.har');
+    final harMissingReason = harFile.existsSync()
+        ? null
+        : 'Local HAR fixture debug/图书馆查书.har not present';
     late String searchListHtml;
     late String searchListHtmlPage2;
     late String bookDetailHtml;
 
     setUpAll(() {
-      final harFile = File('debug/图书馆查书.har');
       if (harFile.existsSync()) {
         final content = harFile.readAsStringSync();
         final Map<String, dynamic> harData = jsonDecode(content);
@@ -27,7 +30,10 @@ void main() {
       }
     });
 
-    test('Parses searchList HTML correctly from HAR without field misalignments', () {
+    test(
+      'Parses searchList HTML correctly from HAR without field misalignments',
+      skip: harMissingReason,
+      () {
       final service = LibraryBookService();
       final doc = html_parser.parse(searchListHtml);
 
@@ -48,7 +54,10 @@ void main() {
       expect(numH1?.text, contains('共1186条搜索结果'));
     });
 
-    test('Corrects misaligned server fields on page 2 (doctype M, publisher in ISBN, callNumber in publisher)', () {
+    test(
+      'Corrects misaligned server fields on page 2 (doctype M, publisher in ISBN, callNumber in publisher)',
+      skip: harMissingReason,
+      () {
       final service = LibraryBookService();
       final doc = html_parser.parse(searchListHtmlPage2);
 
@@ -68,7 +77,10 @@ void main() {
       expect(firstBook.publishYear, isNot(equals('chi')));
     });
 
-    test('Parses bookDetail HTML correctly from HAR', () {
+    test(
+      'Parses bookDetail HTML correctly from HAR',
+      skip: harMissingReason,
+      () {
       final service = LibraryBookService();
       final doc = html_parser.parse(bookDetailHtml);
 
