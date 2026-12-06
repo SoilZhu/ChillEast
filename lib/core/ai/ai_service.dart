@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
+import '../adapters/host_ports_adapters.dart';
 import '../mcp/services/mcp_tool_registry.dart';
 import '../network/server_api_client.dart';
+import '../storage/local_key_value_store.dart';
 import 'services/ai_memory_storage.dart';
 
 /// AI Message model
@@ -64,7 +66,11 @@ class AiAssistantService {
     ),
   );
 
-  final ServerApiClient _webProxyClient = ServerApiClient();
+  final ServerApiClient _webProxyClient = ServerApiClient(
+    baseUrl: kDefaultServerBaseUrl,
+    keyValueStore:
+        const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+  );
 
   Future<Response<dynamic>> _sendAiRequest({
     required String method,

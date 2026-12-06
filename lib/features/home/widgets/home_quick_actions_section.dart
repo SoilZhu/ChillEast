@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/state/auth_state.dart';
@@ -41,8 +42,20 @@ class _HomeQuickActionsSectionState
     final authState = ref.watch(authStateProvider);
     final isLoggedIn = authState.status == AuthStatus.authenticated;
     final appearance = ref.watch(homeAppearanceConfigProvider);
-    final visibleItems =
-        appearance.homeItems.where((item) => item.isVisible).toList();
+    const webHiddenIds = <String>{
+      'recharge',
+      'ehall',
+      'xgxt',
+      'teaching_eval',
+      'gym',
+      'campus_card',
+      'physical_test',
+      'info_portal',
+    };
+    final visibleItems = appearance.homeItems
+        .where((item) =>
+            item.isVisible && (!kIsWeb || !webHiddenIds.contains(item.id)))
+        .toList();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // 单页可放 6 格；第一页固定为 5 个功能 + 更多

@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/state/auth_state.dart';
@@ -175,12 +177,26 @@ Future<void> openFunctionById(
       }
       break;
     case 'bus':
+      if (kIsWeb) {
+        await launchUrl(
+          Uri.parse(AppConstants.schoolBusUrl),
+          mode: LaunchMode.externalApplication,
+        );
+        break;
+      }
       navigate('/bus');
       break;
     case 'campus_bus_route':
       navigate('/campus_bus_route');
       break;
     case 'cs_bus':
+      if (kIsWeb) {
+        await launchUrl(
+          Uri.parse(AppConstants.changshaBusUrl),
+          mode: LaunchMode.externalApplication,
+        );
+        break;
+      }
       final csBusTitle = context.l10n.funcCsBus;
       final needLocationMsg = context.l10n.needLocationForBus;
       final hasPermission = await LocationHelper.requestPermission();

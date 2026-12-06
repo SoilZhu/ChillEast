@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -162,78 +163,80 @@ class ElectricityAmountAndPaySection extends StatelessWidget {
                           ),
                   ),
                 ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: 125,
-                  height: 42,
-                  child: ElevatedButton(
-                    onPressed: isPaying
-                        ? null
-                        : () => onThirdPartyPay(PaymentMethod.wechat),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF07C160),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SvgPicture.string(
-                          kWechatSvg,
-                          width: 18,
-                          height: 18,
-                          colorFilter: const ColorFilter.mode(
-                              Colors.white, BlendMode.srcIn),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          context.l10n.wechatPay,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 14),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: 125,
-                  height: 42,
-                  child: ElevatedButton(
-                    onPressed: isPaying
-                        ? null
-                        : () => onThirdPartyPay(PaymentMethod.alipay),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1677FF),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SvgPicture.string(
-                          kAlipaySvg,
-                          width: 18,
-                          height: 18,
-                          colorFilter: const ColorFilter.mode(
-                              Colors.white, BlendMode.srcIn),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          context.l10n.alipayPayment,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 14),
-                        ),
-                      ],
+                if (!kIsWeb) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: 125,
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: isPaying
+                          ? null
+                          : () => onThirdPartyPay(PaymentMethod.wechat),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF07C160),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SvgPicture.string(
+                            kWechatSvg,
+                            width: 18,
+                            height: 18,
+                            colorFilter: const ColorFilter.mode(
+                                Colors.white, BlendMode.srcIn),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            context.l10n.wechatPay,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: 125,
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: isPaying
+                          ? null
+                          : () => onThirdPartyPay(PaymentMethod.alipay),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1677FF),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SvgPicture.string(
+                            kAlipaySvg,
+                            width: 18,
+                            height: 18,
+                            colorFilter: const ColorFilter.mode(
+                                Colors.white, BlendMode.srcIn),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            context.l10n.alipayPayment,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
