@@ -100,7 +100,7 @@ packages:
   chilleast_core:
     dependency: "direct main"
     description:
-      path: "/home/soilzhu/code/chilleast-server/packages/chilleast_core"
+      path: "/home/soilzhu/code/chilleast_core"
       relative: false
     source: path
     version: "0.1.0"

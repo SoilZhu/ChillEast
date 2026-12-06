@@ -1,9 +1,0 @@
-include: package:lints/recommended.yaml
-
-linter:
-  rules:
-    always_declare_return_types: true
-    avoid_unused_constructor_parameters: true
-    prefer_single_quotes: true
-    sort_unnamed_constructors_first: true
-    use_super_parameters: true
