@@ -485,6 +485,9 @@ class _ServerLibraryGateway implements LibraryGateway {
     final data = _asMap(await _client.get<dynamic>('/api/library/seats'));
     final currentRaw = data['currentReserve'];
     return LibraryIndexData(
+      config: data['config'] is Map
+          ? LibrarySeatConfig.fromJson(_asMap(data['config']))
+          : null,
       curReserves: currentRaw is Map
           ? <LibraryReserveModel>[LibraryReserveModel.fromJson(_asMap(currentRaw))]
           : _asMapList(data['curReserves'])
@@ -894,7 +897,16 @@ class _ServerCampusCardGateway implements CampusCardGateway {
         },
       ),
     );
-    return CampusCardPaymentCode.fromJson(data);
+    return CampusCardPaymentCode(
+      qrBase64: (data['qrBase64'] ?? data['qrCodeBase64'] ?? '').toString(),
+      paycode: (data['paycode'] ?? '').toString(),
+      info: data['info']?.toString() ??
+          (data['name'] != null
+              ? '${data['name']} ${data['idserial'] ?? ''} 余额: ${data['balance'] ?? ''}'
+                  .trim()
+              : null),
+      openid: data['openid']?.toString(),
+    );
   }
 
   @override
