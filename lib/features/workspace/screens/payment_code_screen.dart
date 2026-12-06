@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -377,16 +378,18 @@ class _PaymentCodeScreenState extends ConsumerState<PaymentCodeScreen> with Widg
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: () => context.push('/recharge').then((_) => _loadPaymentCode()),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      if (!kIsWeb) ...[
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () => context.push('/recharge').then((_) => _loadPaymentCode()),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(context.l10n.transactionRecharge, style: const TextStyle(color: Color(0xFF1677FF), fontWeight: FontWeight.bold)),
                         ),
-                        child: Text(context.l10n.transactionRecharge, style: const TextStyle(color: Color(0xFF1677FF), fontWeight: FontWeight.bold)),
-                      ),
+                      ],
                     ],
                   ),
                 ),

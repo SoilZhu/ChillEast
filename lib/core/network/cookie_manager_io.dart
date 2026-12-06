@@ -151,7 +151,7 @@ class AppCookieManager {
 
   /// Publish a successful, fresh HTTP session to Dio and WebView.
   /// Preserve host-only scope, path, expiry, Secure and HttpOnly attributes.
-  Future<void> saveHttpLoginCookies(Map<Uri, List<io.Cookie>> cookies, {void Function(String)? onProgress}) async {
+  Future<void> saveHttpLoginCookies(Map<Uri, List<dynamic>> cookies, {void Function(String)? onProgress}) async {
     if (!_initialized) await initialize();
     try {
       final storageBatches = <Uri, List<io.Cookie>>{};
@@ -160,7 +160,8 @@ class AppCookieManager {
       for (final entry in cookies.entries) {
         final origin = Uri(scheme: entry.key.scheme, host: entry.key.host,
             port: entry.key.hasPort ? entry.key.port : null, path: '/');
-        for (final cookie in entry.value) {
+        for (final rawCookie in entry.value) {
+          final cookie = rawCookie as io.Cookie;
           // Batch by origin only after making the original default path explicit.
           if (cookie.path == null || !cookie.path!.startsWith('/')) {
             final slash = entry.key.path.lastIndexOf('/');

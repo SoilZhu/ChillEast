@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -274,6 +275,12 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             : _showLoginDialog();
         break;
       case 'recharge':
+        if (kIsWeb) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Web 端暂不支持校园卡充值')),
+          );
+          break;
+        }
         isLoggedIn
             ? _navigateToRoute('/recharge', id: id)
             : _showLoginDialog();

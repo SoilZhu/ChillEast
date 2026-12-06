@@ -12,6 +12,18 @@ external JSFunction get _blobConstructor;
 @JS('URL')
 external JSObject get _urlObj;
 
+Future<String> saveTempTextFile({
+  required String fileName,
+  required String content,
+}) async {
+  await exportAndShareTextFile(
+    fileName: fileName,
+    content: content,
+    mimeType: 'text/calendar',
+  );
+  return fileName;
+}
+
 /// Triggers a browser file download on Web without requiring `package:web` or
 /// `extension type` (compatible with Dart SDK `>=3.0.0`).
 Future<void> exportAndShareTextFile({

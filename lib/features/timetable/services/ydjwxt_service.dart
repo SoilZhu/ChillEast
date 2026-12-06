@@ -177,7 +177,7 @@ class TimetableBackup {
     'courses.json',
     'raw_courses.json',
   ];
-  static const String backupExtension = '.bak';
+  static const String backupExtension = '.sync_bak';
   static const TextFileStore _store = TextFileStore(logTag: 'TimetableBackup');
 
   final Map<String, bool> _fileExisted;

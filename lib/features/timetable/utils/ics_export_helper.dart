@@ -15,4 +15,16 @@ class IcsExportHelper {
       throw Exception('ICS 导出失败: $e');
     }
   }
+
+  /// 仅保存 ICS 文件（不分享）
+  static Future<String> saveIcs(String icsContent, String filename) async {
+    try {
+      return await saveTempTextFile(
+        fileName: filename,
+        content: icsContent,
+      );
+    } catch (e) {
+      throw Exception('ICS 保存失败: $e');
+    }
+  }
 }
