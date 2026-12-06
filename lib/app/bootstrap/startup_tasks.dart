@@ -11,6 +11,8 @@ import '../app_settings_bootstrap.dart';
 import '../../core/adapters/host_ports_adapters.dart';
 import '../../core/network/cookie_manager.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/network/server_api_client.dart';
+import '../../core/network/server_gateways.dart';
 import '../../core/services/analytics_service.dart';
 import '../../core/services/background_worker.dart';
 import '../../core/services/live_scheduler.dart';
@@ -87,15 +89,26 @@ Future<void> initializeDateFormats() => Future.wait([
 
 /// Shared network & core API instances initialized before [runApp] and bound
 /// into [ProviderScope] via `buildAppProviderOverrides()`.
-final core.CampusApi startupCampusApi = core.CampusApi(
-  keyValueStore: const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
-  authGateway: core.HunauAuthGateway(
-    clientFactory: (jar) =>
-        core.CampusHttpClient(cookieJar: jar, logger: appCampusLogger),
-  ),
-  credentialStore: SecureStorageCredentialStore(SecureStorageHelper()),
-  logger: appCampusLogger,
-);
+final ServerApiClient startupServerClient = ServerApiClient();
+
+final core.CampusApi startupCampusApi = kIsWeb
+    ? ServerCampusApi(
+        serverClient: startupServerClient,
+        keyValueStore:
+            const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+        credentialStore: SecureStorageCredentialStore(SecureStorageHelper()),
+        logger: appCampusLogger,
+      )
+    : core.CampusApi(
+        keyValueStore:
+            const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+        authGateway: core.HunauAuthGateway(
+          clientFactory: (jar) =>
+              core.CampusHttpClient(cookieJar: jar, logger: appCampusLogger),
+        ),
+        credentialStore: SecureStorageCredentialStore(SecureStorageHelper()),
+        logger: appCampusLogger,
+      );
 
 final AppCookieManager startupCookieManager = AppCookieManager(
   campusCookieJar: startupCampusApi.cookieJar,

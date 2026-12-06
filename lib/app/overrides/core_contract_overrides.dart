@@ -7,6 +7,7 @@ import '../../core/contracts/settings_contracts.dart';
 import '../../core/contracts/xgxt_session_contract.dart';
 import '../../core/network/cookie_manager.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/network/server_api_client.dart';
 import '../../core/services/app_settings_service.dart';
 import '../../core/state/session_lifecycle_registry.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
@@ -90,6 +91,7 @@ Future<void> appCloudSessionRelogin(String username, String password) async {
 List<Override> buildCoreContractOverrides() {
   return [
     // Network & core API singletons initialized during AppBootstrap
+    serverApiClientProvider.overrideWithValue(startupServerClient),
     campusApiProvider.overrideWithValue(startupCampusApi),
     appCookieManagerProvider.overrideWithValue(startupCookieManager),
     dioClientProvider.overrideWithValue(startupDioClient),
