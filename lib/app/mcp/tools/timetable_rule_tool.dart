@@ -9,6 +9,7 @@ class TimetableRuleTool {
 
   static McpTool create({
     TimetableRuleService? service,
+    Future<void> Function()? onChanged,
   }) {
     final ruleService = service ?? TimetableRuleService();
 
@@ -248,6 +249,7 @@ class TimetableRuleTool {
             );
 
             await ruleService.addRule(rule);
+            await onChanged?.call();
             return McpToolResult.json({
               'status': 'success',
               'message': '调课已保存，课表已更新。',
@@ -280,6 +282,7 @@ class TimetableRuleTool {
             );
 
             await ruleService.addRule(rule);
+            await onChanged?.call();
             return McpToolResult.json({
               'status': 'success',
               'message': '停课已保存，课表已更新。',
@@ -319,6 +322,7 @@ class TimetableRuleTool {
 
             final rule = TimetableRule.createCustomCourse(course: course);
             await ruleService.addRule(rule);
+            await onChanged?.call();
             return McpToolResult.json({
               'status': 'success',
               'message': '已添加到课表。',
@@ -331,6 +335,7 @@ class TimetableRuleTool {
               return McpToolResult.error('删除规则需要提供 ruleId');
             }
             await ruleService.deleteRule(ruleId.trim());
+            await onChanged?.call();
             return McpToolResult.json({
               'status': 'success',
               'message': '已删除，课表已更新。',
@@ -338,6 +343,7 @@ class TimetableRuleTool {
 
           case 'clear_rules':
             await ruleService.clearAllRules();
+            await onChanged?.call();
             return McpToolResult.json({
               'status': 'success',
               'message': '已清空，课表已恢复。',

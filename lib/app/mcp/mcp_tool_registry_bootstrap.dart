@@ -31,6 +31,8 @@ import '../../features/questionnaire/services/questionnaire_service.dart';
 import '../../features/repairs/services/repair_service.dart';
 import '../../features/score/services/score_service.dart';
 import '../../features/sunshine/services/sunshine_service.dart';
+import '../../features/timetable/providers/timetable_settings_provider.dart';
+import '../../features/timetable/providers/timetable_status_provider.dart';
 import '../../features/timetable/services/timetable_rule_service.dart';
 import '../../features/timetable/services/timetable_service.dart';
 import '../../features/workspace/services/campus_card_service.dart';
@@ -83,12 +85,22 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
     } catch (_) {}
   }
 
+  Future<void> reloadTimetable() async {
+    try {
+      await ref.read(timetableStatusProvider.notifier).refresh();
+      await ref.read(timetableRescheduleNotificationsProvider)?.call();
+    } catch (_) {}
+  }
+
   // 注册标准 MCP 工具
   // 1. 课表查询
   registry.register(TimetableTool.create(service: timetableService));
 
   // 1.1 课表规则管理（调休、停课、手动添加课程、删除规则）
-  registry.register(TimetableRuleTool.create(service: timetableRuleService));
+  registry.register(TimetableRuleTool.create(
+    service: timetableRuleService,
+    onChanged: reloadTimetable,
+  ));
 
   // 1.2 课程个性化提醒管理（提前/延后/准时/关闭，按周/单次/全学期生效）
   registry.register(CourseReminderTool.create(ref: ref));

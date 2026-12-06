@@ -99,6 +99,9 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
               courses = IcsParser.parse(icsContent);
             }
           }
+        } else {
+          courses = await TimetableRuleService(storage: _storage)
+              .reconcileIfNeeded(courses);
         }
         final icsContent = await _storage.readTimetable();
         if (courses.isNotEmpty || icsContent != null) {

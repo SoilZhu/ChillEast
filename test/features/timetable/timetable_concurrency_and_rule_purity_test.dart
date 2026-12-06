@@ -223,4 +223,146 @@ void main() {
       expect(future2, throwsA(anything));
     });
   });
+
+  group('Rule write serialization & reconcileIfNeeded', () {
+    test('concurrent addRule calls are serialized and preserve all custom courses', () async {
+      final storage = _AsyncDelayTimetableStorage();
+      storage.rawList = [
+        const CourseModel(
+          id: 'raw_1',
+          name: '基础课程A',
+          teacher: '张老师',
+          classroom: '一教101',
+          weeks: '1-16(周)',
+          periods: '03-04',
+          dayOfWeek: 2,
+          startPeriod: 3,
+          endPeriod: 4,
+        ),
+      ];
+      final ruleService = TimetableRuleService(storage: storage);
+
+      final r1 = TimetableRule.createCustomCourse(
+        id: 'rule_mon',
+        course: const CourseModel(
+          id: 'custom_1',
+          name: '自定义课程一',
+          teacher: '',
+          classroom: '二教201',
+          weeks: '15(周)',
+          periods: '09-10',
+          dayOfWeek: 1,
+          startPeriod: 9,
+          endPeriod: 10,
+        ),
+      );
+      final r2 = TimetableRule.createCustomCourse(
+        id: 'rule_tue',
+        course: const CourseModel(
+          id: 'custom_2',
+          name: '自定义课程二',
+          teacher: '',
+          classroom: '',
+          weeks: '15(周)',
+          periods: '05-10',
+          dayOfWeek: 2,
+          startPeriod: 5,
+          endPeriod: 10,
+        ),
+      );
+
+      await Future.wait([
+        ruleService.addRule(r1),
+        ruleService.addRule(r2),
+      ]);
+
+      expect(storage.ruleList.length, equals(2));
+      expect(storage.courseList.any((c) => c.name == '自定义课程一'), isTrue);
+      expect(storage.courseList.any((c) => c.name == '自定义课程二'), isTrue);
+    });
+
+    test('reconcileIfNeeded regenerates courses when rules and courses.json diverge', () async {
+      final storage = _AsyncDelayTimetableStorage();
+      const rawCourse = CourseModel(
+        id: 'raw_1',
+        name: '基础课程A',
+        teacher: '张老师',
+        classroom: '一教101',
+        weeks: '1-16(周)',
+        periods: '03-04',
+        dayOfWeek: 2,
+        startPeriod: 3,
+        endPeriod: 4,
+      );
+      storage.rawList = [rawCourse];
+
+      final r1 = TimetableRule.createCustomCourse(
+        id: 'rule_mon',
+        course: const CourseModel(
+          id: 'custom_1',
+          name: '自定义课程一',
+          teacher: '',
+          classroom: '二教201',
+          weeks: '15(周)',
+          periods: '09-10',
+          dayOfWeek: 1,
+          startPeriod: 9,
+          endPeriod: 10,
+        ),
+      );
+      final r2 = TimetableRule.createCustomCourse(
+        id: 'rule_tue',
+        course: const CourseModel(
+          id: 'custom_2',
+          name: '自定义课程二',
+          teacher: '',
+          classroom: '',
+          weeks: '15(周)',
+          periods: '05-10',
+          dayOfWeek: 2,
+          startPeriod: 5,
+          endPeriod: 10,
+        ),
+      );
+
+      // 模拟规则里已有 r1 和 r2，但 courses.json 只包含 r1（遗漏了周二的 r2）
+      storage.ruleList = [r1, r2];
+      storage.courseList = [rawCourse, r1.customCourse!];
+
+      final ruleService = TimetableRuleService(storage: storage);
+      final reconciled = await ruleService.reconcileIfNeeded(storage.courseList);
+
+      expect(reconciled.any((c) => c.name == '自定义课程二'), isTrue);
+      expect(storage.courseList.any((c) => c.name == '自定义课程二'), isTrue);
+      expect(storage.saveCourseCallCount, equals(1));
+
+      // 再次调用时已一致，不应重复写盘
+      final second = await ruleService.reconcileIfNeeded(reconciled);
+      expect(second.length, equals(reconciled.length));
+      expect(storage.saveCourseCallCount, equals(1));
+    });
+  });
+}
+
+class _AsyncDelayTimetableStorage extends InMemoryTimetableStorage {
+  int saveCourseCallCount = 0;
+
+  @override
+  Future<List<TimetableRule>> readRules() async {
+    await Future<void>.delayed(Duration.zero);
+    return super.readRules();
+  }
+
+  @override
+  Future<void> saveRules(List<TimetableRule> rules) async {
+    await Future<void>.delayed(Duration.zero);
+    return super.saveRules(rules);
+  }
+
+  @override
+  Future<void> saveCourseList(List<CourseModel> courses) async {
+    saveCourseCallCount++;
+    await Future<void>.delayed(Duration.zero);
+    return super.saveCourseList(courses);
+  }
 }
