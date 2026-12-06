@@ -33,6 +33,7 @@ class MainLifecycleCoordinator {
   final void Function(String? hitokoto) onHitokotoChanged;
 
   DateTime _lastReschedule = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _lastResumeCloudCheck = DateTime.fromMillisecondsSinceEpoch(0);
   bool _promptPushed = false;
   bool _guideCheckedThisSession = false;
 
@@ -65,14 +66,23 @@ class MainLifecycleCoordinator {
   void handleAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _maybeRescheduleOnResume();
+      _maybePullCloudBackupOnResume();
       // 从桌面小组件点进来时（App 活着走 onNewIntent），这里取走暂存动作并路由；
       // 冷启动路径仍由 initState 的 postFrame 消费。
       consumeWidgetAction();
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
+    } else if (state == AppLifecycleState.paused) {
       // 当应用切入后台时，若有未同步的离线修改，立刻触发一次同步
       ref.read(homeSyncCloudBackupProvider)?.call();
     }
+  }
+
+  void _maybePullCloudBackupOnResume() {
+    final now = DateTime.now();
+    if (now.difference(_lastResumeCloudCheck) < const Duration(minutes: 2)) {
+      return;
+    }
+    _lastResumeCloudCheck = now;
+    ref.read(homePullCloudBackupIfNeededProvider)?.call();
   }
 
   /// 检查是否需要给已登录用户展示本次更新的「开始引导」

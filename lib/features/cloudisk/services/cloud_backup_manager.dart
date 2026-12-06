@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/utils/app_logger.dart';
+import '../../../core/utils/atomic_storage_helper.dart';
 import '../../../core/utils/secure_storage_helper.dart';
 import 'cloud_backup_contracts.dart';
 import 'cloudisk_service.dart';
@@ -280,93 +283,81 @@ class CloudBackupManager {
     Map<String, dynamic> legacy, {
     String modernFormat = 'chilleast-modern',
   }) {
-    final merged = Map<String, dynamic>.from(modern);
+    final merged = core.CloudiskBackupRules.merge(modern, legacy);
     merged['format'] = modernFormat;
-
-    final modernSettings = merged['settings'] is Map
-        ? Map<String, dynamic>.from(merged['settings'] as Map)
-        : <String, dynamic>{};
-    final legacySettings = legacy['settings'] is Map
-        ? Map<String, dynamic>.from(legacy['settings'] as Map)
-        : <String, dynamic>{};
-
-    final modernLocalData = merged['localData'] is Map
-        ? Map<String, dynamic>.from(merged['localData'] as Map)
-        : <String, dynamic>{};
-    final legacyLocalData = legacy['localData'] is Map
-        ? Map<String, dynamic>.from(legacy['localData'] as Map)
-        : <String, dynamic>{};
-
-    // 1. 基础设置项以老版较新的设置覆盖
-    const baseSettingsKeys = [
-      'languageCode',
-      'courseReminderMinutes',
-      'homeworkReminderHours',
-      'libraryReminderMinutes',
-      'courseLiveEnabled',
-      'flymeLiveEnabled',
-      'timetableAutoSyncEnabled',
-      'timetableShowEndTime',
-      'manualFirstWeekMonday',
-      'electricityRoom',
-    ];
-    for (final k in baseSettingsKeys) {
-      if (legacySettings.containsKey(k)) {
-        modernSettings[k] = legacySettings[k];
-      }
-    }
-
-    // 2. 外观设置
-    if (legacySettings.containsKey('appearance')) {
-      final legacyApp = legacySettings['appearance'] is Map
-          ? Map<String, dynamic>.from(legacySettings['appearance'] as Map)
-          : <String, dynamic>{};
-      final modernApp = modernSettings['appearance'] is Map
-          ? Map<String, dynamic>.from(modernSettings['appearance'] as Map)
-          : <String, dynamic>{};
-
-      for (final k in [
-        'homeItems',
-        'functionItems',
-        'feedItems',
-        'widgetItems',
-        'functionGroupOrder',
-        'hiddenFunctionGroups',
-      ]) {
-        if (legacyApp.containsKey(k)) {
-          modernApp[k] = legacyApp[k];
-        }
-      }
-      modernSettings['appearance'] = modernApp;
-    }
-
-    // 3. 课表、作业与考试数据：若老版有更新则覆盖
-    for (final k in [
-      'timetableIcs',
-      'timetableMeta',
-      'courses',
-      'rawCourses',
-      'timetableRules',
-      'homeworkList',
-      'examList',
-    ]) {
-      if (legacyLocalData.containsKey(k) && legacyLocalData[k] != null) {
-        modernLocalData[k] = legacyLocalData[k];
-      }
-    }
-    if (!legacyLocalData.containsKey('examList') &&
-        legacyLocalData.containsKey('manualExamList') &&
-        legacyLocalData['manualExamList'] != null) {
-      modernLocalData['examList'] = legacyLocalData['manualExamList'];
-    }
-
-    merged['settings'] = modernSettings;
-    merged['localData'] = modernLocalData;
     return merged;
   }
 
   static const String _dirtyStorageKey = 'cloud_backup_is_dirty';
+  static const String _lastHashKey = 'cloud_backup_last_hash';
+  static const String _lastStampKey = 'cloud_backup_last_stamp';
+  static const String _syncedBaseFileName = 'last_synced_base.json';
   int _sessionGeneration = 0;
+
+  Future<File?> _syncedBaseFile() async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      return File('${dir.path}/$_syncedBaseFileName');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _loadSyncedBase() async {
+    try {
+      final file = await _syncedBaseFile();
+      if (file == null) return null;
+      final decoded = await AtomicStorageHelper.readJsonWithRecovery(
+        file,
+        logTag: 'CloudBackupManager',
+      );
+      if (decoded is Map) {
+        return decoded.map((k, v) => MapEntry<String, dynamic>('$k', v));
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> _saveSyncedBase(Map<String, dynamic> backup) async {
+    try {
+      final file = await _syncedBaseFile();
+      if (file == null) return;
+      await AtomicStorageHelper.atomicWriteString(file, jsonEncode(backup));
+    } catch (e) {
+      _logger.w('☁️ Save synced base failed: $e');
+    }
+  }
+
+  Future<void> _clearSyncedBase() async {
+    try {
+      final file = await _syncedBaseFile();
+      if (file != null && await file.exists()) {
+        await file.delete();
+      }
+      final bak = file == null ? null : File('${file.path}.bak');
+      if (bak != null && await bak.exists()) {
+        await bak.delete();
+      }
+    } catch (_) {}
+  }
+
+  /// 将上一份 base 中的未过期 deletedRecords 附着到本次导出的 localData 上，
+  /// 防止仅本地构造快照时丢失软删除标记。
+  Map<String, dynamic> _attachBaseTombstones(
+    Map<String, dynamic> localDataDoc,
+    Map<String, dynamic>? baseDoc,
+  ) {
+    if (baseDoc == null) return localDataDoc;
+    final baseLocal = baseDoc['localData'];
+    if (baseLocal is! Map || baseLocal['deletedRecords'] == null) {
+      return localDataDoc;
+    }
+    final localData = localDataDoc['localData'] is Map
+        ? Map<String, dynamic>.from(localDataDoc['localData'] as Map)
+        : <String, dynamic>{};
+    localData.putIfAbsent('deletedRecords', () => baseLocal['deletedRecords']);
+    return Map<String, dynamic>.from(localDataDoc)..['localData'] = localData;
+  }
 
   /// 本地数据有更改时调用（各存储落盘点）。去抖 10s 后同步一次。
   void markDirty() {
@@ -377,7 +368,7 @@ class CloudBackupManager {
     _debounceTimer = Timer(_debounce, () => syncNow());
   }
 
-  /// 立即同步一次（开关关闭时直接返回，除非 force）。
+  /// 立即同步一次（开关关闭或无本地变更时直接跳过，除非 force）。
   Future<bool> syncNow({bool force = false}) async {
     if (_running) {
       _requeued = true;
@@ -387,11 +378,14 @@ class CloudBackupManager {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!force && (prefs.getBool(toggleKey) ?? false) == false) return false;
+      if (!force && (prefs.getBool(_dirtyStorageKey) ?? false) == false) {
+        return false;
+      }
       // 未登录（无保存凭证）则不同步，静默跳过
       if (!await _secureStorage.hasCredentials()) return false;
 
       try {
-        return await _doSync(prefs);
+        return await _doSync(prefs, force: force);
       } on CloudiskAuthException {
         // 超星会话过期：portal/index 的 Chaoxing Cookie 已失效。
         // HttpLoginService.login 本就是 portal/login→login6→index 全链路，
@@ -400,7 +394,7 @@ class CloudBackupManager {
         if (await _refreshChaoxingSession()) {
           _cloudisk.invalidateSession();
           try {
-            return await _doSync(prefs);
+            return await _doSync(prefs, force: force);
           } on CloudiskAuthException {
             _cloudisk.invalidateSession();
             return false;
@@ -454,6 +448,9 @@ class CloudBackupManager {
       await prefs.remove(_activeResidKey);
       await prefs.remove(_activeEncryptedIdKey);
       await prefs.remove(_dirtyStorageKey);
+      await prefs.remove(_lastHashKey);
+      await prefs.remove(_lastStampKey);
+      await _clearSyncedBase();
       await _serializer.clearUnknownFields();
     } catch (e) {
       _logger.w('☁️ Cloud backup logout reset failed: $e');
@@ -498,8 +495,8 @@ class CloudBackupManager {
   }
 
   /// 应用启动并在静默登录后拉取云端最新备份。
-  /// 若本地有未同步的离线修改（dirty），进行合并并把最新数据推上云端；
-  /// 若本地无离线修改，则拉取云端最新备份写回本地。
+  /// 若本地有未同步的离线修改（dirty），先在内存中三路合并后再落盘并推上云端；
+  /// 若本地无离线修改，则拉取云端最新备份写回本地并刷新 base 快照。
   Future<Map<String, dynamic>?> pullLatestOnStartup() async {
     if (_running) {
       return null;
@@ -510,33 +507,9 @@ class CloudBackupManager {
       if ((prefs.getBool(toggleKey) ?? false) == false) return null;
       if (!await _secureStorage.hasCredentials()) return null;
 
-      final isDirty = prefs.getBool(_dirtyStorageKey) ?? false;
-
-      try {
-        final pulled = await _pullAndApply(prefs);
-        if (isDirty) {
-          // 本地存在离线修改：合并后将最新数据推至云端并清除 dirty 标记
-          _logger.i('☁️ Local offline edits detected, merging and syncing to cloud...');
-          await _doSync(prefs);
-        }
-        return pulled;
-      } on CloudiskAuthException {
-        _cloudisk.invalidateSession();
-        if (await _refreshChaoxingSession()) {
-          _cloudisk.invalidateSession();
-          try {
-            final pulled = await _pullAndApply(prefs);
-            if (isDirty) {
-              await _doSync(prefs);
-            }
-            return pulled;
-          } on CloudiskAuthException {
-            _cloudisk.invalidateSession();
-            return null;
-          }
-        }
-        return null;
-      }
+      return await _runWithAuthRetry(
+        () => _pullWithDirtyCheck(prefs),
+      );
     } catch (e) {
       _logger.w('☁️ Cloud backup startup pull failed: $e');
       return null;
@@ -547,6 +520,116 @@ class CloudBackupManager {
         markDirty();
       }
     }
+  }
+
+  /// 前台恢复时的轻量更新检查：先 `peekLatestBackup()`（仅 1 次列目录），
+  /// 仅当远端最新 stamp 严格大于本地已同步 stamp 时才拉取并三路合并。
+  Future<Map<String, dynamic>?> pullIfRemoteNewer() async {
+    if (_running) return null;
+    final gateway = _backupGateway;
+    if (gateway == null) return null;
+    _running = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if ((prefs.getBool(toggleKey) ?? false) == false) return null;
+      if (!await _secureStorage.hasCredentials()) return null;
+
+      return await _runWithAuthRetry(() async {
+        final lastStamp = prefs.getString(_lastStampKey);
+        final core.CloudiskBackupArbitration? arb;
+        try {
+          arb = await gateway.peekLatestBackup();
+        } on core.SessionExpiredException catch (e) {
+          throw CloudiskAuthException(e.message);
+        }
+        if (arb == null) return null;
+        if (lastStamp != null &&
+            lastStamp.isNotEmpty &&
+            arb.latestStamp.compareTo(lastStamp) <= 0) {
+          return null;
+        }
+        return _pullWithDirtyCheck(prefs);
+      });
+    } catch (e) {
+      _logger.w('☁️ Cloud backup resume check failed: $e');
+      return null;
+    } finally {
+      _running = false;
+      if (_requeued) {
+        _requeued = false;
+        markDirty();
+      }
+    }
+  }
+
+  Future<T?> _runWithAuthRetry<T>(Future<T?> Function() action) async {
+    try {
+      return await action();
+    } on CloudiskAuthException {
+      _cloudisk.invalidateSession();
+      if (await _refreshChaoxingSession()) {
+        _cloudisk.invalidateSession();
+        try {
+          return await action();
+        } on CloudiskAuthException {
+          _cloudisk.invalidateSession();
+          return null;
+        }
+      }
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _pullWithDirtyCheck(
+    SharedPreferences prefs,
+  ) async {
+    final isDirty = prefs.getBool(_dirtyStorageKey) ?? false;
+    if (!isDirty) {
+      return _pullAndApply(prefs);
+    }
+
+    // 本地存在离线修改：先构建本地快照，再拉取远端做三路合并，避免先覆盖丢失离线修改
+    final currentGen = _sessionGeneration;
+    final base = await _loadSyncedBase();
+    final rawLocal = await _serializer.buildBackupData(
+      format: _serializer.modernBackupFormat,
+    );
+    final local = _attachBaseTombstones(rawLocal, base);
+    final fetched = await _fetchRemoteBackup();
+
+    if (_sessionGeneration != currentGen) {
+      _logger.w('☁️ Pull merge aborted: session generation changed');
+      return null;
+    }
+
+    if (fetched == null) {
+      _logger.i('☁️ Local offline edits detected with no cloud backup, pushing...');
+      await _doSync(prefs, force: true, preBuiltModernData: local);
+      return null;
+    }
+
+    final merged = core.CloudiskBackupRules.threeWayMerge(
+      base: base ?? const <String, dynamic>{},
+      local: local,
+      remote: fetched.backup,
+      modernFormat: _serializer.modernBackupFormat,
+      hasBase: base != null,
+    );
+
+    await _serializer.applyBackupData(merged);
+    if (_sessionGeneration != currentGen) return null;
+
+    await _saveSyncedBase(merged);
+    await prefs.setString(_activeSlotKey, fetched.slot);
+    await prefs.setString(_activeResidKey, fetched.resid);
+    await prefs.setString(_activeEncryptedIdKey, fetched.encryptedId);
+    if (fetched.stamp.isNotEmpty) {
+      await prefs.setString(_lastStampKey, fetched.stamp);
+    }
+
+    _logger.i('☁️ Local offline edits 3-way merged, syncing to cloud...');
+    await _doSync(prefs, force: true, preBuiltModernData: merged);
+    return merged;
   }
 
   /// 开启开关时的首次同步：云上有备份就拉最新覆盖本地，
@@ -589,21 +672,29 @@ class CloudBackupManager {
     }
   }
 
-  /// 先找云端最新备份：有则下载覆盖本地，无则本地推上。
+  /// 先找云端最新备份：有则下载合并/覆盖本地，无则本地推上。
   Future<InitialSyncResult> _pullOrPush(SharedPreferences prefs) async {
-    final pulled = await _pullAndApply(prefs);
+    final pulled = await _pullWithDirtyCheck(prefs);
     if (pulled != null) {
       return InitialSyncResult(InitialSyncOutcome.pulled, pulled);
     }
-    final ok = await _doSync(prefs);
-    return InitialSyncResult(
-        ok ? InitialSyncOutcome.pushed : InitialSyncOutcome.failed);
+    final isDirty = prefs.getBool(_dirtyStorageKey) ?? false;
+    if (!isDirty) {
+      final ok = await _doSync(prefs, force: true);
+      return InitialSyncResult(
+          ok ? InitialSyncOutcome.pushed : InitialSyncOutcome.failed);
+    }
+    return const InitialSyncResult(InitialSyncOutcome.pushed);
   }
 
-  /// 下载云端最新备份并写回本地。若云端无备份返回 null。
-  /// 优先拉取现代全量轨（chilleast-modern-*）；若老版本兼容快照更新，执行智能对齐合并。
-  Future<Map<String, dynamic>?> _pullAndApply(SharedPreferences prefs) async {
-    final currentGen = _sessionGeneration;
+  Future<
+      ({
+        Map<String, dynamic> backup,
+        String slot,
+        String resid,
+        String encryptedId,
+        String stamp,
+      })?> _fetchRemoteBackup() async {
     final gateway = _backupGateway;
     if (gateway != null) {
       final core.LoadedCloudiskBackup loaded;
@@ -614,26 +705,22 @@ class CloudBackupManager {
       } on core.SessionExpiredException catch (e) {
         throw CloudiskAuthException(e.message);
       }
-
-      if (_sessionGeneration != currentGen) {
-        _logger.w('☁️ Pull backup aborted: session generation changed');
-        return null;
-      }
-
       final backup = _serializer.parseBackupJson(jsonEncode(loaded.backup));
-      await _serializer.applyBackupData(backup);
-      if (_sessionGeneration != currentGen) {
-        return null;
-      }
-
-      await prefs.setString(_activeSlotKey, loaded.slot);
-      await prefs.setString(_activeResidKey, loaded.entry.id);
-      await prefs.setString(_activeEncryptedIdKey, loaded.entry.encryptedId);
+      final stamp = loaded.legacyStamp != null &&
+              loaded.legacyStamp!.compareTo(loaded.stamp) > 0
+          ? loaded.legacyStamp!
+          : loaded.stamp;
       _logger.i(
-        '☁️ Cloud backup pulled via CloudiskBackupGateway '
+        '☁️ Cloud backup fetched via CloudiskBackupGateway '
         '(branch=${loaded.branch.wireName}, file=${loaded.entry.name})',
       );
-      return backup;
+      return (
+        backup: backup,
+        slot: loaded.slot,
+        resid: loaded.entry.id,
+        encryptedId: loaded.entry.encryptedId,
+        stamp: stamp,
+      );
     }
 
     final session = await _cloudisk.ensureSession();
@@ -647,11 +734,8 @@ class CloudBackupManager {
     String activeSlot = fixedSlot;
     String activeResid = '';
     String activeEncryptedId = '';
+    String stamp = '';
 
-    // 决策仲裁：
-    // 1. 若现代轨存在，且 (没有老版快照 或 现代轨时间戳 >= 老版快照时间戳) -> 直接全量拉取现代轨
-    // 2. 若仅存在老版快照 -> 老用户升级，拉取老版快照
-    // 3. 若两者均存在，但老版快照更新 -> 老设备修改过基础设置，拉取两者进行合并
     if (modernEntry != null &&
         (legacyEntry == null ||
             modernEntry['stamp']!.compareTo(legacyEntry['stamp']!) >= 0)) {
@@ -666,6 +750,7 @@ class CloudBackupManager {
       backup = _serializer.parseBackupJson(utf8.decode(bytes));
       activeResid = modernEntry['resid']!;
       activeEncryptedId = modernEntry['encryptedId']!;
+      stamp = modernEntry['stamp'] ?? '';
       _logger.i('☁️ Modern cloud backup pulled: ${modernEntry['name']}');
     } else if (legacyEntry != null && modernEntry == null) {
       final bytes = await _cloudisk.downloadBytes(
@@ -680,10 +765,10 @@ class CloudBackupManager {
       activeSlot = legacyEntry['slot']!;
       activeResid = legacyEntry['resid']!;
       activeEncryptedId = legacyEntry['encryptedId']!;
+      stamp = legacyEntry['stamp'] ?? '';
       _logger.i(
           '☁️ Legacy backup pulled (upgrading to modern): ${legacyEntry['name']}');
     } else {
-      // 场景 3：老设备修改过基础设置，拉取两者进行合并
       final modernBytes = await _cloudisk.downloadBytes(
         resid: modernEntry!['resid']!,
         encryptedId: modernEntry['encryptedId']!,
@@ -711,23 +796,47 @@ class CloudBackupManager {
       );
       activeResid = modernEntry['resid']!;
       activeEncryptedId = modernEntry['encryptedId']!;
+      stamp = legacyEntry['stamp'] ?? modernEntry['stamp'] ?? '';
       _logger.i('☁️ Merged modern backup with newer legacy backup');
     }
+
+    return (
+      backup: backup,
+      slot: activeSlot,
+      resid: activeResid,
+      encryptedId: activeEncryptedId,
+      stamp: stamp,
+    );
+  }
+
+  /// 下载云端最新备份并写回本地。若云端无备份返回 null。
+  Future<Map<String, dynamic>?> _pullAndApply(SharedPreferences prefs) async {
+    final currentGen = _sessionGeneration;
+    final fetched = await _fetchRemoteBackup();
+    if (fetched == null) return null;
 
     if (_sessionGeneration != currentGen) {
       _logger.w('☁️ Pull backup aborted: session generation changed');
       return null;
     }
 
-    await _serializer.applyBackupData(backup);
+    await _serializer.applyBackupData(fetched.backup);
     if (_sessionGeneration != currentGen) {
       return null;
     }
 
-    await prefs.setString(_activeSlotKey, activeSlot);
-    await prefs.setString(_activeResidKey, activeResid);
-    await prefs.setString(_activeEncryptedIdKey, activeEncryptedId);
-    return backup;
+    await _saveSyncedBase(fetched.backup);
+    await prefs.setString(_activeSlotKey, fetched.slot);
+    await prefs.setString(_activeResidKey, fetched.resid);
+    await prefs.setString(_activeEncryptedIdKey, fetched.encryptedId);
+    await prefs.setString(
+      _lastHashKey,
+      core.CloudiskBackupRules.computeContentHash(fetched.backup),
+    );
+    if (fetched.stamp.isNotEmpty) {
+      await prefs.setString(_lastStampKey, fetched.stamp);
+    }
+    return fetched.backup;
   }
 
   /// 翻页检索云端最新的现代备份与兼容备份（最多 5 页）。
@@ -763,17 +872,27 @@ class CloudBackupManager {
     return (modern: bestModern, legacy: bestLegacy);
   }
 
-  Future<bool> _doSync(SharedPreferences prefs) async {
+  Future<bool> _doSync(
+    SharedPreferences prefs, {
+    bool force = false,
+    Map<String, dynamic>? preBuiltModernData,
+  }) async {
     final currentGen = _sessionGeneration;
     final now = DateTime.now();
 
+    final base = preBuiltModernData == null ? await _loadSyncedBase() : null;
+
     // 1. 现代轨（全量数据，format: 'chilleast-modern'）
-    final modernData = await _serializer.buildBackupData(
-      format: _serializer.modernBackupFormat,
-    );
-    final modernBytes = utf8.encode(const JsonEncoder().convert(modernData));
+    var modernData = preBuiltModernData ??
+        _attachBaseTombstones(
+          await _serializer.buildBackupData(
+            format: _serializer.modernBackupFormat,
+          ),
+          base,
+        );
 
     // 上传前完整性回环反序列化预检
+    var modernBytes = utf8.encode(const JsonEncoder().convert(modernData));
     try {
       final decoded = jsonDecode(utf8.decode(modernBytes));
       if (decoded is! Map<String, dynamic> ||
@@ -785,11 +904,55 @@ class CloudBackupManager {
       return false;
     }
 
+    // 内容哈希去重：若规范化内容与上次一致，跳过无意义的重复上传
+    var contentHash = core.CloudiskBackupRules.computeContentHash(modernData);
+    if (!force &&
+        preBuiltModernData == null &&
+        contentHash == prefs.getString(_lastHashKey)) {
+      await prefs.remove(_dirtyStorageKey);
+      _logger.i('☁️ Cloud backup skipped: content hash unchanged');
+      return true;
+    }
+
     final gateway = _backupGateway;
     if (gateway != null) {
+      // 写前乐观冲突检测：若云端已有更新快照，先拉取做三路合并再上传
+      final lastStamp = prefs.getString(_lastStampKey);
+      if (preBuiltModernData == null &&
+          lastStamp != null &&
+          lastStamp.isNotEmpty) {
+        try {
+          final arb = await gateway.peekLatestBackup();
+          if (arb != null && arb.latestStamp.compareTo(lastStamp) > 0) {
+            _logger.i(
+              '☁️ Remote backup (${arb.latestStamp}) is newer than local '
+              'base ($lastStamp), merging before push...',
+            );
+            final remoteLoaded = await gateway.readLatestBackup();
+            if (_sessionGeneration != currentGen) return false;
+            modernData = core.CloudiskBackupRules.threeWayMerge(
+              base: base ?? const <String, dynamic>{},
+              local: modernData,
+              remote: remoteLoaded.backup,
+              modernFormat: _serializer.modernBackupFormat,
+              now: now,
+              hasBase: base != null,
+            );
+            await _serializer.applyBackupData(modernData);
+            if (_sessionGeneration != currentGen) return false;
+            contentHash =
+                core.CloudiskBackupRules.computeContentHash(modernData);
+          }
+        } on core.SessionExpiredException catch (e) {
+          throw CloudiskAuthException(e.message);
+        } on core.CloudiskBackupNotFoundException {
+          // ignore
+        }
+      }
+
       final core.WrittenCloudiskBackup modernWritten;
       try {
-        modernWritten = await gateway.writeBackup(modernData);
+        modernWritten = await gateway.writeBackup(modernData, timestamp: now);
       } on core.SessionExpiredException catch (e) {
         throw CloudiskAuthException(e.message);
       }
@@ -806,6 +969,7 @@ class CloudBackupManager {
         await gateway.writeBackup(
           legacyData,
           previousSlot: prefs.getString(_activeSlotKey),
+          timestamp: now,
         );
       } on core.SessionExpiredException catch (e) {
         throw CloudiskAuthException(e.message);
@@ -817,9 +981,16 @@ class CloudBackupManager {
         return false;
       }
 
+      await _saveSyncedBase(modernData);
       await prefs.setString(_activeSlotKey, fixedSlot);
       await prefs.setString(_activeResidKey, modernWritten.resid);
       await prefs.setString(_activeEncryptedIdKey, modernWritten.encryptedId);
+      await prefs.setString(_lastHashKey, contentHash);
+      final writtenStamp =
+          core.CloudiskBackupRules.parseFileName(modernWritten.filename)
+                  ?.stamp ??
+              core.CloudiskBackupRules.buildStamp(now);
+      await prefs.setString(_lastStampKey, writtenStamp);
       await prefs.remove(_dirtyStorageKey);
       _logger.i(
         '☁️ Dual cloud backup synced via CloudiskBackupGateway: '
@@ -877,10 +1048,16 @@ class CloudBackupManager {
       return false;
     }
 
+    await _saveSyncedBase(modernData);
     await prefs.setString(_activeSlotKey, fixedSlot);
     await prefs.setString(_activeResidKey, modernResid);
     await prefs.setString(_activeEncryptedIdKey,
         modernUploaded['encryptedId']?.toString() ?? '');
+    await prefs.setString(_lastHashKey, contentHash);
+    final fallbackStamp = parseModernFileName(modernFilename)?.stamp ?? '';
+    if (fallbackStamp.isNotEmpty) {
+      await prefs.setString(_lastStampKey, fallbackStamp);
+    }
     await prefs.remove(_dirtyStorageKey);
     _logger.i('☁️ Dual cloud backup synced: $modernFilename');
     return true;

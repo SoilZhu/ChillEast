@@ -25,6 +25,10 @@ final homeTabWidgetsProvider = Provider<List<Widget>?>((ref) => null);
 final homeSyncCloudBackupProvider =
     Provider<Future<void> Function()?>((ref) => null);
 
+/// Lightweight cloud backup check on app resume (pulls only if remote is newer).
+final homePullCloudBackupIfNeededProvider =
+    Provider<Future<void> Function()?>((ref) => null);
+
 /// Reads the last seen onboarding/cloud-sync guide version.
 final homeGetLastSeenGuideVersionProvider =
     Provider<Future<int> Function(String key)?>((ref) => null);

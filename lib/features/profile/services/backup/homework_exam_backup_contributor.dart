@@ -17,6 +17,7 @@ class HomeworkExamBackupContributor extends BackupContributor {
         'homeworkList',
         'examList',
         'manualExamList',
+        'deletedRecords',
       };
 
   @override

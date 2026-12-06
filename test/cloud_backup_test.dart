@@ -1,5 +1,13 @@
+import 'dart:convert';
+import 'dart:io' as io;
+
+import 'package:chilleast_core/chilleast_core.dart' as core;
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ChillEast/core/utils/secure_storage_helper.dart';
+import 'package:ChillEast/features/cloudisk/services/cloud_backup_contracts.dart';
 import 'package:ChillEast/features/cloudisk/services/cloud_backup_manager.dart';
 import 'package:ChillEast/features/cloudisk/services/cloudisk_service.dart';
 
@@ -485,4 +493,306 @@ void main() {
       expect(result, isNull);
     });
   });
+
+  group('CloudBackupManager v2 sync (gating, hash dedup, 3-way merge)', () {
+    late io.Directory tempDir;
+
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      tempDir = await io.Directory.systemTemp.createTemp('cloud-sync-v2-');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+              const MethodChannel('plugins.flutter.io/path_provider'),
+              (call) async => tempDir.path);
+      FlutterSecureStorage.setMockInitialValues({});
+    });
+
+    tearDownAll(() async {
+      await tempDir.delete(recursive: true);
+    });
+
+    test('syncNow skips network when not dirty and force is false', () async {
+      SharedPreferences.setMockInitialValues({
+        CloudBackupManager.toggleKey: true,
+        'cloud_backup_is_dirty': false,
+      });
+      final gateway = _FakeBackupGateway();
+      final manager = CloudBackupManager.withDeps(
+        secureStorage: _FakeSecureStorage(hasCreds: true),
+        backupGateway: gateway,
+        serializer: _InMemorySerializer(),
+      );
+
+      final ok = await manager.syncNow();
+      expect(ok, isFalse);
+      expect(gateway.peekCount, 0);
+      expect(gateway.writeCount, 0);
+    });
+
+    test('syncNow skips upload when content hash matches last synced hash',
+        () async {
+      final serializer = _InMemorySerializer(
+        data: <String, dynamic>{
+          'format': 'chilleast-modern',
+          'version': 1,
+          'settings': <String, dynamic>{'courseReminderMinutes': 15},
+          'localData': <String, dynamic>{},
+        },
+      );
+      final initialHash =
+          core.CloudiskBackupRules.computeContentHash(serializer.data);
+      SharedPreferences.setMockInitialValues({
+        CloudBackupManager.toggleKey: true,
+        'cloud_backup_is_dirty': true,
+        'cloud_backup_last_hash': initialHash,
+      });
+
+      final gateway = _FakeBackupGateway();
+      final manager = CloudBackupManager.withDeps(
+        secureStorage: _FakeSecureStorage(hasCreds: true),
+        backupGateway: gateway,
+        serializer: serializer,
+      );
+
+      final ok = await manager.syncNow();
+      expect(ok, isTrue);
+      expect(gateway.writeCount, 0);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('cloud_backup_is_dirty'), isNull);
+    });
+
+    test(
+        'pullLatestOnStartup with dirty local performs 3-way merge without losing offline edits',
+        () async {
+      final base = <String, dynamic>{
+        'format': 'chilleast-modern',
+        'version': 1,
+        'exportedAt': '2026-12-07T00:00:00.000Z',
+        'settings': <String, dynamic>{
+          'languageCode': 'zh',
+          'courseReminderMinutes': 15,
+        },
+        'localData': <String, dynamic>{},
+      };
+      final baseFile = io.File('${tempDir.path}/last_synced_base.json');
+      await baseFile.writeAsString(jsonEncode(base));
+
+      final serializer = _InMemorySerializer(
+        data: <String, dynamic>{
+          'format': 'chilleast-modern',
+          'version': 1,
+          'exportedAt': '2026-12-07T01:00:00.000Z',
+          'settings': <String, dynamic>{
+            'languageCode': 'en', // 本地离线修改
+            'courseReminderMinutes': 15,
+          },
+          'localData': <String, dynamic>{},
+        },
+      );
+
+      final remote = <String, dynamic>{
+        'format': 'chilleast-modern',
+        'version': 1,
+        'exportedAt': '2026-12-07T02:00:00.000Z',
+        'settings': <String, dynamic>{
+          'languageCode': 'zh',
+          'courseReminderMinutes': 30, // 远端修改
+        },
+        'localData': <String, dynamic>{},
+      };
+
+      SharedPreferences.setMockInitialValues({
+        CloudBackupManager.toggleKey: true,
+        'cloud_backup_is_dirty': true,
+        'cloud_backup_last_stamp': '20261207-080000',
+      });
+
+      final gateway = _FakeBackupGateway(
+        remoteBackup: remote,
+        remoteStamp: '20261207-100000',
+      );
+      final manager = CloudBackupManager.withDeps(
+        secureStorage: _FakeSecureStorage(hasCreds: true),
+        backupGateway: gateway,
+        serializer: serializer,
+      );
+
+      final result = await manager.pullLatestOnStartup();
+      expect(result, isNotNull);
+      final settings = serializer.data['settings'] as Map<String, dynamic>;
+      expect(settings['languageCode'], 'en'); // 离线修改被保留
+      expect(settings['courseReminderMinutes'], 30); // 远端修改被合入
+      expect(gateway.writeCount, 2); // modern + legacy
+      // 双轨使用同一时间戳
+      expect(
+        gateway.writtenTimestamps[0],
+        equals(gateway.writtenTimestamps[1]),
+      );
+    });
+
+    test('pullIfRemoteNewer skips download when remote stamp is not newer',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        CloudBackupManager.toggleKey: true,
+        'cloud_backup_last_stamp': '20261207-100000',
+      });
+      final gateway = _FakeBackupGateway(
+        remoteBackup: <String, dynamic>{
+          'format': 'chilleast-modern',
+          'version': 1,
+          'settings': <String, dynamic>{},
+          'localData': <String, dynamic>{},
+        },
+        remoteStamp: '20261207-100000',
+      );
+      final manager = CloudBackupManager.withDeps(
+        secureStorage: _FakeSecureStorage(hasCreds: true),
+        backupGateway: gateway,
+        serializer: _InMemorySerializer(),
+      );
+
+      final result = await manager.pullIfRemoteNewer();
+      expect(result, isNull);
+      expect(gateway.peekCount, 1);
+      expect(gateway.readCount, 0);
+    });
+  });
+}
+
+class _FakeSecureStorage extends SecureStorageHelper {
+  _FakeSecureStorage({required this.hasCreds});
+  final bool hasCreds;
+
+  @override
+  Future<bool> hasCredentials() async => hasCreds;
+}
+
+class _InMemorySerializer implements CloudBackupSerializer {
+  _InMemorySerializer({Map<String, dynamic>? data})
+      : data = data ??
+            <String, dynamic>{
+              'format': 'chilleast-modern',
+              'version': 1,
+              'settings': <String, dynamic>{},
+              'localData': <String, dynamic>{},
+            };
+
+  Map<String, dynamic> data;
+
+  @override
+  String get modernBackupFormat => 'chilleast-modern';
+
+  @override
+  String get legacyBackupFormat => 'chilleast-backup';
+
+  @override
+  Future<void> clearUnknownFields() async {}
+
+  @override
+  Map<String, dynamic> parseBackupJson(String jsonStr) =>
+      Map<String, dynamic>.from(jsonDecode(jsonStr) as Map);
+
+  @override
+  Future<void> applyBackupData(Map<String, dynamic> backup) async {
+    data = Map<String, dynamic>.from(backup);
+  }
+
+  @override
+  Future<Map<String, dynamic>> buildBackupData({required String format}) async {
+    return Map<String, dynamic>.from(data)..['format'] = format;
+  }
+}
+
+class _FakeBackupGateway implements core.CloudiskBackupGateway {
+  _FakeBackupGateway({
+    this.remoteBackup,
+    this.remoteStamp = '20261207-100000',
+  });
+
+  Map<String, dynamic>? remoteBackup;
+  String remoteStamp;
+  int peekCount = 0;
+  int readCount = 0;
+  int writeCount = 0;
+  final List<DateTime?> writtenTimestamps = <DateTime?>[];
+
+  @override
+  Future<core.CloudiskBackupArbitration?> peekLatestBackup() async {
+    peekCount++;
+    if (remoteBackup == null) return null;
+    final name = 'chilleast-modern-$remoteStamp.json';
+    return core.CloudiskBackupArbitration(
+      branch: core.CloudiskBackupBranch.modern,
+      modern: core.CloudiskEntry(
+        raw: <String, dynamic>{'name': name},
+        name: name,
+        id: 'id-1',
+        encryptedId: 'enc-1',
+        puid: 'p1',
+      ),
+      legacy: null,
+      modernStamp: remoteStamp,
+      legacyStamp: '',
+    );
+  }
+
+  @override
+  Future<core.LoadedCloudiskBackup> readLatestBackup() async {
+    readCount++;
+    if (remoteBackup == null) {
+      throw core.CloudiskBackupNotFoundException(const <String>[]);
+    }
+    final name = 'chilleast-modern-$remoteStamp.json';
+    final entry = core.CloudiskEntry(
+      raw: <String, dynamic>{'name': name},
+      name: name,
+      id: 'id-1',
+      encryptedId: 'enc-1',
+      puid: 'p1',
+    );
+    return core.LoadedCloudiskBackup(
+      backup: remoteBackup!,
+      entry: entry,
+      track: core.CloudiskBackupTrack.modern,
+      branch: core.CloudiskBackupBranch.modern,
+      stamp: remoteStamp,
+      slot: 'b',
+      modern: entry,
+      sources: <String>[name],
+      retained: const core.CloudiskBackupRetained(
+        keepCount: 3,
+        modern: 1,
+        legacy: 0,
+      ),
+      modernStamp: remoteStamp,
+      legacyStamp: null,
+    );
+  }
+
+  @override
+  Future<core.WrittenCloudiskBackup> writeBackup(
+    Map<String, dynamic> backup, {
+    String? previousSlot,
+    DateTime? timestamp,
+  }) async {
+    writeCount++;
+    writtenTimestamps.add(timestamp);
+    final track = backup['format'] == core.CloudiskBackupFormat.modern
+        ? core.CloudiskBackupTrack.modern
+        : core.CloudiskBackupTrack.legacy;
+    final filename = core.CloudiskBackupRules.buildFileName(
+      track,
+      timestamp ?? DateTime.now(),
+    );
+    return core.WrittenCloudiskBackup(
+      filename: filename,
+      resid: 'resid-$writeCount',
+      encryptedId: 'enc-$writeCount',
+      track: track,
+      pruned: const <String>[],
+      pruneSkippedReason: null,
+      bytes: 128,
+    );
+  }
 }

@@ -18,6 +18,7 @@ import '../../features/library/providers/library_provider.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
 import '../../features/profile/models/appearance_state.dart';
 import '../../features/profile/providers/appearance_provider.dart';
+import '../../features/profile/services/backup_provider_refresh.dart';
 import '../../features/questionnaire/models/questionnaire_models.dart';
 import '../../features/questionnaire/providers/questionnaire_cache_provider.dart';
 import '../../features/questionnaire/screens/questionnaire_detail_screen.dart';
@@ -79,6 +80,15 @@ List<Override> buildHomeOverrides() {
     ),
     homeSyncCloudBackupProvider.overrideWith(
       (ref) => () => ref.read(cloudBackupManagerProvider).syncNow(),
+    ),
+    homePullCloudBackupIfNeededProvider.overrideWith(
+      (ref) => () async {
+        final pulled =
+            await ref.read(cloudBackupManagerProvider).pullIfRemoteNewer();
+        if (pulled != null) {
+          await BackupProviderRefresh.refreshAfterRestore(ref, pulled);
+        }
+      },
     ),
     homeGetLastSeenGuideVersionProvider.overrideWith(
       (ref) => (key) =>
