@@ -237,7 +237,6 @@ class AppearanceCatalog {
       'dormitory',
       'gym',
       'physical_test',
-      'info_portal',
       'borrowing_records',
       'ehall',
       'xgxt',
@@ -248,7 +247,8 @@ class AppearanceCatalog {
       'campus_card',
       'bus',
       'cs_bus',
-      'campus_bus_route'
+      'campus_bus_route',
+      'info_portal',
     ];
     final items = functionIds
         .map((id) => masterPool.firstWhere((item) => item.id == id))

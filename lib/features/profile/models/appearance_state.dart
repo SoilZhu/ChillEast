@@ -107,13 +107,13 @@ const List<FunctionGroup> functionGroups = [
       titleKey: 'groupTravel', ids: ['bus', 'cs_bus', 'campus_bus_route']),
   FunctionGroup(titleKey: 'groupTools', ids: ['vpn']),
   FunctionGroup(titleKey: 'groupMiniApps', ids: [
-    'info_portal',
     'ehall',
     'xgxt',
     'teaching_eval',
     'gym',
     'campus_card',
-    'physical_test'
+    'physical_test',
+    'info_portal',
   ]),
 ];
 
