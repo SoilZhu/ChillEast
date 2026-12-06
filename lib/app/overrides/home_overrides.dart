@@ -15,6 +15,7 @@ import '../../features/leave/providers/leave_cache_provider.dart';
 import '../../features/leave/screens/leave_detail_screen.dart';
 import '../../features/library/models/library_models.dart';
 import '../../features/library/providers/library_provider.dart';
+import '../../features/notice/providers/notice_provider.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
 import '../../features/profile/models/appearance_state.dart';
 import '../../features/profile/providers/appearance_provider.dart';
@@ -127,6 +128,7 @@ List<Override> buildHomeOverrides() {
           ref.read(campusCardCacheProvider.notifier).refresh(),
           ref.read(electricityCacheProvider.notifier).refresh(),
           ref.read(timetableStatusProvider.notifier).refresh(),
+          ref.read(noticeProvider.notifier).refresh(),
         ];
         if (auth.username != null) {
           futures.add(ref.read(homeworkProvider.notifier).refresh(auth.username!));
