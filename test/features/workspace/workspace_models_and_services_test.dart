@@ -394,4 +394,33 @@ class _FakeClassroomGateway implements ClassroomGateway {
     String roomTypeCode = '',
   }) async =>
       const [];
+
+  @override
+  Future<ClassroomBorrowConfig> fetchBorrowConfig() async =>
+      const ClassroomBorrowConfig();
+
+  @override
+  Future<List<ClassroomReviewer>> fetchBorrowReviewers({
+    required String classroomId,
+    String ywcode = '007',
+  }) async =>
+      const [];
+
+  @override
+  Future<void> uploadBorrowAttachment({
+    required List<int> bytes,
+    required String filename,
+  }) async {}
+
+  @override
+  Future<void> submitBorrowApplication(ClassroomBorrowRequest request) async {}
+
+  @override
+  Future<List<ClassroomBorrowRecord>> fetchBorrowRecords() async => const [];
+
+  @override
+  Future<void> revokeBorrowApplication({
+    required String shid,
+    required String jyid,
+  }) async {}
 }
