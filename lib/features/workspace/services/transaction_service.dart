@@ -28,7 +28,8 @@ class TransactionService {
   TransactionGateway get _gateway =>
       _gatewayCache ??= TransactionGatewayImpl(
         dio: _dioClient.dio,
-        sessionDelegate: _ref.read(campusCardServiceProvider).gateway,
+        sessionDelegate:
+            _ref.read(campusCardServiceProvider).gateway as ElectricitySessionDelegate,
         logger: appCampusLogger,
       );
 
@@ -39,9 +40,9 @@ class TransactionService {
     bool isRetry = false,
   }) async {
     if (isRetry) {
-      await _ref.read(campusCardServiceProvider).gateway.ensureAuthenticated(
-            force: true,
-          );
+      await _ref
+          .read(campusCardServiceProvider)
+          .ensureCardPayAuthenticated(force: true);
     }
     return _gateway.queryTransactions(
       beginDate: beginDate,

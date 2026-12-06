@@ -17,7 +17,7 @@ final examRescheduleNotificationsProvider =
     Provider<Future<void> Function()?>((ref) => null);
 
 final examServiceProvider = Provider((ref) => ExamService(
-      gateway: ref.watch(campusApiProvider).exams as ExamGatewayImpl,
+      gateway: ref.watch(campusApiProvider).exams,
     ));
 final examStorageProvider = Provider(
   (ref) => ExamStorage(
