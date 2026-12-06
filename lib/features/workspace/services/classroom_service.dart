@@ -11,32 +11,52 @@ final classroomServiceProvider = Provider<ClassroomService>((ref) {
 /// 空教室查询服务（委托给 `chilleast_core` 的 [ClassroomGateway]）。
 class ClassroomService {
   final DioClient _dioClient;
+  final YdjwxtTokenDelegate? _tokenDelegate;
   ClassroomGateway? _gatewayCache;
 
-  ClassroomService({DioClient? dioClient, ClassroomGateway? gateway})
-      : _dioClient = dioClient ?? DioClient(),
+  ClassroomService({
+    DioClient? dioClient,
+    YdjwxtTokenDelegate? tokenDelegate,
+    ClassroomGateway? gateway,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _tokenDelegate = tokenDelegate,
         _gatewayCache = gateway;
 
   ClassroomGateway get _gateway =>
       _gatewayCache ??= ClassroomGatewayImpl(
         dio: _dioClient.dio,
+        tokenDelegate: _tokenDelegate ?? const _UnconfiguredTokenDelegate(),
         logger: appCampusLogger,
       );
 
-  /// 获取查询选项 (从 HTML 解析)
-  Future<ClassroomInquiryOptions> fetchOptions() => _gateway.fetchOptions();
+  /// 获取空教室筛选条件（教学周历、节次、校区、教学楼、教室类型）。
+  Future<ClassroomInquiryOptions> fetchOptions({String campusId = ''}) =>
+      _gateway.fetchOptions(campusId: campusId);
 
-  /// 查询空教室
+  /// 按校区获取教学楼列表。
+  Future<List<ClassroomBuilding>> fetchBuildings({String campusId = ''}) =>
+      _gateway.fetchBuildings(campusId: campusId);
+
+  /// 查询空教室。
   Future<List<ClassroomModel>> queryClassrooms({
-    required String building,
-    required String week,
-    required String jc,
-    required String day,
+    required String date,
+    required String nodeId,
+    String buildingId = '',
+    String roomTypeCode = '',
   }) =>
       _gateway.queryClassrooms(
-        building: building,
-        week: week,
-        jc: jc,
-        day: day,
+        date: date,
+        nodeId: nodeId,
+        buildingId: buildingId,
+        roomTypeCode: roomTypeCode,
       );
+}
+
+class _UnconfiguredTokenDelegate implements YdjwxtTokenDelegate {
+  const _UnconfiguredTokenDelegate();
+
+  @override
+  Future<String> getToken({bool forceRefresh = false}) async {
+    throw StateError('YdjwxtTokenDelegate is required for ClassroomService');
+  }
 }

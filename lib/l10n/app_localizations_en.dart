@@ -1561,10 +1561,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classroomInquiry => 'Available Classrooms';
 
   @override
+  String get campus => 'Campus';
+
+  @override
   String get building => 'Building';
 
   @override
   String get periodSlot => 'Period';
+
+  @override
+  String get classroomType => 'Room Type';
+
+  @override
+  String get queryDate => 'Date';
 
   @override
   String capacityCount(String count) {

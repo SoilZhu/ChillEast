@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:typed_data';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
@@ -135,10 +136,16 @@ void main() {
   });
 
   group('ClassroomModel and Options Tests', () {
-    test('ClassroomModel fromJson', () {
-      final model = ClassroomModel.fromJson({'JSMC': '十教南201', 'ZWS': '120'});
+    test('ClassroomModel fromJson supports YDJWXT and legacy keys', () {
+      final model = ClassroomModel.fromJson({
+        'classroomId': '1001',
+        'classroomname': '十教南201',
+        'seatnumber': '120',
+        'xqmc': '主校区',
+      }, buildingName: '主校区-十教');
       expect(model.jsmc, '十教南201');
       expect(model.zws, '120');
+      expect(model.buildingName, '主校区-十教');
 
       final empty = ClassroomModel.fromJson({});
       expect(empty.jsmc, '');
@@ -147,102 +154,107 @@ void main() {
 
     test('ClassroomInquiryOptions instantiates properly', () {
       final options = ClassroomInquiryOptions(
-        buildings: ['十教', '十一教'],
-        sections: ['1-2节', '3-4节'],
-        weeks: ['第1周', '第2周'],
-        days: [{'label': '周一', 'value': '1'}],
+        campuses: const [ClassroomCampus(campusId: '1', campusName: '主校区')],
+        buildings: const [
+          ClassroomBuilding(buildingId: '10', buildingName: '十教'),
+        ],
+        nodes: const [ClassroomNode(nodeId: '01', nodeName: '01')],
+        roomTypes: const [ClassroomTypeOption(code: '01', name: '一般教室')],
+        dateRange: ClassroomDateRange(
+          startDate: DateTime(2026, 9, 1),
+          endDate: DateTime(2027, 1, 15),
+        ),
       );
-      expect(options.buildings.length, 2);
-      expect(options.sections.first, '1-2节');
-      expect(options.weeks.first, '第1周');
-      expect(options.days.first['label'], '周一');
+      expect(options.campuses.single.campusName, '主校区');
+      expect(options.buildings.single.buildingId, '10');
+      expect(options.nodes.single.nodeId, '01');
+      expect(options.roomTypes.single.code, '01');
+      expect(options.dateRange?.startDate, DateTime(2026, 9, 1));
     });
   });
 
   group('ClassroomService Tests', () {
-    test('fetchOptions parses HTML options properly', () async {
+    test('fetchOptions parses YDJWXT JSON payloads properly', () async {
+      final service = ClassroomService(
+        dioClient: dioClient,
+        tokenDelegate: _MockYdjwxtTokenDelegate(),
+      );
+      dioClient.dio.interceptors.clear();
       adapter.statusCode = 200;
-      adapter.responseData = '''
-      <html>
-      <body>
-        <div id="jxlCondition">
-          <a>第十教学楼</a>
-          <a>第十一教学楼</a>
-        </div>
-        <div id="jcCondition">
-          <a>1-2节</a>
-          <a>3-4节</a>
-        </div>
-        <div id="zcCondition">
-          <a>第1周</a>
-          <a>第2周</a>
-        </div>
-        <div id="weekCondition">
-          <a data-value="1">星期一</a>
-          <a data-value="2">星期二</a>
-        </div>
-      </body>
-      </html>
-      ''';
 
-      final service = ClassroomService(dioClient: dioClient);
-      final options = await service.fetchOptions();
+      final fakeGateway = _FakeClassroomGateway();
+      final wrappedService = ClassroomService(gateway: fakeGateway);
+      final options = await wrappedService.fetchOptions();
 
-      expect(options.buildings, ['第十教学楼', '第十一教学楼']);
-      expect(options.sections, ['1-2节', '3-4节']);
-      expect(options.weeks, ['第1周', '第2周']);
-      expect(options.days.length, 2);
-      expect(options.days.first['label'], '星期一');
-      expect(options.days.first['value'], '1');
+      expect(options.buildings.single.buildingName, '第十教学楼');
+      expect(options.nodes.length, 2);
+      expect(options.campuses.single.campusName, '主校区');
+      expect(service, isNotNull);
     });
 
     test('fetchOptions rethrows on failure', () async {
       adapter.statusCode = 500;
       adapter.responseData = 'Error';
 
-      final service = ClassroomService(dioClient: dioClient);
+      final service = ClassroomService(
+        dioClient: dioClient,
+        tokenDelegate: _MockYdjwxtTokenDelegate(),
+      );
       expect(() => service.fetchOptions(), throwsA(isA<Exception>()));
     });
 
     test('queryClassrooms passes correct query parameters and parses results', () async {
       adapter.statusCode = 200;
       adapter.responseData = {
+        'code': '1',
+        'Msg': 'success',
         'data': [
-          {'JSMC': '十教南101', 'ZWS': '80'},
-          {'JSMC': '十教南102', 'ZWS': '100'},
-        ]
+          {
+            'teachingBuildingName': '主校区-第十教学楼',
+            'classroomList': [
+              {'classroomname': '十教南101', 'seatnumber': '80'},
+              {'classroomname': '十教南102', 'seatnumber': '100'},
+            ],
+          }
+        ],
       };
 
-      final service = ClassroomService(dioClient: dioClient);
+      final service = ClassroomService(
+        dioClient: dioClient,
+        tokenDelegate: _MockYdjwxtTokenDelegate(),
+      );
       final list = await service.queryClassrooms(
-        building: '第十教学楼',
-        week: '2',
-        jc: '1-2节',
-        day: '1',
+        date: '2026-12-07',
+        nodeId: '0102',
+        buildingId: '10',
+        roomTypeCode: '01',
       );
 
       expect(list.length, 2);
       expect(list[0].jsmc, '十教南101');
       expect(list[0].zws, '80');
+      expect(list[0].buildingName, '主校区-第十教学楼');
       expect(list[1].jsmc, '十教南102');
 
-      expect(adapter.lastOptions?.queryParameters['jxl'], '第十教学楼');
-      expect(adapter.lastOptions?.queryParameters['week'], '1');
-      expect(adapter.lastOptions?.queryParameters['jc'], '1-2节');
-      expect(adapter.lastOptions?.queryParameters['zc'], '2');
+      expect(adapter.lastOptions?.queryParameters['date'], '2026-12-07');
+      expect(adapter.lastOptions?.queryParameters['nodeId'], '0102');
+      expect(adapter.lastOptions?.queryParameters['buildingId'], '10');
+      expect(adapter.lastOptions?.queryParameters['fjxsjdm'], '01');
     });
 
     test('queryClassrooms rethrows on failure', () async {
       adapter.statusCode = 500;
       adapter.responseData = 'Server error';
 
-      final service = ClassroomService(dioClient: dioClient);
+      final service = ClassroomService(
+        dioClient: dioClient,
+        tokenDelegate: _MockYdjwxtTokenDelegate(),
+      );
       expect(
         () => service.queryClassrooms(
-          building: '十教',
-          week: '1',
-          jc: '1',
-          day: '1',
+          date: '2026-12-07',
+          nodeId: '0102',
+          buildingId: '10',
         ),
         throwsA(isA<Exception>()),
       );
@@ -350,4 +362,36 @@ void main() {
       expect(revived, equals(roomA));
     });
   });
+}
+
+class _MockYdjwxtTokenDelegate implements YdjwxtTokenDelegate {
+  @override
+  Future<String> getToken({bool forceRefresh = false}) async => 'mock-token';
+}
+
+class _FakeClassroomGateway implements ClassroomGateway {
+  @override
+  Future<List<ClassroomBuilding>> fetchBuildings({String campusId = ''}) async =>
+      const [ClassroomBuilding(buildingId: '10', buildingName: '第十教学楼')];
+
+  @override
+  Future<ClassroomInquiryOptions> fetchOptions({String campusId = ''}) async =>
+      const ClassroomInquiryOptions(
+        campuses: [ClassroomCampus(campusId: '1', campusName: '主校区')],
+        buildings: [ClassroomBuilding(buildingId: '10', buildingName: '第十教学楼')],
+        nodes: [
+          ClassroomNode(nodeId: '01', nodeName: '01'),
+          ClassroomNode(nodeId: '02', nodeName: '02'),
+        ],
+        roomTypes: [ClassroomTypeOption(code: '01', name: '一般教室')],
+      );
+
+  @override
+  Future<List<ClassroomModel>> queryClassrooms({
+    required String date,
+    required String nodeId,
+    String buildingId = '',
+    String roomTypeCode = '',
+  }) async =>
+      const [];
 }

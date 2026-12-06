@@ -1524,10 +1524,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get classroomInquiry => '空教室查询';
 
   @override
+  String get campus => '校区';
+
+  @override
   String get building => '教学楼';
 
   @override
   String get periodSlot => '节次';
+
+  @override
+  String get classroomType => '教室类型';
+
+  @override
+  String get queryDate => '查询日期';
 
   @override
   String capacityCount(String count) {

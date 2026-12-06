@@ -3002,6 +3002,12 @@ abstract class AppLocalizations {
   /// **'空教室查询'**
   String get classroomInquiry;
 
+  /// No description provided for @campus.
+  ///
+  /// In zh, this message translates to:
+  /// **'校区'**
+  String get campus;
+
   /// No description provided for @building.
   ///
   /// In zh, this message translates to:
@@ -3013,6 +3019,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'节次'**
   String get periodSlot;
+
+  /// No description provided for @classroomType.
+  ///
+  /// In zh, this message translates to:
+  /// **'教室类型'**
+  String get classroomType;
+
+  /// No description provided for @queryDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询日期'**
+  String get queryDate;
 
   /// No description provided for @capacityCount.
   ///

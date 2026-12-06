@@ -1,3 +1,4 @@
+import '../../../features/workspace/models/classroom_model.dart';
 import '../../../features/workspace/services/classroom_service.dart';
 import '../../../core/mcp/models/mcp_tool.dart';
 
@@ -13,31 +14,33 @@ class ClassroomTool {
     return McpTool(
       name: toolName,
       description:
-          '查询湖南农业大学各教学楼的空闲教室情况。可按教学楼名称（如“第十教学楼”、“第九教学楼”等）、周次、节次（如“0102”、“0304”）和星期几（1-7）进行精确查询；也可获取当前支持的教学楼与节次选项列表。',
+          '查询湖南农业大学各教学楼的空闲教室情况。可按日期（YYYY-MM-DD）、教学楼名称或ID（如“十一教”、“十教”等）、节次（如“0102”、“0304”）和教室类型进行查询；也可获取当前支持的校区、教学楼、节次与教室类型选项列表。',
       inputSchema: {
         'type': 'object',
         'properties': {
           'action': {
             'type': 'string',
             'enum': ['query', 'get_options'],
-            'description': '操作类型：query(执行空教室查询，默认), get_options(获取可用的教学楼、节次、周次选项列表)。',
+            'description':
+                '操作类型：query(执行空教室查询，默认), get_options(获取可用的校区、教学楼、节次、教室类型与日期范围)。',
             'default': 'query',
+          },
+          'date': {
+            'type': 'string',
+            'description': '查询日期，格式 YYYY-MM-DD（如 "2026-12-07"）。默认当天。',
           },
           'building': {
             'type': 'string',
-            'description': '教学楼名称，例如“第十教学楼”、“第九教学楼”、“第一教学楼”、“第二教学楼”、“第十三教学楼”等。',
-          },
-          'week': {
-            'type': 'string',
-            'description': '周次编号（第几周），例如“1”、“2”...“20”。如不提供则默认为“1”。',
+            'description': '教学楼名称或ID（如“十一教”、“第十教学楼”或“01”）。为空则查询全部教学楼。',
           },
           'section': {
             'type': 'string',
-            'description': '节次代码，例如“0102”(第1-2节)、“0304”(第3-4节)、“0506”(第5-6节)、“0708”(第7-8节)、“0910”(第9-10节)。如不提供则默认为“0102”。',
+            'description':
+                '节次代码，例如“0102”(第1-2节)、“0304”(第3-4节)、“0506”(第5-6节)、“0708”(第7-8节)、“0910”(第9-10节)。默认“0102”。',
           },
-          'dayOfWeek': {
+          'roomType': {
             'type': 'string',
-            'description': '星期几（1为周一，2为周二 ... 7为周日）。如不提供则默认为当前星期。',
+            'description': '教室类型名称或代码（可选，如“一般教室”、“多媒体教室”或“01”）。',
           },
         },
       },
@@ -49,10 +52,23 @@ class ClassroomTool {
           try {
             final options = await classroomService.fetchOptions();
             return McpToolResult.json({
-              'buildings': options.buildings,
-              'sections': options.sections,
-              'weeks': options.weeks,
-              'days': options.days,
+              'campuses': options.campuses
+                  .map((c) => {'campusId': c.campusId, 'campusName': c.campusName})
+                  .toList(),
+              'buildings': options.buildings
+                  .map((b) => {'buildingId': b.buildingId, 'buildingName': b.buildingName})
+                  .toList(),
+              'nodes': options.nodes
+                  .map((n) => {'nodeId': n.nodeId, 'nodeName': n.nodeName})
+                  .toList(),
+              'roomTypes': options.roomTypes
+                  .map((t) => {'code': t.code, 'name': t.name})
+                  .toList(),
+              if (options.dateRange != null)
+                'dateRange': {
+                  'startDate': _formatDate(options.dateRange!.startDate),
+                  'endDate': _formatDate(options.dateRange!.endDate),
+                },
             });
           } catch (e) {
             return McpToolResult.error('获取空教室查询选项失败: $e');
@@ -60,52 +76,65 @@ class ClassroomTool {
         }
 
         // 2. 执行查询
-        String? building = arguments['building'] as String?;
-        String week = (arguments['week'] ?? '').toString();
-        String section = (arguments['section'] ?? '').toString();
-        String day = (arguments['dayOfWeek'] ?? '').toString();
+        final date = _resolveDate(arguments['date']?.toString());
+        final sectionRaw =
+            (arguments['section'] ?? arguments['nodeId'] ?? '').toString().trim();
+        final nodeId = sectionRaw.isEmpty ? '0102' : sectionRaw;
+        final buildingQuery = (arguments['building'] ?? '').toString().trim();
+        final roomTypeQuery = (arguments['roomType'] ?? '').toString().trim();
 
-        // 默认值填充
-        if (week.isEmpty) week = '1';
-        if (section.isEmpty) section = '0102';
-        if (day.isEmpty) {
-          day = '${DateTime.now().weekday}';
-        }
+        var buildingId = '';
+        var buildingLabel = buildingQuery;
+        var roomTypeCode = '';
 
-        if (building == null || building.trim().isEmpty) {
-          // 若未指定教学楼，先获取选项列表并默认使用第一栋楼或提示
+        if (buildingQuery.isNotEmpty || roomTypeQuery.isNotEmpty) {
           try {
             final options = await classroomService.fetchOptions();
-            if (options.buildings.isNotEmpty) {
-              building = options.buildings.first;
-            } else {
-              building = '第十教学楼';
+            if (buildingQuery.isNotEmpty) {
+              final matchedBuilding =
+                  _matchBuilding(options.buildings, buildingQuery);
+              if (matchedBuilding != null) {
+                buildingId = matchedBuilding.buildingId;
+                buildingLabel = matchedBuilding.buildingName;
+              } else {
+                buildingId = buildingQuery;
+              }
+            }
+            if (roomTypeQuery.isNotEmpty) {
+              final matchedType =
+                  _matchRoomType(options.roomTypes, roomTypeQuery);
+              roomTypeCode = matchedType?.code ?? roomTypeQuery;
             }
           } catch (_) {
-            building = '第十教学楼';
+            buildingId = buildingQuery;
+            roomTypeCode = roomTypeQuery;
           }
         }
 
         try {
           final classrooms = await classroomService.queryClassrooms(
-            building: building,
-            week: week,
-            jc: section,
-            day: day,
+            date: date,
+            nodeId: nodeId,
+            buildingId: buildingId,
+            roomTypeCode: roomTypeCode,
           );
 
           final results = classrooms.map((c) {
             return {
               'classroomName': c.jsmc,
               'seats': c.zws,
+              if (c.buildingName.isNotEmpty) 'building': c.buildingName,
+              if (c.campusName.isNotEmpty) 'campus': c.campusName,
+              if (c.idleTime.isNotEmpty) 'idleTime': c.idleTime,
             };
           }).toList();
 
           return McpToolResult.json({
-            'building': building,
-            'week': week,
-            'section': section,
-            'dayOfWeek': day,
+            'date': date,
+            'nodeId': nodeId,
+            'buildingId': buildingId,
+            if (buildingLabel.isNotEmpty) 'building': buildingLabel,
+            if (roomTypeCode.isNotEmpty) 'roomTypeCode': roomTypeCode,
             'totalCount': results.length,
             'emptyClassrooms': results,
           });
@@ -114,5 +143,59 @@ class ClassroomTool {
         }
       },
     );
+  }
+
+  static String _resolveDate(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(trimmed)) {
+      return trimmed;
+    }
+    return _formatDate(DateTime.now());
+  }
+
+  static String _formatDate(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  static ClassroomBuilding? _matchBuilding(
+    List<ClassroomBuilding> buildings,
+    String query,
+  ) {
+    final q = query.trim().toLowerCase();
+    for (final b in buildings) {
+      if (b.buildingId.toLowerCase() == q ||
+          b.buildingName.toLowerCase() == q) {
+        return b;
+      }
+    }
+    final normalized = q.replaceAll('第', '').replaceAll('教学楼', '教');
+    for (final b in buildings) {
+      final name = b.buildingName.toLowerCase();
+      if (name.contains(q) || name.contains(normalized)) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  static ClassroomTypeOption? _matchRoomType(
+    List<ClassroomTypeOption> types,
+    String query,
+  ) {
+    final q = query.trim().toLowerCase();
+    for (final t in types) {
+      if (t.code.toLowerCase() == q || t.name.toLowerCase() == q) {
+        return t;
+      }
+    }
+    for (final t in types) {
+      if (t.name.toLowerCase().contains(q)) {
+        return t;
+      }
+    }
+    return null;
   }
 }

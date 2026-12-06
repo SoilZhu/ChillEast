@@ -1573,10 +1573,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get classroomInquiry => 'Поиск свободных аудиторий';
 
   @override
+  String get campus => '校区';
+
+  @override
   String get building => 'Учебный корпус';
 
   @override
   String get periodSlot => 'Пара';
+
+  @override
+  String get classroomType => '教室类型';
+
+  @override
+  String get queryDate => '查询日期';
 
   @override
   String capacityCount(String count) {

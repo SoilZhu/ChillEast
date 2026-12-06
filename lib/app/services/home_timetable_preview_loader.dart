@@ -23,6 +23,8 @@ class HomeTimetablePreviewLoader {
       return const HomeTimetablePreviewData();
     }
     final allCourses = IcsParser.parse(icsContent);
+    await CourseColorUtils.init();
+    CourseColorUtils.syncCourses(allCourses.map((c) => c.name));
     final current = DateTime.now();
     final isAfter10PM = current.hour >= 22;
     final targetDate =

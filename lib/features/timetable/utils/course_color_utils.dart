@@ -111,6 +111,7 @@ class CourseColorUtils {
   }
 
   static Future<void> _persist() async {
+    if (!_initialized) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final data = <String, int>{};
@@ -146,26 +147,38 @@ class CourseColorUtils {
       }
     }
 
-    // 2. 为未分配或冲突的课程逐个分配未使用的颜色
-    int searchIndex = 0;
-    for (final name in coursesNeedingAssignment) {
-      while (searchIndex < defaultPaletteOrder.length &&
-          usedColors.contains(defaultPaletteOrder[searchIndex].toARGB32())) {
-        searchIndex++;
-      }
+    if (coursesNeedingAssignment.isEmpty) return;
 
-      Color picked;
-      if (searchIndex < defaultPaletteOrder.length) {
-        picked = defaultPaletteOrder[searchIndex];
-        searchIndex++;
-      } else {
-        // 极端兜底（课程数超过 19 门）
-        final hash = name.hashCode.abs();
-        picked = defaultPaletteOrder[hash % defaultPaletteOrder.length];
+    if (coursesNeedingAssignment.isEmpty) return;
+
+    // 记录全局已分配的颜色，避免传入局部课程列表时抢占其他课程的已持久化颜色
+    final allAssignedColors =
+        _assignedColors.values.map((c) => c.toARGB32()).toSet();
+
+    // 2. 为未分配或冲突的课程逐个分配未使用的颜色
+    for (final name in coursesNeedingAssignment) {
+      Color? picked;
+      for (final candidate in defaultPaletteOrder) {
+        final argb = candidate.toARGB32();
+        if (!usedColors.contains(argb) && !allAssignedColors.contains(argb)) {
+          picked = candidate;
+          break;
+        }
       }
+      if (picked == null) {
+        for (final candidate in defaultPaletteOrder) {
+          if (!usedColors.contains(candidate.toARGB32())) {
+            picked = candidate;
+            break;
+          }
+        }
+      }
+      picked ??=
+          defaultPaletteOrder[name.hashCode.abs() % defaultPaletteOrder.length];
 
       _assignedColors[name] = picked;
       usedColors.add(picked.toARGB32());
+      allAssignedColors.add(picked.toARGB32());
     }
 
     _persist();
@@ -180,6 +193,18 @@ class CourseColorUtils {
     if (existing != null &&
         selectablePalette.any((c) => c.toARGB32() == existing.toARGB32())) {
       return existing;
+    }
+
+    // 尚未完成初始化时，返回确定性临时颜色，避免覆盖或污染持久化配置
+    if (!_initialized) {
+      return defaultPaletteOrder[
+          trimmed.hashCode.abs() % defaultPaletteOrder.length];
+    }
+
+    // 未完成初始化前仅返回确定性颜色，避免污染内存映射或覆写持久化配置
+    if (!_initialized) {
+      return defaultPaletteOrder[
+          trimmed.hashCode.abs() % defaultPaletteOrder.length];
     }
 
     // 查找当前未被占用的颜色
@@ -246,6 +271,14 @@ class CourseColorUtils {
     _initialized = false;
     _initFuture = null;
     await init();
+  }
+
+  /// 仅用于单元测试重置内存状态
+  @visibleForTesting
+  static void resetForTest() {
+    _assignedColors.clear();
+    _initialized = false;
+    _initFuture = null;
   }
 
   /// 查找当前正在使用指定颜色的课程名称（若有）

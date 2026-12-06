@@ -867,8 +867,11 @@
   "checkingPaymentStatus": "查询中...",
   "confirmPayment": "确认支付",
   "classroomInquiry": "空教室查询",
+  "campus": "校区",
   "building": "教学楼",
   "periodSlot": "节次",
+  "classroomType": "教室类型",
+  "queryDate": "查询日期",
   "capacityCount": "容纳人数: {count}",
   "@capacityCount": {
     "placeholders": {

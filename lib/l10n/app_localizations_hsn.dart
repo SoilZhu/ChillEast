@@ -1524,10 +1524,19 @@ class AppLocalizationsHsn extends AppLocalizations {
   String get classroomInquiry => '查空课室';
 
   @override
+  String get campus => '校区';
+
+  @override
   String get building => '上课楼栋';
 
   @override
   String get periodSlot => '堂次时辰';
+
+  @override
+  String get classroomType => '教室类型';
+
+  @override
+  String get queryDate => '查询日期';
 
   @override
   String capacityCount(String count) {

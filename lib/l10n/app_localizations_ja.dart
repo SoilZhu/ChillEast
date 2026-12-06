@@ -1536,10 +1536,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get classroomInquiry => '空き教室検索';
 
   @override
+  String get campus => '校区';
+
+  @override
   String get building => '講義棟';
 
   @override
   String get periodSlot => '時限';
+
+  @override
+  String get classroomType => '教室类型';
+
+  @override
+  String get queryDate => '查询日期';
 
   @override
   String capacityCount(String count) {

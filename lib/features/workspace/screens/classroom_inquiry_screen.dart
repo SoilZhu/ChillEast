@@ -4,23 +4,38 @@ import '../../../core/utils/l10n_extension.dart';
 import '../models/classroom_model.dart';
 import '../services/classroom_service.dart';
 
+class _NodePeriodOption {
+  const _NodePeriodOption({required this.value, required this.label});
+
+  final String value;
+  final String label;
+}
+
 class ClassroomInquiryScreen extends ConsumerStatefulWidget {
   const ClassroomInquiryScreen({super.key});
 
   @override
-  ConsumerState<ClassroomInquiryScreen> createState() => _ClassroomInquiryScreenState();
+  ConsumerState<ClassroomInquiryScreen> createState() =>
+      _ClassroomInquiryScreenState();
 }
 
-class _ClassroomInquiryScreenState extends ConsumerState<ClassroomInquiryScreen> {
+class _ClassroomInquiryScreenState
+    extends ConsumerState<ClassroomInquiryScreen> {
   ClassroomInquiryOptions? _options;
+  List<ClassroomBuilding> _buildings = [];
+  List<_NodePeriodOption> _nodeOptions = [];
   bool _loadingOptions = true;
+  bool _loadingBuildings = false;
   bool _searching = false;
+  bool _hasSearched = false;
+  String? _errorMessage;
   List<ClassroomModel> _classrooms = [];
-  
-  String? _selectedBuilding;
-  String? _selectedWeek;
-  String? _selectedSection;
-  String? _selectedDay;
+
+  DateTime _selectedDate = DateTime.now();
+  String _selectedCampusId = '';
+  String _selectedBuildingId = '';
+  String? _selectedNodeId;
+  String _selectedRoomTypeCode = '';
 
   @override
   void initState() {
@@ -29,50 +44,165 @@ class _ClassroomInquiryScreenState extends ConsumerState<ClassroomInquiryScreen>
   }
 
   Future<void> _loadOptions() async {
+    setState(() {
+      _loadingOptions = true;
+      _errorMessage = null;
+    });
     try {
       final options = await ref.read(classroomServiceProvider).fetchOptions();
-      if (mounted) {
-        setState(() {
-          _options = options;
-          _loadingOptions = false;
-          
-          if (options.buildings.isNotEmpty) _selectedBuilding = options.buildings.first;
-          if (options.weeks.isNotEmpty) _selectedWeek = options.weeks.first;
-          if (options.sections.isNotEmpty) _selectedSection = options.sections.first;
-          if (options.days.isNotEmpty) _selectedDay = options.days.first['value'];
-        });
-      }
+      if (!mounted) return;
+      final nodeOptions = _buildNodePeriodOptions(options.nodes);
+      final clampedDate = _clampDateToRange(_selectedDate, options.dateRange);
+      setState(() {
+        _options = options;
+        _buildings = options.buildings;
+        _nodeOptions = nodeOptions;
+        _selectedDate = clampedDate;
+        _selectedCampusId = '';
+        _selectedBuildingId =
+            options.buildings.isNotEmpty ? options.buildings.first.buildingId : '';
+        _selectedNodeId =
+            nodeOptions.isNotEmpty ? nodeOptions.first.value : null;
+        _selectedRoomTypeCode = '';
+        _loadingOptions = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() => _loadingOptions = false);
-      }
+      if (!mounted) return;
+      setState(() {
+        _loadingOptions = false;
+        _errorMessage = e.toString();
+      });
+    }
+  }
+
+  Future<void> _onCampusChanged(String? campusId) async {
+    final nextCampusId = campusId ?? '';
+    if (nextCampusId == _selectedCampusId) return;
+    setState(() {
+      _selectedCampusId = nextCampusId;
+      _loadingBuildings = true;
+    });
+    try {
+      final buildings = await ref
+          .read(classroomServiceProvider)
+          .fetchBuildings(campusId: nextCampusId);
+      if (!mounted) return;
+      setState(() {
+        _buildings = buildings;
+        final stillExists =
+            buildings.any((b) => b.buildingId == _selectedBuildingId);
+        if (!stillExists) {
+          _selectedBuildingId =
+              buildings.isNotEmpty ? buildings.first.buildingId : '';
+        }
+        _loadingBuildings = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingBuildings = false;
+        _errorMessage = e.toString();
+      });
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final range = _options?.dateRange;
+    final firstDate = range?.startDate ?? DateTime(now.year - 1);
+    final lastDate = range?.endDate ?? DateTime(now.year + 1);
+    final initialDate = _clampDateToRange(_selectedDate, range);
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
     }
   }
 
   Future<void> _search() async {
-    if (_selectedBuilding == null || _selectedWeek == null || _selectedSection == null || _selectedDay == null) {
-      return;
-    }
+    final nodeId = _selectedNodeId;
+    if (nodeId == null || nodeId.isEmpty) return;
 
-    setState(() => _searching = true);
+    setState(() {
+      _searching = true;
+      _hasSearched = true;
+      _errorMessage = null;
+    });
+
     try {
       final results = await ref.read(classroomServiceProvider).queryClassrooms(
-        building: _selectedBuilding!,
-        week: _selectedWeek!,
-        jc: _selectedSection!,
-        day: _selectedDay!,
-      );
-      if (mounted) {
-        setState(() {
-          _classrooms = results;
-          _searching = false;
-        });
-      }
+            date: _formatDate(_selectedDate),
+            nodeId: nodeId,
+            buildingId: _selectedBuildingId,
+            roomTypeCode: _selectedRoomTypeCode,
+          );
+      if (!mounted) return;
+      setState(() {
+        _classrooms = results;
+        _searching = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() => _searching = false);
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _errorMessage = e.toString();
+      });
+    }
+  }
+
+  DateTime _clampDateToRange(DateTime date, ClassroomDateRange? range) {
+    final normalized = DateTime(date.year, date.month, date.day);
+    if (range == null) return normalized;
+    if (normalized.isBefore(range.startDate)) return range.startDate;
+    if (normalized.isAfter(range.endDate)) return range.endDate;
+    return normalized;
+  }
+
+  String _formatDate(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  List<_NodePeriodOption> _buildNodePeriodOptions(List<ClassroomNode> nodes) {
+    final nodeIds = nodes.map((e) => e.nodeId).toSet();
+    final options = <_NodePeriodOption>[];
+    const standardPairs = [
+      ('01', '02'),
+      ('03', '04'),
+      ('05', '06'),
+      ('07', '08'),
+      ('09', '10'),
+      ('11', '12'),
+    ];
+
+    for (final pair in standardPairs) {
+      if (nodeIds.contains(pair.$1) && nodeIds.contains(pair.$2)) {
+        options.add(
+          _NodePeriodOption(
+            value: '${pair.$1}${pair.$2}',
+            label: '${pair.$1}-${pair.$2}',
+          ),
+        );
       }
     }
+
+    for (final node in nodes) {
+      options.add(
+        _NodePeriodOption(
+          value: node.nodeId,
+          label: node.nodeName.isNotEmpty ? node.nodeName : node.nodeId,
+        ),
+      );
+    }
+
+    return options;
   }
 
   @override
@@ -85,23 +215,117 @@ class _ClassroomInquiryScreenState extends ConsumerState<ClassroomInquiryScreen>
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Theme.of(context).scaffoldBackgroundColor,
       ),
-      body: _loadingOptions 
+      body: _loadingOptions
           ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                _buildSearchPanel(),
-                Expanded(
-                  child: _searching 
-                      ? const Center(child: CircularProgressIndicator())
-                      : _buildResultList(),
+          : _options == null
+              ? _buildErrorState()
+              : Column(
+                  children: [
+                    _buildSearchPanel(),
+                    if (_errorMessage != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: Colors.redAccent,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      child: _searching
+                          ? const Center(child: CircularProgressIndicator())
+                          : _buildResultList(),
+                    ),
+                  ],
                 ),
-              ],
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _errorMessage ?? context.l10n.loadListFailedRetry,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey[600]),
             ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadOptions,
+              child: Text(context.l10n.query),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _buildSearchPanel() {
-    if (_options == null) return const SizedBox();
+    final options = _options!;
+    final campusItems = <DropdownMenuItem<String>>[
+      DropdownMenuItem(
+        value: '',
+        child: Text(context.l10n.all, style: const TextStyle(fontSize: 14)),
+      ),
+      ...options.campuses.map(
+        (c) => DropdownMenuItem(
+          value: c.campusId,
+          child: Text(c.campusName, style: const TextStyle(fontSize: 14)),
+        ),
+      ),
+    ];
+
+    final buildingItems = <DropdownMenuItem<String>>[
+      DropdownMenuItem(
+        value: '',
+        child: Text(context.l10n.all, style: const TextStyle(fontSize: 14)),
+      ),
+      ..._buildings.map(
+        (b) => DropdownMenuItem(
+          value: b.buildingId,
+          child: Text(
+            b.buildingName,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14),
+          ),
+        ),
+      ),
+    ];
+
+    final nodeItems = _nodeOptions
+        .map(
+          (n) => DropdownMenuItem(
+            value: n.value,
+            child: Text(n.label, style: const TextStyle(fontSize: 14)),
+          ),
+        )
+        .toList();
+
+    final roomTypeItems = <DropdownMenuItem<String>>[
+      DropdownMenuItem(
+        value: '',
+        child: Text(context.l10n.all, style: const TextStyle(fontSize: 14)),
+      ),
+      ...options.roomTypes.map(
+        (t) => DropdownMenuItem(
+          value: t.code,
+          child: Text(
+            t.name,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14),
+          ),
+        ),
+      ),
+    ];
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -109,54 +333,124 @@ class _ClassroomInquiryScreenState extends ConsumerState<ClassroomInquiryScreen>
         children: [
           Row(
             children: [
-              Expanded(child: _buildPlainDropdown(context.l10n.building, _options!.buildings, _selectedBuilding, (val) => setState(() => _selectedBuilding = val))),
+              Expanded(child: _buildDatePickerField(context.l10n.queryDate)),
               const SizedBox(width: 12),
-              Expanded(child: _buildPlainDropdown(context.l10n.weeksLabel, _options!.weeks, _selectedWeek, (val) => setState(() => _selectedWeek = val))),
+              Expanded(
+                child: _buildDropdown<String>(
+                  label: context.l10n.periodSlot,
+                  value: _selectedNodeId,
+                  items: nodeItems,
+                  onChanged: (val) => setState(() => _selectedNodeId = val),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _buildPlainDropdown(context.l10n.periodSlot, _options!.sections, _selectedSection, (val) => setState(() => _selectedSection = val))),
+              Expanded(
+                child: _buildDropdown<String>(
+                  label: context.l10n.campus,
+                  value: _selectedCampusId,
+                  items: campusItems,
+                  onChanged: _onCampusChanged,
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
-                child: _buildPlainDropdown(
-                  context.l10n.weekday, 
-                  _options!.days.map((e) => e['label']!).toList(), 
-                  _options!.days.firstWhere((e) => e['value'] == _selectedDay, orElse: () => _options!.days.first)['label'],
-                  (label) {
-                    final val = _options!.days.firstWhere((e) => e['label'] == label)['value'];
-                    setState(() => _selectedDay = val);
-                  }
-                )
+                child: _buildDropdown<String>(
+                  label: context.l10n.building,
+                  value: _loadingBuildings ? null : _selectedBuildingId,
+                  items: buildingItems,
+                  onChanged: _loadingBuildings
+                      ? null
+                      : (val) => setState(() => _selectedBuildingId = val ?? ''),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerRight,
-            child: SizedBox(
-              height: 36,
-              child: ElevatedButton.icon(
-                onPressed: _search,
-                icon: const Icon(Icons.search, size: 18),
-                label: Text(context.l10n.query),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF09C489),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: _buildDropdown<String>(
+                  label: context.l10n.classroomType,
+                  value: _selectedRoomTypeCode,
+                  items: roomTypeItems,
+                  onChanged: (val) =>
+                      setState(() => _selectedRoomTypeCode = val ?? ''),
                 ),
               ),
-            ),
+              const SizedBox(width: 12),
+              SizedBox(
+                height: 40,
+                child: ElevatedButton.icon(
+                  onPressed: _search,
+                  icon: const Icon(Icons.search, size: 18),
+                  label: Text(context.l10n.query),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF09C489),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPlainDropdown(String label, List<String> items, String? current, Function(String?) onChanged) {
-    bool isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget _buildDatePickerField(String label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        const SizedBox(height: 4),
+        InkWell(
+          onTap: _pickDate,
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.black : Colors.white,
+              border: Border.all(color: Colors.grey[300]!),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  _formatDate(_selectedDate),
+                  style: const TextStyle(fontSize: 14),
+                ),
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 16,
+                  color: Colors.grey,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdown<T>({
+    required String label,
+    required T? value,
+    required List<DropdownMenuItem<T>> items,
+    required ValueChanged<T?>? onChanged,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -171,11 +465,11 @@ class _ClassroomInquiryScreenState extends ConsumerState<ClassroomInquiryScreen>
             borderRadius: BorderRadius.circular(6),
           ),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: current,
+            child: DropdownButton<T>(
+              value: value,
               isExpanded: true,
               dropdownColor: isDark ? Colors.black : Colors.white,
-              items: items.map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 14)))).toList(),
+              items: items,
               onChanged: onChanged,
             ),
           ),
@@ -186,9 +480,12 @@ class _ClassroomInquiryScreenState extends ConsumerState<ClassroomInquiryScreen>
 
   Widget _buildResultList() {
     if (_classrooms.isEmpty) {
-      if (!_searching && _options != null) {
+      if (!_searching && _hasSearched) {
         return Center(
-          child: Text(context.l10n.noData, style: TextStyle(color: Colors.grey[400])),
+          child: Text(
+            context.l10n.noData,
+            style: TextStyle(color: Colors.grey[400]),
+          ),
         );
       }
       return const SizedBox();
@@ -199,24 +496,29 @@ class _ClassroomInquiryScreenState extends ConsumerState<ClassroomInquiryScreen>
       itemCount: _classrooms.length,
       itemBuilder: (context, index) {
         final room = _classrooms[index];
+        final metaParts = <String>[
+          context.l10n.capacityCount(room.zws),
+          if (room.buildingName.isNotEmpty) room.buildingName,
+          if (room.idleTime.isNotEmpty) room.idleTime,
+        ];
         return Padding(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: const EdgeInsets.only(bottom: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 room.jsmc,
                 style: const TextStyle(
-                  fontSize: 18, 
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   height: 1.2,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                context.l10n.capacityCount(room.zws),
+                metaParts.join(' · '),
                 style: TextStyle(
-                  fontSize: 14, 
+                  fontSize: 14,
                   color: Colors.grey[600],
                   height: 1.2,
                 ),

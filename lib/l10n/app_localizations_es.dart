@@ -1582,10 +1582,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get classroomInquiry => 'Consulta de aulas libres';
 
   @override
+  String get campus => '校区';
+
+  @override
   String get building => 'Edificio docente';
 
   @override
   String get periodSlot => 'Sesión';
+
+  @override
+  String get classroomType => '教室类型';
+
+  @override
+  String get queryDate => '查询日期';
 
   @override
   String capacityCount(String count) {

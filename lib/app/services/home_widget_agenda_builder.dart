@@ -178,6 +178,9 @@ class HomeWidgetAgendaBuilder {
       }
     } catch (_) {}
 
+    await CourseColorUtils.init();
+    CourseColorUtils.syncCourses(allCourses.map((c) => c.name));
+
     List<HomeworkModel> allHomework = [];
     try {
       allHomework = await HomeworkStorage().readHomeworkList();

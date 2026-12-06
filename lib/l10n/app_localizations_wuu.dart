@@ -1525,10 +1525,19 @@ class AppLocalizationsWuu extends AppLocalizations {
   String get classroomInquiry => '空教室查望';
 
   @override
+  String get campus => '校区';
+
+  @override
   String get building => '上课楼';
 
   @override
   String get periodSlot => '第几节';
+
+  @override
+  String get classroomType => '教室类型';
+
+  @override
+  String get queryDate => '查询日期';
 
   @override
   String capacityCount(String count) {
