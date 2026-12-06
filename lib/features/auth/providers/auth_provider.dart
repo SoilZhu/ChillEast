@@ -61,11 +61,18 @@ class AuthService {
       try {
         final data = await serverClient.get<Map<String, dynamic>>('/api/auth/profile');
         final profile = data['profile'] as Map<String, dynamic>? ?? data;
+        final uid =
+            profile['userId']?.toString() ?? profile['uid']?.toString();
+        String? avatarUrl;
+        final avatarBytes = await serverClient.getBytes('/api/auth/avatar');
+        if (avatarBytes != null && avatarBytes.isNotEmpty) {
+          avatarUrl = await saveAvatarBytes(uid ?? '', avatarBytes);
+        }
         return {
           'realName': profile['realName']?.toString(),
           'username': profile['username']?.toString(),
-          'uid': profile['userId']?.toString() ?? profile['uid']?.toString(),
-          'avatarUrl': null,
+          'uid': uid,
+          'avatarUrl': avatarUrl,
         };
       } catch (_) {
         _logger.w('Web 端用户资料刷新失败，保留现有资料');
