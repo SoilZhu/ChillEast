@@ -22,6 +22,33 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <script>
+    window.__chilleastInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__chilleastInstallPrompt = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      window.__chilleastInstallPrompt = null;
+    });
+    window.chilleastPwa = {
+      isStandalone: function () {
+        return Boolean(
+          (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          window.navigator.standalone === true
+        );
+      },
+      promptInstall: async function () {
+        if (window.chilleastPwa.isStandalone()) return 'already_installed';
+        var promptEvent = window.__chilleastInstallPrompt;
+        if (!promptEvent) return 'unavailable';
+        promptEvent.prompt();
+        var choice = await promptEvent.userChoice;
+        window.__chilleastInstallPrompt = null;
+        return (choice && choice.outcome === 'accepted') ? 'accepted' : 'dismissed';
+      }
+    };
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

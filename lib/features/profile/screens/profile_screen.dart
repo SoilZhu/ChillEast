@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../../../core/platform/local_file_image.dart';
+import '../../../core/platform/pwa_install_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/state/auth_state.dart';
@@ -54,6 +56,13 @@ class ProfileScreen extends ConsumerWidget {
               title: context.l10n.startGuide,
               onTap: () => context.push('/cloud_sync_prompt'),
             ),
+            if (kIsWeb)
+              _buildListTile(
+                context,
+                icon: Icons.install_mobile_outlined,
+                title: '安装应用',
+                onTap: () => triggerPwaInstallWithFeedback(context),
+              ),
             _buildListTile(
               context,
               icon: Icons.info_outline_rounded,

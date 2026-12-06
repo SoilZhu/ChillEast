@@ -146,16 +146,33 @@ class _HomeQuickActionsSectionState
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(pageCount, (i) {
             final active = i == _quickPageIndex;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: active ? 16 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: active
-                    ? const Color(0xFF09C489)
-                    : (isDark ? Colors.white24 : Colors.grey.shade300),
-                borderRadius: BorderRadius.circular(3),
+            return MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (i == _quickPageIndex) return;
+                  _quickPageController.animateToPage(
+                    i,
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: active ? 16 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? const Color(0xFF09C489)
+                          : (isDark ? Colors.white24 : Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
               ),
             );
           }),

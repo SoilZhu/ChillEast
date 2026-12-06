@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/platform/pwa_install_helper.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../providers/cloud_sync_prompt_controller.dart';
 import '../widgets/cloud_sync_step_page.dart';
@@ -60,7 +62,7 @@ class CloudSyncPromptScreen extends ConsumerStatefulWidget {
 class _CloudSyncPromptScreenState
     extends ConsumerState<CloudSyncPromptScreen> {
   final PageController _pageController = PageController();
-  static const int _totalSteps = 7;
+  static const int _totalSteps = kIsWeb ? 8 : 7;
 
   @override
   void dispose() {
@@ -268,6 +270,18 @@ class _CloudSyncPromptScreenState
                 ),
                 onSkip: () => _nextPage(5),
               ),
+              if (kIsWeb)
+                CloudSyncStepPage(
+                  imageAsset: 'assets/images/smartphone_blank_woman.png',
+                  title: '安装为应用 (PWA)',
+                  message: '将自在东湖安装到桌面或主屏幕，像原生 App 一样独立窗口打开、秒速直达。',
+                  busy: state.busy,
+                  onEnable: () => _runStepAndAdvance(
+                    6,
+                    () => triggerPwaInstallWithFeedback(context),
+                  ),
+                  onSkip: () => _nextPage(6),
+                ),
               CloudSyncStepPage(
                 imageAsset: 'assets/images/done.png',
                 title: l10n.postLoginDoneTitle,
