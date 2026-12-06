@@ -10,4 +10,9 @@
     <color name="widget_title">#222222</color>
     <color name="widget_sub">#757575</color>
     <color name="widget_hint">#9E9E9E</color>
+
+    <!-- Flyme 实况通知卡片：浅色模式 -->
+    <color name="flyme_live_title">#333333</color>
+    <color name="flyme_live_text">#666666</color>
+    <color name="flyme_live_time">#999999</color>
 </resources>
