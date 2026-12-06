@@ -1966,5 +1966,38 @@
         "type": "String"
       }
     }
-  }
+  },
+  "borrowClassroom": "借用",
+  "borrowClassroomRecords": "借用记录",
+  "borrowGuidelines": "借用须知",
+  "borrowReason": "借用理由",
+  "borrowReasonHint": "请输入借用理由",
+  "borrowReasonMinLength": "借用理由不能少于 {count} 字",
+  "@borrowReasonMinLength": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "borrowPhone": "联系电话",
+  "borrowPhoneRequiredHint": "请输入联系电话（必填）",
+  "borrowPhoneOptionalHint": "请输入联系电话（选填）",
+  "borrowPhoneInvalid": "请输入正确的手机号或固定电话（如 0731-12345678）",
+  "borrowReviewer": "审核人",
+  "borrowReviewerRequired": "请选择至少一位审核人",
+  "borrowSelectAllReviewers": "全部",
+  "borrowAttachment": "申请附件（可选，≤ 2MB）",
+  "borrowSelectAttachment": "选择文件",
+  "borrowAttachmentTooLarge": "附件大小不能超过 2MB",
+  "borrowSubmit": "提交申请",
+  "borrowSubmitSuccess": "借教室申请已提交",
+  "borrowNoRecords": "暂无借教室记录",
+  "borrowRevoke": "撤销申请",
+  "borrowRevokeConfirm": "确定要撤销该借教室申请吗？",
+  "borrowRevokeSuccess": "已撤销借教室申请",
+  "borrowDate": "借用日期",
+  "borrowNode": "借用节次",
+  "borrowStatus": "审批状态",
+  "borrowRecordDetail": "借用详情"
 }

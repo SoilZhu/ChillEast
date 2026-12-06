@@ -50,6 +50,39 @@ class ClassroomService {
         buildingId: buildingId,
         roomTypeCode: roomTypeCode,
       );
+
+  /// 获取借教室规则与须知。
+  Future<ClassroomBorrowConfig> fetchBorrowConfig() =>
+      _gateway.fetchBorrowConfig();
+
+  /// 获取可选审核人列表。
+  Future<List<ClassroomReviewer>> fetchBorrowReviewers({
+    required String classroomId,
+    String ywcode = '007',
+  }) =>
+      _gateway.fetchBorrowReviewers(classroomId: classroomId, ywcode: ywcode);
+
+  /// 上传借教室附件。
+  Future<void> uploadBorrowAttachment({
+    required List<int> bytes,
+    required String filename,
+  }) =>
+      _gateway.uploadBorrowAttachment(bytes: bytes, filename: filename);
+
+  /// 提交借教室申请。
+  Future<void> submitBorrowApplication(ClassroomBorrowRequest request) =>
+      _gateway.submitBorrowApplication(request);
+
+  /// 获取我的借教室记录。
+  Future<List<ClassroomBorrowRecord>> fetchBorrowRecords() =>
+      _gateway.fetchBorrowRecords();
+
+  /// 撤销待审核的借教室申请。
+  Future<void> revokeBorrowApplication({
+    required String shid,
+    required String jyid,
+  }) =>
+      _gateway.revokeBorrowApplication(shid: shid, jyid: jyid);
 }
 
 class _UnconfiguredTokenDelegate implements YdjwxtTokenDelegate {

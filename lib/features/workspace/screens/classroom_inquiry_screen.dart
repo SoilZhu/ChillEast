@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/classroom_model.dart';
 import '../services/classroom_service.dart';
+import 'classroom_borrow_records_screen.dart';
+import 'classroom_borrow_screen.dart';
 
 class _NodePeriodOption {
   const _NodePeriodOption({required this.value, required this.label});
@@ -214,6 +216,12 @@ class _ClassroomInquiryScreenState
         elevation: 0,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Theme.of(context).scaffoldBackgroundColor,
+        actions: [
+          TextButton(
+            onPressed: _openBorrowRecords,
+            child: Text(context.l10n.borrowClassroomRecords),
+          ),
+        ],
       ),
       body: _loadingOptions
           ? const Center(child: CircularProgressIndicator())
@@ -491,6 +499,7 @@ class _ClassroomInquiryScreenState
       return const SizedBox();
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: _classrooms.length,
@@ -501,32 +510,102 @@ class _ClassroomInquiryScreenState
           if (room.buildingName.isNotEmpty) room.buildingName,
           if (room.idleTime.isNotEmpty) room.idleTime,
         ];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                room.jsmc,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  height: 1.2,
+        final canBorrow =
+            room.classroomId.isNotEmpty && (_selectedNodeId?.isNotEmpty ?? false);
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : const Color(0xFFE0E0E0),
+              width: 1,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  room.jsmc,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : const Color(0xFF222222),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                metaParts.join(' · '),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                  height: 1.2,
+                const SizedBox(height: 8),
+                Text(
+                  metaParts.join(' · '),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? Colors.white60 : Colors.black54,
+                  ),
                 ),
-              ),
-            ],
+                if (canBorrow) ...[
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      onPressed: () => _openBorrowScreen(room),
+                      child: Text(
+                        context.l10n.borrowClassroom,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         );
       },
     );
+  }
+
+  void _openBorrowRecords() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ClassroomBorrowRecordsScreen(),
+      ),
+    );
+  }
+
+  Future<void> _openBorrowScreen(ClassroomModel room) async {
+    final nodeId = _selectedNodeId;
+    if (nodeId == null || nodeId.isEmpty) return;
+    final nodeLabel = _nodeOptions
+            .where((option) => option.value == nodeId)
+            .map((option) => option.label)
+            .firstOrNull ??
+        nodeId;
+    final submitted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ClassroomBorrowScreen(
+          room: room,
+          date: _formatDate(_selectedDate),
+          nodeId: nodeId,
+          nodeLabel: nodeLabel,
+        ),
+      ),
+    );
+    if (submitted == true && mounted) {
+      _openBorrowRecords();
+    }
   }
 }

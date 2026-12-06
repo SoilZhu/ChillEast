@@ -3318,4 +3318,84 @@ class AppLocalizationsGan extends AppLocalizations {
   String a11ySeatDescription(String seatNum, String status) {
     return '$seatNum号座位，$status';
   }
+
+  @override
+  String get borrowClassroom => '借用';
+
+  @override
+  String get borrowClassroomRecords => '借用记录';
+
+  @override
+  String get borrowGuidelines => '借用须知';
+
+  @override
+  String get borrowReason => '借用理由';
+
+  @override
+  String get borrowReasonHint => '请输入借用理由';
+
+  @override
+  String borrowReasonMinLength(int count) {
+    return '借用理由不能少于 $count 字';
+  }
+
+  @override
+  String get borrowPhone => '联系电话';
+
+  @override
+  String get borrowPhoneRequiredHint => '请输入联系电话（必填）';
+
+  @override
+  String get borrowPhoneOptionalHint => '请输入联系电话（选填）';
+
+  @override
+  String get borrowPhoneInvalid => '请输入正确的手机号或固定电话（如 0731-12345678）';
+
+  @override
+  String get borrowReviewer => '审核人';
+
+  @override
+  String get borrowReviewerRequired => '请选择至少一位审核人';
+
+  @override
+  String get borrowSelectAllReviewers => '全部';
+
+  @override
+  String get borrowAttachment => '申请附件（可选，≤ 2MB）';
+
+  @override
+  String get borrowSelectAttachment => '选择文件';
+
+  @override
+  String get borrowAttachmentTooLarge => '附件大小不能超过 2MB';
+
+  @override
+  String get borrowSubmit => '提交申请';
+
+  @override
+  String get borrowSubmitSuccess => '借教室申请已提交';
+
+  @override
+  String get borrowNoRecords => '暂无借教室记录';
+
+  @override
+  String get borrowRevoke => '撤销申请';
+
+  @override
+  String get borrowRevokeConfirm => '确定要撤销该借教室申请吗？';
+
+  @override
+  String get borrowRevokeSuccess => '已撤销借教室申请';
+
+  @override
+  String get borrowDate => '借用日期';
+
+  @override
+  String get borrowNode => '借用节次';
+
+  @override
+  String get borrowStatus => '审批状态';
+
+  @override
+  String get borrowRecordDetail => '借用详情';
 }
