@@ -12,7 +12,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   chilleast_core:
-    path: ../chilleast_core
+    git:
+      url: https://github.com/SoilZhu/chilleast_core.git
+      ref: v0.1.0
   
   # UI & Icons
   cupertino_icons: ^1.0.6

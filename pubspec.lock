@@ -100,9 +100,11 @@ packages:
   chilleast_core:
     dependency: "direct main"
     description:
-      path: "/home/soilzhu/code/chilleast_core"
-      relative: false
-    source: path
+      path: "."
+      ref: "v0.1.0"
+      resolved-ref: ff5ff0688e791abe59805a759b38c939c33c5b73
+      url: "https://github.com/SoilZhu/chilleast_core.git"
+    source: git
     version: "0.1.0"
   ci:
     dependency: transitive
