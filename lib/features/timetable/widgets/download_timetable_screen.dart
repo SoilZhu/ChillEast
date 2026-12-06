@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/state/auth_state.dart';
 import '../../../../core/utils/date_format_utils.dart';
 import '../../../../core/utils/l10n_extension.dart';
-import '../../auth/screens/login_screen.dart';
+import '../providers/timetable_settings_provider.dart';
 import '../services/timetable_service.dart';
-import '../../profile/providers/settings_provider.dart';
 
 /// 导入课表页面
 class DownloadTimetableScreen extends ConsumerStatefulWidget {
@@ -16,7 +16,7 @@ class DownloadTimetableScreen extends ConsumerStatefulWidget {
 }
 
 class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScreen> {
-  final TimetableService _timetableService = TimetableService();
+  TimetableService get _timetableService => ref.read(timetableServiceProvider);
   
   String? _selectedSemester;
   DateTime? _selectedDate;
@@ -96,7 +96,7 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
         borderSide: BorderSide(color: theme.primaryColor, width: 2),
       ),
       filled: true,
-      fillColor: Theme.of(context).brightness == Brightness.dark ? Colors.white.withOpacity(0.05) : Colors.white,
+      fillColor: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
     );
 
     return PopScope(
@@ -208,8 +208,8 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.primaryColor,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: theme.primaryColor.withOpacity(0.12),
-                    disabledForegroundColor: theme.primaryColor.withOpacity(0.38),
+                    disabledBackgroundColor: theme.primaryColor.withValues(alpha: 0.12),
+                    disabledForegroundColor: theme.primaryColor.withValues(alpha: 0.38),
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     minimumSize: const Size(88, 36),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -279,7 +279,7 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
     
     final authState = ref.read(authStateProvider);
     if (authState.status != AuthStatus.authenticated) {
-      await Navigator.push(context, LoginScreen.route());
+      await context.push('/login');
       
       final newAuthState = ref.read(authStateProvider);
       if (newAuthState.status != AuthStatus.authenticated) return;
@@ -300,7 +300,7 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
       );
       
       // ✨ 导入成功后，重新安排上课提醒通知
-      await ref.read(settingsProvider.notifier).rescheduleNotifications();
+      await ref.read(timetableRescheduleNotificationsProvider)?.call();
       
       if (mounted) {
         // 先返回 true 给上一级页面，通知导入成功

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/update_service.dart';
 import '../utils/l10n_extension.dart';
 
-class UpdateScreen extends StatelessWidget {
+class UpdateScreen extends ConsumerWidget {
   final String version;
   final String releaseNotes;
   final String downloadUrl;
@@ -19,7 +20,7 @@ class UpdateScreen extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = Theme.of(context).primaryColor;
 
@@ -140,7 +141,7 @@ class UpdateScreen extends StatelessWidget {
                   onPressed: () async {
                     final nav = Navigator.of(context);
                     final route = ModalRoute.of(context);
-                    await UpdateService().startDownload(
+                    await ref.read(updateServiceProvider).startDownload(
                       context,
                       downloadUrl,
                       version,

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../features/cloudisk/services/cloud_backup_manager.dart';
+import '../contracts/backup_contracts.dart';
+import '../storage/local_key_value_store.dart';
 import '../utils/l10n_extension.dart';
 
 /// 语言项配置模型
@@ -21,11 +21,21 @@ class AppLanguageOption {
 
 /// 全局语言状态 Provider
 /// state 为 null 表示跟随系统，否则为指定的 Locale（如 Locale('zh')、Locale('en')、Locale('zh', 'HK')）
-final localeProvider = StateNotifierProvider<LocaleNotifier, Locale?>((ref) {
-  return LocaleNotifier();
-});
+final localeProvider =
+    NotifierProvider<LocaleNotifier, Locale?>(LocaleNotifier.new);
 
-class LocaleNotifier extends StateNotifier<Locale?> {
+class LocaleNotifier extends Notifier<Locale?> {
+  final Locale? _initialLocale;
+
+  LocaleNotifier([this._initialLocale]);
+
+  @override
+  Locale? build() {
+    if (_initialLocale == null) {
+      Future.microtask(_loadLocale);
+    }
+    return _initialLocale;
+  }
   static const String localeKey = 'app_language_code';
 
   /// 所有受支持的语言与方言选项列表
@@ -122,10 +132,6 @@ class LocaleNotifier extends StateNotifier<Locale?> {
     ),
   ];
 
-  LocaleNotifier() : super(null) {
-    _loadLocale();
-  }
-
   /// 将 Locale 转换为存储/传递的代码字符串
   static String localeToCode(Locale? locale) {
     if (locale == null) return 'system';
@@ -203,17 +209,17 @@ class LocaleNotifier extends StateNotifier<Locale?> {
   }
 
   Future<void> _loadLocale() async {
-    final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString(localeKey);
+    final store = ref.read(localKeyValueStoreProvider);
+    final code = await store.getString(localeKey);
     state = codeToLocale(code);
   }
 
   /// 设置语言（null 表示跟随系统）
   Future<void> setLocale(Locale? locale) async {
     state = locale;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(localeKey, localeToCode(locale));
-    CloudBackupManager.instance.markDirty();
+    final store = ref.read(localKeyValueStoreProvider);
+    await store.setString(localeKey, localeToCode(locale));
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 通过标识码切换（'system' / 'zh' / 'en' / 'zh_HK' ...）

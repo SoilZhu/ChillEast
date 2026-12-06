@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../models/leave_models.dart';
 import '../services/leave_service.dart';
-import 'leave_apply_screen.dart';
-import 'leave_detail_screen.dart';
 
 enum LeaveFilter {
   all,
@@ -77,9 +75,7 @@ class _LeaveListScreenState extends ConsumerState<LeaveListScreen> {
   }
 
   Future<void> _openApply() async {
-    final changed = await Navigator.of(context).push<bool>(
-      createSlideUpRoute(const LeaveApplyScreen()),
-    );
+    final changed = await context.push<bool>('/leave_apply');
     if (changed == true && mounted) _load();
   }
 
@@ -87,34 +83,29 @@ class _LeaveListScreenState extends ConsumerState<LeaveListScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) {
-        final base = Theme.of(context);
-        return Theme(
-          data: ThemeData.from(
-            colorScheme: base.colorScheme,
-            useMaterial3: false,
+        return AlertDialog(
+          title: Text(context.l10n.cancelLeavePromptTitle),
+          content: Text(
+            context.l10n.confirmRevokeLeaveItem(
+              item.typeName.isEmpty
+                  ? context.l10n.leaveApplication
+                  : item.typeName,
+              item.timeRange,
+            ),
           ),
-          child: AlertDialog(
-            title: Text(context.l10n.cancelLeavePromptTitle),
-            content: Text(
-              context.l10n.confirmRevokeLeaveItem(
-                item.typeName.isEmpty ? context.l10n.leaveApplication : item.typeName,
-                item.timeRange,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                context.l10n.revoke,
+                style: const TextStyle(color: Colors.red),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(context.l10n.cancel),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(
-                  context.l10n.revoke,
-                  style: const TextStyle(color: Colors.red),
-                ),
-              ),
-            ],
-          ),
+          ],
         );
       },
     );
@@ -340,8 +331,9 @@ class _LeaveListScreenState extends ConsumerState<LeaveListScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: () async {
-            final changed = await Navigator.of(context).push<bool>(
-              createSlideUpRoute(LeaveDetailScreen(item: item)),
+            final changed = await context.push<bool>(
+              '/leave_detail',
+              extra: item,
             );
             if (changed == true && mounted) _load();
           },

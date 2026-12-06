@@ -292,7 +292,7 @@ class ButtonReorderScreen extends ConsumerWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: visual.color.withOpacity(0.1),
+              color: visual.color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(visual.icon, color: visual.color, size: 22),
@@ -317,7 +317,7 @@ class ButtonReorderScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       width: double.infinity,
-      color: isDark ? Colors.white.withOpacity(0.03) : Colors.grey.withOpacity(0.05),
+      color: isDark ? Colors.white.withValues(alpha: 0.03) : Colors.grey.withValues(alpha: 0.05),
       child: Row(
         children: [
           Icon(Icons.touch_app_outlined, size: 16, color: Colors.grey[600]),
@@ -376,7 +376,7 @@ class ButtonReorderScreen extends ConsumerWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: item.color.withOpacity(0.1),
+              color: item.color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(item.icon, color: item.color, size: 22),

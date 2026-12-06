@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:ChillEast/core/services/notification_service.dart';
+import 'package:ChillEast/features/homework/services/homework_notification_scheduler.dart';
 import 'package:ChillEast/features/homework/models/homework_model.dart';
 import 'package:ChillEast/features/profile/providers/settings_provider.dart';
 

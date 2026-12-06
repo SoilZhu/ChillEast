@@ -1,11 +1,8 @@
-import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
-import '../network/dio_client.dart';
 
 class HitokotoService {
   static const String _cacheKey = 'hitokoto_cache';
-  static const String _defaultHitokoto = '自在东湖在湖东！';
   static String get _apiUrl => 'https://v1.hitokoto.cn/?c=i'; // c=i 为诗词
 
   final Dio _dio = Dio();

@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
 import 'package:ChillEast/core/utils/fallback_localizations_delegate.dart';
 import 'package:ChillEast/features/auth/screens/login_screen.dart';
+import 'package:ChillEast/features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import 'package:ChillEast/features/cloudisk/screens/cloud_sync_prompt_screen.dart';
+import 'package:ChillEast/features/home/providers/home_hooks.dart';
 import 'package:ChillEast/features/cloudisk/services/cloud_backup_manager.dart';
 import 'package:ChillEast/features/home/screens/main_scaffold.dart';
 import 'package:ChillEast/features/onboarding/providers/onboarding_provider.dart';
 import 'package:ChillEast/features/onboarding/screens/onboarding_screen.dart';
+import 'package:ChillEast/features/profile/providers/profile_hooks.dart';
 import 'package:ChillEast/features/profile/providers/settings_provider.dart';
 import 'package:ChillEast/features/profile/screens/profile_screen.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';
@@ -18,12 +22,24 @@ Widget _buildTestApp({
   required Widget child,
   List<Override> overrides = const [],
 }) {
+  final router = GoRouter(
+    initialLocation: '/',
+    routes: [
+      GoRoute(path: '/', builder: (_, __) => child),
+      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(
+        path: '/cloud_sync_prompt',
+        builder: (_, __) => const CloudSyncPromptScreen(),
+      ),
+    ],
+  );
   return ProviderScope(
     overrides: [
-      settingsProvider.overrideWith((ref) => _MockSettingsNotifier()),
+      settingsProvider.overrideWith(() => _MockSettingsNotifier()),
       ...overrides,
     ],
-    child: MaterialApp(
+    child: MaterialApp.router(
+      routerConfig: router,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         AppMaterialLocalizationsDelegate(),
@@ -32,7 +48,6 @@ Widget _buildTestApp({
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('zh'),
-      home: child,
     ),
   );
 }
@@ -46,27 +61,33 @@ void main() {
 
   group('OnboardingNotifier Tests', () {
     test('Loads false when no stored preference', () async {
-      final notifier = OnboardingNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(hasSeenOnboardingProvider);
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, isFalse);
+      expect(container.read(hasSeenOnboardingProvider), isFalse);
     });
 
     test('Loads true when has_seen_onboarding is stored', () async {
       SharedPreferences.setMockInitialValues({
         OnboardingNotifier.hasSeenOnboardingKey: true,
       });
-      final notifier = OnboardingNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(hasSeenOnboardingProvider);
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, isTrue);
+      expect(container.read(hasSeenOnboardingProvider), isTrue);
     });
 
     test('completeOnboarding sets state to true and writes to prefs', () async {
-      final notifier = OnboardingNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(hasSeenOnboardingProvider.notifier);
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, isFalse);
+      expect(container.read(hasSeenOnboardingProvider), isFalse);
 
       await notifier.completeOnboarding();
-      expect(notifier.state, isTrue);
+      expect(container.read(hasSeenOnboardingProvider), isTrue);
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(OnboardingNotifier.hasSeenOnboardingKey), isTrue);
@@ -76,12 +97,14 @@ void main() {
       SharedPreferences.setMockInitialValues({
         OnboardingNotifier.hasSeenOnboardingKey: true,
       });
-      final notifier = OnboardingNotifier();
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(hasSeenOnboardingProvider.notifier);
       await Future.delayed(const Duration(milliseconds: 50));
-      expect(notifier.state, isTrue);
+      expect(container.read(hasSeenOnboardingProvider), isTrue);
 
       await notifier.resetOnboarding();
-      expect(notifier.state, isFalse);
+      expect(container.read(hasSeenOnboardingProvider), isFalse);
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(OnboardingNotifier.hasSeenOnboardingKey), isNull);
@@ -94,7 +117,7 @@ void main() {
         _buildTestApp(
           child: const LoginScreen(),
           overrides: [
-            authStateProvider.overrideWith((ref) => _MockAuthNotifier(
+            authStateProvider.overrideWith(() => _MockAuthNotifier(
                   const AuthState(status: AuthStatus.unauthenticated),
                 )),
           ],
@@ -133,7 +156,7 @@ void main() {
         _buildTestApp(
           child: const OnboardingScreen(),
           overrides: [
-            authStateProvider.overrideWith((ref) => _MockAuthNotifier(
+            authStateProvider.overrideWith(() => _MockAuthNotifier(
                   const AuthState(status: AuthStatus.unauthenticated),
                 )),
           ],
@@ -309,8 +332,19 @@ void main() {
         _buildTestApp(
           child: const CloudSyncPromptScreen(),
           overrides: [
+            cloudSyncSettingsHookProvider.overrideWithValue(
+              CloudSyncSettingsHook(
+                readInitialSettings: () => const CloudSyncInitialSettings(
+                  reminderMinutes: 20,
+                  homeworkReminderHours: 12.0,
+                  libraryReminderMinutes: 15,
+                  courseLiveEnabled: true,
+                  flymeLiveEnabled: false,
+                ),
+              ),
+            ),
             settingsProvider.overrideWith(
-              (ref) => _MockSettingsNotifier(
+              () => _MockSettingsNotifier(
                 initialState: SettingsState(
                   reminderMinutes: 20,
                   homeworkReminderHours: 12.0,
@@ -360,9 +394,12 @@ void main() {
         _buildTestApp(
           child: const MainScaffold(),
           overrides: [
-            authStateProvider.overrideWith((ref) => _MockAuthNotifier(
+            authStateProvider.overrideWith(() => _MockAuthNotifier(
                   const AuthState.authenticated(username: '20230001'),
                 )),
+            homeGetLastSeenGuideVersionProvider.overrideWithValue(
+              (_) async => 0,
+            ),
           ],
         ),
       );
@@ -383,9 +420,12 @@ void main() {
         _buildTestApp(
           child: const MainScaffold(),
           overrides: [
-            authStateProvider.overrideWith((ref) => _MockAuthNotifier(
+            authStateProvider.overrideWith(() => _MockAuthNotifier(
                   const AuthState.authenticated(username: '20230001'),
                 )),
+            homeGetLastSeenGuideVersionProvider.overrideWithValue(
+              (_) async => CloudSyncPromptScreen.kCurrentOnboardingGuideVersion,
+            ),
           ],
         ),
       );
@@ -399,18 +439,30 @@ void main() {
   });
 }
 
-class _MockAuthNotifier extends StateNotifier<AuthState> implements AuthNotifier {
-  _MockAuthNotifier(super.state);
+class _MockAuthNotifier extends Notifier<AuthState> implements AuthNotifier {
+  final AuthState _initialState;
+  _MockAuthNotifier(this._initialState);
+
+  @override
+  AuthState build() => _initialState;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _MockSettingsNotifier extends SettingsNotifier {
-  _MockSettingsNotifier({SettingsState? initialState}) : super() {
-    if (initialState != null) {
-      state = initialState;
-    }
+  final SettingsState? _initialState;
+  _MockSettingsNotifier({SettingsState? initialState})
+      : _initialState = initialState;
+
+  @override
+  SettingsState build() {
+    return _initialState ??
+        SettingsState(
+          reminderMinutes: 0,
+          homeworkReminderHours: 0,
+          libraryReminderMinutes: 0,
+        );
   }
 
   @override
@@ -442,7 +494,7 @@ class _MockSettingsNotifier extends SettingsNotifier {
   }
 
   @override
-  Future<InitialSyncResult?> setCloudBackupAutoSyncEnabled(bool enabled) async {
+  Future<CloudSyncResult?> setCloudBackupAutoSyncEnabled(bool enabled) async {
     state = state.copyWith(cloudBackupAutoSyncEnabled: enabled);
     return null;
   }

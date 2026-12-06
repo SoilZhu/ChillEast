@@ -5,8 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../state/locale_provider.dart';
 import '../mcp/services/mcp_tool_registry.dart';
-import '../mcp/tools/repair_tool.dart';
-import '../../features/cloudisk/services/cloud_backup_manager.dart';
+import '../contracts/backup_contracts.dart';
 import '../utils/secure_storage_helper.dart';
 import 'ai_service.dart';
 import 'providers/ai_memory_provider.dart';
@@ -116,13 +115,17 @@ class AiAssistantState {
 }
 
 /// AI Assistant Notifier
-class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
-  final Ref ref;
-  final AiAssistantService _service = AiAssistantService();
-  final SecureStorageHelper _storage = SecureStorageHelper();
+class AiAssistantNotifier extends Notifier<AiAssistantState> {
+  /// Feature-layer hook invoked when an image is attached to a chat message.
+  static void Function(String path)? onImageAttached;
 
-  AiAssistantNotifier(this.ref) : super(AiAssistantState()) {
-    loadSettings();
+  final AiAssistantService _service = AiAssistantService();
+  SecureStorageHelper get _storage => ref.read(secureStorageHelperProvider);
+
+  @override
+  AiAssistantState build() {
+    Future.microtask(loadSettings);
+    return AiAssistantState();
   }
 
   /// 加载配置：存量旧直连（硅基流动）配置自动迁移到 Worker 中转
@@ -151,7 +154,7 @@ class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
   Future<void> setApiKey(String apiKey) async {
     await _storage.saveAiApiKey(apiKey);
     state = state.copyWith(apiKey: apiKey.trim());
-    CloudBackupManager.instance.markDirty();
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 更新并保存 API URL（空字符串表示跟随默认）
@@ -162,7 +165,7 @@ class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
       await _storage.clearAiApiUrl();
     }
     state = state.copyWith(apiUrl: url.trim());
-    CloudBackupManager.instance.markDirty();
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 更新并保存模型（空字符串表示跟随默认）
@@ -173,7 +176,7 @@ class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
       await _storage.clearAiModel();
     }
     state = state.copyWith(model: model.trim());
-    CloudBackupManager.instance.markDirty();
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 保存完整设置 (URL + Model + Key)，留空表示跟随默认（Worker 中转）
@@ -204,7 +207,7 @@ class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
       apiKey: trimmedKey.isNotEmpty ? trimmedKey : null,
       clearApiKey: trimmedKey.isEmpty,
     );
-    CloudBackupManager.instance.markDirty();
+    ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   /// 恢复默认设置
@@ -317,7 +320,7 @@ class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
     final newDisplay = List<AiDisplayMessage>.from(state.displayMessages);
 
     if (imagePath != null && imagePath.isNotEmpty) {
-      RepairSubmitTool.lastChatImagePath = imagePath;
+      AiAssistantNotifier.onImageAttached?.call(imagePath);
       final file = File(imagePath);
       if (await file.exists()) {
         final bytes = await file.readAsBytes();
@@ -417,6 +420,18 @@ class AiAssistantNotifier extends StateNotifier<AiAssistantState> {
 
 /// Provider
 final aiAssistantProvider =
-    StateNotifierProvider<AiAssistantNotifier, AiAssistantState>((ref) {
-  return AiAssistantNotifier(ref);
-});
+    NotifierProvider<AiAssistantNotifier, AiAssistantState>(
+  AiAssistantNotifier.new,
+);
+
+class AiOverlayOpenNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setOpen(bool value) => state = value;
+}
+
+/// AI 交互悬浮遮罩开关状态
+final aiOverlayOpenProvider = NotifierProvider<AiOverlayOpenNotifier, bool>(
+  AiOverlayOpenNotifier.new,
+);

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../auth/screens/login_screen.dart';
 
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
@@ -60,22 +60,20 @@ class OnboardingScreen extends ConsumerWidget {
 
   Widget _buildLoginButton(BuildContext context, dynamic l10n) {
     return Material(
-      color: Colors.white.withOpacity(0.16),
+      color: Colors.white.withValues(alpha: 0.16),
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
         key: const Key('welcome_login_button'),
         borderRadius: BorderRadius.circular(24),
         onTap: () {
-          Navigator.of(context).push(
-            LoginScreen.route(),
-          );
+          context.push('/login');
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: Colors.white.withOpacity(0.3),
+              color: Colors.white.withValues(alpha: 0.3),
               width: 1,
             ),
           ),

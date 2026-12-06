@@ -1,14 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../contracts/backup_contracts.dart';
 import '../models/ai_memory_item.dart';
 import '../services/ai_memory_storage.dart';
 
-class AiMemoryNotifier extends StateNotifier<List<AiMemoryItem>> {
-  final AiMemoryStorage _storage;
+class AiMemoryNotifier extends Notifier<List<AiMemoryItem>> {
+  final AiMemoryStorage? _storageOverride;
+  late AiMemoryStorage _storage;
 
-  AiMemoryNotifier({AiMemoryStorage? storage})
-      : _storage = storage ?? AiMemoryStorage(),
-        super([]) {
-    loadMemories();
+  AiMemoryNotifier({AiMemoryStorage? storage}) : _storageOverride = storage;
+
+  @override
+  List<AiMemoryItem> build() {
+    _storage = _storageOverride ?? ref.watch(aiMemoryStorageProvider);
+    Future.microtask(loadMemories);
+    return [];
   }
 
   Future<void> loadMemories() async {
@@ -41,11 +46,12 @@ class AiMemoryNotifier extends StateNotifier<List<AiMemoryItem>> {
 }
 
 final aiMemoryStorageProvider = Provider<AiMemoryStorage>((ref) {
-  return AiMemoryStorage();
+  return AiMemoryStorage(
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  );
 });
 
 final aiMemoryProvider =
-    StateNotifierProvider<AiMemoryNotifier, List<AiMemoryItem>>((ref) {
-  final storage = ref.watch(aiMemoryStorageProvider);
-  return AiMemoryNotifier(storage: storage);
-});
+    NotifierProvider<AiMemoryNotifier, List<AiMemoryItem>>(
+  AiMemoryNotifier.new,
+);

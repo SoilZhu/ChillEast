@@ -3,13 +3,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../services/campus_card_service.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../../core/utils/route_utils.dart';
 import 'payment_result_screen.dart';
-import 'campus_card_recharge_screen.dart';
-import 'transaction_history_screen.dart';
 
 class PaymentCodeScreen extends ConsumerStatefulWidget {
   const PaymentCodeScreen({super.key});
@@ -374,14 +372,14 @@ class _PaymentCodeScreenState extends ConsumerState<PaymentCodeScreen> with Widg
                       Text(
                         context.l10n.balanceAmount(_getBalance()),
                         style: TextStyle(
-                          color: isDark ? Colors.white70 : Colors.black.withOpacity(0.6), // 稍微灰一点的文字
+                          color: isDark ? Colors.white70 : Colors.black.withValues(alpha: 0.6), // 稍微灰一点的文字
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       const Spacer(),
                       TextButton(
-                        onPressed: () => Navigator.push(context, createSlideUpRoute(const CampusCardRechargeScreen())).then((_) => _loadPaymentCode()),
+                        onPressed: () => context.push('/recharge').then((_) => _loadPaymentCode()),
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           minimumSize: Size.zero,
@@ -397,7 +395,7 @@ class _PaymentCodeScreenState extends ConsumerState<PaymentCodeScreen> with Widg
 
                 // 独立账单入口 (阳光「填写诉求」条目样式)
                 InkWell(
-                  onTap: () => Navigator.push(context, createSlideUpRoute(const TransactionHistoryScreen())),
+                  onTap: () => context.push('/transactions'),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
                     width: double.infinity,
@@ -409,8 +407,8 @@ class _PaymentCodeScreenState extends ConsumerState<PaymentCodeScreen> with Widg
                           : Colors.white,
                       border: Border.all(
                         color: isDark
-                            ? Colors.white.withOpacity(0.12)
-                            : Colors.grey.withOpacity(0.3),
+                            ? Colors.white.withValues(alpha: 0.12)
+                            : Colors.grey.withValues(alpha: 0.3),
                       ),
                       borderRadius: BorderRadius.circular(8),
                     ),

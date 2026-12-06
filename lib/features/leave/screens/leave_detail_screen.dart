@@ -57,29 +57,22 @@ class _LeaveDetailScreenState extends ConsumerState<LeaveDetailScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) {
-        final base = Theme.of(context);
-        return Theme(
-          data: ThemeData.from(
-            colorScheme: base.colorScheme,
-            useMaterial3: false,
-          ),
-          child: AlertDialog(
-            title: Text(context.l10n.cancelLeavePromptTitle),
-            content: Text(context.l10n.cancelLeavePromptContent),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(context.l10n.cancel),
+        return AlertDialog(
+          title: Text(context.l10n.cancelLeavePromptTitle),
+          content: Text(context.l10n.cancelLeavePromptContent),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                context.l10n.revoke,
+                style: const TextStyle(color: Colors.red),
               ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(
-                  context.l10n.revoke,
-                  style: const TextStyle(color: Colors.red),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

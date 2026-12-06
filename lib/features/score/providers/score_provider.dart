@@ -43,16 +43,17 @@ class ScoreState {
   }
 }
 
-final scoreProvider = StateNotifierProvider.autoDispose<ScoreNotifier, ScoreState>((ref) {
-  return ScoreNotifier();
-});
+final scoreProvider =
+    AutoDisposeNotifierProvider<ScoreNotifier, ScoreState>(ScoreNotifier.new);
 
-class ScoreNotifier extends StateNotifier<ScoreState> {
-  final _service = ScoreService();
+class ScoreNotifier extends AutoDisposeNotifier<ScoreState> {
+  ScoreService get _service => ref.read(scoreServiceProvider);
   final _logger = AppLogger.instance;
 
-  ScoreNotifier() : super(ScoreState.initial()) {
-    fetchInitialData();
+  @override
+  ScoreState build() {
+    Future.microtask(fetchInitialData);
+    return ScoreState.initial();
   }
 
   Future<void> fetchInitialData() async {

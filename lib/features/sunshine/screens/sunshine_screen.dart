@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../models/sunshine_models.dart';
 import '../services/sunshine_service.dart';
 import 'sunshine_detail_screen.dart';
@@ -205,8 +205,10 @@ class _SunshineScreenState extends ConsumerState<SunshineScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: () async {
-            final submitted = await Navigator.of(context).push<bool>(
-              createSlideUpRoute(const SunshineFormScreen()),
+            final submitted = await AppNavigator.push<bool>(
+              context,
+              '/sunshine_submit',
+              fallbackBuilder: (_) => const SunshineFormScreen(),
             );
             if (submitted == true && mounted) _load();
           },
@@ -294,12 +296,16 @@ class _SunshineScreenState extends ConsumerState<SunshineScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: () {
-            Navigator.of(context).push(
-              createSlideUpRoute(
-                SunshineDetailScreen(
-                  id: letter.id,
-                  initialLetter: letter,
-                ),
+            AppNavigator.push(
+              context,
+              '/sunshine_detail',
+              extra: {
+                'id': letter.id,
+                'initialLetter': letter,
+              },
+              fallbackBuilder: (_) => SunshineDetailScreen(
+                id: letter.id,
+                initialLetter: letter,
               ),
             );
           },

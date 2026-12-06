@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/date_format_utils.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/brand_switch.dart';
-import '../../timetable/services/timetable_service.dart';
-import '../../timetable/services/timetable_storage.dart';
+import '../providers/profile_hooks.dart';
 import '../providers/settings_provider.dart';
-import 'timetable_subscription_screen.dart';
 
 /// 课表设置页：自动同步开关 + 手动指定本学期第一周周一。
 class TimetableSettingsScreen extends ConsumerWidget {
@@ -65,13 +64,7 @@ class TimetableSettingsScreen extends ConsumerWidget {
                 .setTimetableShowEndTime(v),
           ),
           InkWell(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const TimetableSubscriptionScreen(),
-                ),
-              );
-            },
+            onTap: () => context.push('/timetable_subscription'),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               child: Row(
@@ -126,9 +119,11 @@ class TimetableSettingsScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    FutureBuilder<DateTime>(
+                    FutureBuilder<DateTime?>(
                       // 未手动设置时显示当前生效值（元数据 > 按月份猜）
-                      future: TimetableStorage().resolveFirstWeekMonday(),
+                      future: ref
+                          .read(profileTimetableStorageHookProvider)
+                          .resolveFirstWeekMonday(),
                       builder: (context, snapshot) {
                         final monday = snapshot.data ?? manualMonday;
                         return Text(
@@ -236,7 +231,7 @@ class TimetableSettingsScreen extends ConsumerWidget {
           content: Text(l10n.disableAutoSyncMessage),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(c, false),
+              onPressed: () => c.pop(false),
               child: Text(l10n.cancel),
             ),
             FilledButton(
@@ -245,7 +240,7 @@ class TimetableSettingsScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              onPressed: () => Navigator.pop(c, true),
+              onPressed: () => c.pop(true),
               child: Text(l10n.confirm),
             ),
           ],
@@ -274,9 +269,11 @@ class TimetableSettingsScreen extends ConsumerWidget {
     if (!authed) return;
 
     try {
-      await TimetableService().downloadAndSaveTimetable(
-        semester: AppConstants.defaultSemester,
-      );
+      await ref
+          .read(profileTimetableStorageHookProvider)
+          .downloadAndSaveTimetable(
+            semester: AppConstants.defaultSemester,
+          );
       await ref.read(settingsProvider.notifier).rescheduleNotifications();
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

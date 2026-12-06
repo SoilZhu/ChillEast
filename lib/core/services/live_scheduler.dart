@@ -4,15 +4,18 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
-import '../../features/timetable/models/course_model.dart';
-import '../../features/timetable/services/timetable_storage.dart';
-import '../../features/timetable/utils/date_calculator.dart';
-import '../../features/timetable/utils/week_parser.dart';
-import '../../features/library/services/library_storage.dart';
 import 'course_live_service.dart';
 import 'flyme_live_service.dart';
+
+final liveSchedulerProvider = Provider<LiveScheduler>((ref) {
+  return LiveScheduler(
+    courseLiveService: ref.watch(courseLiveServiceProvider),
+    flymeLiveService: ref.watch(flymeLiveServiceProvider),
+  );
+});
 
 /// 一次“课前/预约前倒计时”窗口：[start - leadMin, start)。
 class LiveWindow {
@@ -35,16 +38,37 @@ class LiveWindow {
   DateTime get windowStart => start.subtract(Duration(minutes: leadMin));
 }
 
-/// 实时卡调度器（单例）。
+/// 实时卡调度器。
 ///
 /// - 前台/进程存活：30s tick + resume 即时对账，发卡/按分钟更新/到点撤卡。
 /// - 进程被杀：靠原生精确闹钟（live_alarm 通道，Dart 算好窗口一次性编排，
 ///   事件持久化在原生侧，开机/覆盖安装后自动重建）。
 /// - 通道由开关快照决定：flyme 开 → 走 Flyme，否则走 AOSP。
 class LiveScheduler {
-  static final LiveScheduler _instance = LiveScheduler._internal();
-  factory LiveScheduler() => _instance;
-  LiveScheduler._internal();
+  LiveScheduler({
+    CourseLiveService? courseLiveService,
+    FlymeLiveService? flymeLiveService,
+  })  : _courseLiveService = courseLiveService ?? CourseLiveService(),
+        _flymeLiveService = flymeLiveService ?? const FlymeLiveService();
+
+  LiveScheduler.withDeps({
+    CourseLiveService? courseLiveService,
+    FlymeLiveService? flymeLiveService,
+  }) : this(
+          courseLiveService: courseLiveService,
+          flymeLiveService: flymeLiveService,
+        );
+
+  final CourseLiveService _courseLiveService;
+  final FlymeLiveService _flymeLiveService;
+
+  /// Feature-layer hook for collecting upcoming course & library countdown windows.
+  /// Wired at app startup so `core/services/` stays independent of `features/`.
+  static Future<List<LiveWindow>> Function(
+    DateTime now,
+    int reminderMin,
+    int libMin,
+  )? windowCollector;
 
   static const MethodChannel _alarmChannel = MethodChannel('live_alarm');
 
@@ -53,6 +77,8 @@ class LiveScheduler {
   static const String _kFlymeLive = 'flyme_live_enabled';
   static const String _kReminder = 'course_reminder_minutes';
   static const String _kLibReminder = 'library_reminder_minutes';
+
+  Future<AppLocalizations> getL10n() => _getL10n();
 
   Future<AppLocalizations> _getL10n() async {
     try {
@@ -114,10 +140,10 @@ class LiveScheduler {
         if (w.windowStart.isBefore(now.add(const Duration(hours: 1))) &&
             w.start.isAfter(now.subtract(const Duration(hours: 3)))) {
           try {
-            await CourseLiveService().cancel(w.id);
+            await _courseLiveService.cancel(w.id);
           } catch (_) {}
           try {
-            await FlymeLiveService().cancel(w.id);
+            await _flymeLiveService.cancel(w.id);
           } catch (_) {}
         }
       }
@@ -165,10 +191,10 @@ class LiveScheduler {
             now.isBefore(w.start.add(const Duration(hours: 3)))) {
           // 错过撤卡闹钟的兜底：开课 3h 内看到残留就撤
           try {
-            await CourseLiveService().cancel(w.id);
+            await _courseLiveService.cancel(w.id);
           } catch (_) {}
           try {
-            await FlymeLiveService().cancel(w.id);
+            await _flymeLiveService.cancel(w.id);
           } catch (_) {}
         }
       }
@@ -191,104 +217,9 @@ class LiveScheduler {
     int reminderMin,
     int libMin,
   ) async {
-    final windows = <LiveWindow>[];
-    final horizon = now.add(const Duration(days: 7));
-    final past = now.subtract(const Duration(hours: 3));
-
-    if (reminderMin > 0) {
-      try {
-        final storage = TimetableStorage();
-        if (await storage.hasLocalTimetable()) {
-          final courses = await storage.readCourseList();
-          final meta = await storage.readMetadata();
-          final firstMondayStr = meta?['firstWeekMonday'] as String?;
-          if (courses.isNotEmpty && firstMondayStr != null) {
-            final firstMonday = DateTime.parse(firstMondayStr);
-            for (final c in courses) {
-              windows.addAll(_courseWindows(
-                c, firstMonday, reminderMin, now, horizon, past,
-              ));
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (libMin > 0) {
-      try {
-        final l10n = await _getL10n();
-        final reserves = await LibraryStorage.getCachedReserves();
-        for (final r in reserves) {
-          final start = r.startTime;
-          final ws = start.subtract(Duration(minutes: libMin));
-          if (start.isBefore(past) || ws.isAfter(horizon)) continue;
-          final id = 82000000 +
-              ((r.id.hashCode ^ start.millisecondsSinceEpoch) & 0x7fffffff) %
-                  1000000;
-          windows.add(LiveWindow(
-            id: id,
-            kind: 'library',
-            name: l10n.seatWithNumber(r.seatNum),
-            location: r.fullRoomName,
-            start: start,
-            leadMin: libMin,
-          ));
-        }
-      } catch (_) {}
-    }
-    return windows;
-  }
-
-  List<LiveWindow> _courseWindows(
-    CourseModel c,
-    DateTime firstMonday,
-    int leadMin,
-    DateTime now,
-    DateTime horizon,
-    DateTime past,
-  ) {
-    final out = <LiveWindow>[];
-    late final List<int> weeks;
-    try {
-      weeks = WeekParser.parseWeeks(c.weeks).toList();
-    } catch (_) {
-      return out;
-    }
-    for (final weekNum in weeks) {
-      DateTime date;
-      try {
-        date = DateCalculator.calculateDate(
-          firstWeekMonday: firstMonday,
-          weekNumber: weekNum,
-          dayOfWeek: c.dayOfWeek,
-        );
-      } catch (_) {
-        continue;
-      }
-      Map<String, dynamic> timeMap;
-      try {
-        timeMap = DateCalculator.getSectionTime(c.startPeriod);
-      } catch (_) {
-        continue;
-      }
-      final tod = timeMap['start'];
-      final start = DateTime(date.year, date.month, date.day,
-          (tod.hour as int), (tod.minute as int));
-      final ws = start.subtract(Duration(minutes: leadMin));
-      if (start.isBefore(past) || ws.isAfter(horizon)) continue;
-      final id = 81000000 +
-          ((c.id.hashCode ^ start.millisecondsSinceEpoch) & 0x7fffffff) %
-              1000000;
-      out.add(LiveWindow(
-        id: id,
-        kind: 'course',
-        name: c.name,
-        location: c.classroom,
-        start: start,
-        leadMin: leadMin,
-      ));
-    }
-    return out;
+    final collector = windowCollector;
+    if (collector == null) return [];
+    return collector(now, reminderMin, libMin);
   }
 
   /// 单个窗口的原生闹钟事件：发卡 + 数个更新点 + 到点撤卡（更新点至多 6 个）。
@@ -355,7 +286,7 @@ class LiveScheduler {
       final title = '${w.name} · ${w.location}';
       final text = l10n.liveMinutesRemainingSeat(remaining);
       if (channel == 'flyme') {
-        await FlymeLiveService().upsert(
+        await _flymeLiveService.upsert(
           id: w.id,
           title: title,
           text: text,
@@ -364,7 +295,7 @@ class LiveScheduler {
           whenMs: w.start.millisecondsSinceEpoch,
         );
       } else {
-        await CourseLiveService().upsert(
+        await _courseLiveService.upsert(
           id: w.id,
           title: title,
           text: text,
@@ -378,7 +309,7 @@ class LiveScheduler {
       final title = '${w.name} · ${w.location}';
       final text = l10n.liveMinutesRemainingClass(remaining);
       if (channel == 'flyme') {
-        await FlymeLiveService().upsert(
+        await _flymeLiveService.upsert(
           id: w.id,
           title: title,
           text: text,
@@ -387,7 +318,7 @@ class LiveScheduler {
           whenMs: w.start.millisecondsSinceEpoch,
         );
       } else {
-        await CourseLiveService().upsert(
+        await _courseLiveService.upsert(
           id: w.id,
           title: title,
           text: text,

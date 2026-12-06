@@ -54,7 +54,7 @@ void main() {
     test('AiAssistantNotifier.sendMessage handles image and formats multimodal message', () async {
       final container = ProviderContainer(
         overrides: [
-          localeProvider.overrideWith((ref) => LocaleNotifier()..state = const Locale('zh')),
+          localeProvider.overrideWith(() => LocaleNotifier(const Locale('zh'))),
         ],
       );
       addTearDown(container.dispose);
@@ -92,7 +92,7 @@ void main() {
     test('AiAssistantNotifier.sendMessage handles image without text with default prompt', () async {
       final container = ProviderContainer(
         overrides: [
-          localeProvider.overrideWith((ref) => LocaleNotifier()..state = const Locale('zh')),
+          localeProvider.overrideWith(() => LocaleNotifier(const Locale('zh'))),
         ],
       );
       addTearDown(container.dispose);
@@ -120,7 +120,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            localeProvider.overrideWith((ref) => LocaleNotifier()..state = const Locale('zh')),
+            localeProvider.overrideWith(() => LocaleNotifier(const Locale('zh'))),
           ],
           child: const MaterialApp(
             locale: Locale('zh'),

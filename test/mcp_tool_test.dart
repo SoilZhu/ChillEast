@@ -1,5 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/core/mcp/mcp.dart';
+import 'package:ChillEast/app/mcp/tools/campus_card_tool.dart';
+import 'package:ChillEast/app/mcp/tools/classroom_tool.dart';
+import 'package:ChillEast/app/mcp/tools/electricity_tool.dart';
+import 'package:ChillEast/app/mcp/tools/homework_tools.dart';
+import 'package:ChillEast/app/mcp/tools/notice_tool.dart';
+import 'package:ChillEast/app/mcp/tools/score_tool.dart';
+import 'package:ChillEast/app/mcp/tools/timetable_tool.dart';
 import 'package:ChillEast/features/homework/models/homework_model.dart';
 import 'package:ChillEast/features/homework/services/homework_storage.dart';
 import 'package:ChillEast/features/timetable/models/course_model.dart';
@@ -92,28 +99,51 @@ class FakeHomeworkStorage extends HomeworkStorage {
 
 class FakeClassroomService extends ClassroomService {
   @override
-  Future<ClassroomInquiryOptions> fetchOptions() async {
+  Future<ClassroomInquiryOptions> fetchOptions({String campusId = ''}) async {
     return ClassroomInquiryOptions(
-      buildings: ['第十教学楼', '第九教学楼'],
-      sections: ['0102', '0304'],
-      weeks: ['1', '2'],
-      days: [
-        {'label': '星期一', 'value': '1'},
-        {'label': '星期二', 'value': '2'},
+      campuses: const [
+        ClassroomCampus(campusId: '1', campusName: '主校区'),
       ],
+      buildings: const [
+        ClassroomBuilding(buildingId: '10', buildingName: '第十教学楼'),
+        ClassroomBuilding(buildingId: '09', buildingName: '第九教学楼'),
+      ],
+      nodes: const [
+        ClassroomNode(nodeId: '01', nodeName: '01'),
+        ClassroomNode(nodeId: '02', nodeName: '02'),
+      ],
+      roomTypes: const [
+        ClassroomTypeOption(code: '01', name: '一般教室'),
+      ],
+      dateRange: ClassroomDateRange(
+        startDate: DateTime(2026, 9, 1),
+        endDate: DateTime(2027, 1, 15),
+      ),
     );
   }
 
   @override
   Future<List<ClassroomModel>> queryClassrooms({
-    required String building,
-    required String week,
-    required String jc,
-    required String day,
+    required String date,
+    required String nodeId,
+    String buildingId = '',
+    String roomTypeCode = '',
   }) async {
     return [
-      ClassroomModel(jsmc: '$building 南101', zws: '120'),
-      ClassroomModel(jsmc: '$building 北202', zws: '80'),
+      ClassroomModel(
+        jsmc: '第十教学楼 南101',
+        zws: '120',
+        buildingName: '主校区-第十教学楼',
+        idleTime: '$nodeId小节',
+        date: date,
+      ),
+      ClassroomModel(
+        jsmc: '第十教学楼 北202',
+        zws: '80',
+        buildingName: '主校区-第十教学楼',
+        idleTime: '$nodeId小节',
+        date: date,
+      ),
     ];
   }
 }
@@ -414,9 +444,8 @@ void main() {
       // Query classrooms
       final queryRes = await registry.callTool('query_empty_classrooms', {
         'building': '第十教学楼',
-        'week': '1',
+        'date': '2026-12-07',
         'section': '0102',
-        'dayOfWeek': '1',
       });
       expect(queryRes.isError, isFalse);
       expect(queryRes.content.first.text, contains('第十教学楼 南101'));

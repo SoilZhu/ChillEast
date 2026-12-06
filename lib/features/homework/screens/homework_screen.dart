@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/homework_provider.dart';
 import '../models/homework_model.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
-import '../../workspace/screens/webview_detail_screen.dart';
-import '../../../core/network/cookie_manager.dart';
-import '../../../core/utils/route_utils.dart';
+import '../../../core/services/webview_session_service.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/date_format_utils.dart';
 
@@ -342,9 +341,12 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
            }
 
            _logger.i('Opening homework detail: ${item.dataUrl}');
-           await AppCookieManager().injectAllChaoxingCookies();
+           await ref.read(webViewSessionServiceProvider).prepareChaoxingSession();
            if (context.mounted) {
-             Navigator.push(context, createSlideUpRoute(WebViewDetailScreen(title: context.l10n.homeworkDetail, url: item.dataUrl)));
+             context.push('/webview', extra: {
+               'title': context.l10n.homeworkDetail,
+               'url': item.dataUrl,
+             });
            }
         }
       },

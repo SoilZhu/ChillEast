@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../models/course_model.dart';
 import '../models/timetable_rule_model.dart';
@@ -8,21 +9,31 @@ import '../utils/ics_generator.dart';
 import '../utils/ics_parser.dart';
 import '../utils/week_parser.dart';
 
+final timetableRuleServiceProvider =
+    Provider<TimetableRuleService>((ref) => TimetableRuleService());
+
 /// 课表规则管理与应用服务
 class TimetableRuleService {
-  static final TimetableRuleService _instance =
-      TimetableRuleService._internal();
-  factory TimetableRuleService({TimetableStorage? storage}) {
-    if (storage != null) {
-      return TimetableRuleService._internal(storage: storage);
-    }
-    return _instance;
-  }
-  TimetableRuleService._internal({TimetableStorage? storage})
+  TimetableRuleService({TimetableStorage? storage})
       : _storage = storage ?? TimetableStorage();
 
   final Logger _logger = Logger();
   final TimetableStorage _storage;
+
+  /// 全局异步串行锁，防止并发修改规则或重算课表时发生文件覆写竞态
+  static Future<void> _writeLock = Future<void>.value();
+
+  Future<T> _runSerialized<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _writeLock = _writeLock.catchError((_) {}).then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (e, st) {
+        completer.completeError(e, st);
+      }
+    });
+    return completer.future;
+  }
 
   /// 排序规则列表：强制自定义加课 -> 调课 -> 停课 的执行顺序，同类型保持原有相对顺序
   static List<TimetableRule> sortRules(List<TimetableRule> rules) {
@@ -41,26 +52,32 @@ class TimetableRuleService {
   }
 
   /// 添加一条新规则并重新应用生成 ICS 与课表
-  Future<void> addRule(TimetableRule rule) async {
-    final rules = await _storage.readRules();
-    rules.add(rule);
-    final sortedRules = sortRules(rules);
-    await _storage.saveRules(sortedRules);
-    await applyRulesAndRegenerate();
+  Future<void> addRule(TimetableRule rule) {
+    return _runSerialized(() async {
+      final rules = await _storage.readRules();
+      rules.add(rule);
+      final sortedRules = sortRules(rules);
+      await _storage.saveRules(sortedRules);
+      await _applyRulesAndRegenerateInternal();
+    });
   }
 
   /// 根据 ID 删除一条规则并重新应用生成 ICS 与课表
-  Future<void> deleteRule(String ruleId) async {
-    final rules = await _storage.readRules();
-    rules.removeWhere((r) => r.id == ruleId);
-    await _storage.saveRules(rules);
-    await applyRulesAndRegenerate();
+  Future<void> deleteRule(String ruleId) {
+    return _runSerialized(() async {
+      final rules = await _storage.readRules();
+      rules.removeWhere((r) => r.id == ruleId);
+      await _storage.saveRules(rules);
+      await _applyRulesAndRegenerateInternal();
+    });
   }
 
   /// 清空所有规则并重新应用恢复原始课表
-  Future<void> clearAllRules() async {
-    await _storage.deleteRules();
-    await applyRulesAndRegenerate();
+  Future<void> clearAllRules() {
+    return _runSerialized(() async {
+      await _storage.deleteRules();
+      await _applyRulesAndRegenerateInternal();
+    });
   }
 
   /// 纯函数：将规则列表应用到原始课程列表中，返回修改后的课程列表。
@@ -398,7 +415,75 @@ class TimetableRuleService {
   /// - clearAllRules 或重新应用规则时，必须始终以纯净的 raw 为输入进行计算。
   /// - 已存在的 raw 基准绝不被覆盖，避免把已应用规则的数据写回基准导致规则“没生效”或叠加错乱。
   /// - ICS 是 lossy 的派生产物（会拆散非连续周、重造 id），绝不用它作为规则计算的基准。
-  Future<List<CourseModel>> applyRulesAndRegenerate() async {
+  static Set<String> _courseSignatureSet(List<CourseModel> courses) {
+    return courses
+        .map((c) =>
+            '${c.name}|${c.teacher}|${c.classroom}|${c.dayOfWeek}|${c.startPeriod}|${c.endPeriod}|${c.weeks}')
+        .toSet();
+  }
+
+  /// 校验当前 `courses.json` 是否与 `timetable_rules.json` 一致；
+  /// 若发现不一致（例如曾因并发写或异常中断导致规则未同步落盘），自动重算并覆写落盘。
+  Future<List<CourseModel>> reconcileIfNeeded(
+      List<CourseModel> currentCourses) async {
+    try {
+      final rules = await _storage.readRules();
+      if (rules.isEmpty) {
+        if (currentCourses.any((c) => c.isCustom)) {
+          _logger.w(
+              'Detected stale custom courses without rules; regenerating timetable...');
+          return await applyRulesAndRegenerate();
+        }
+        return currentCourses;
+      }
+
+      final rawCourses = (await _storage.readRawCourseList())
+          .where((c) => !c.isCustom)
+          .toList();
+
+      if (rawCourses.isEmpty) {
+        // 无本地教务课表场景：仅校验自定义加课是否缺失
+        final customCourses = rules
+            .where((r) => r.type == TimetableRuleType.customCourse)
+            .map((r) => r.customCourse)
+            .whereType<CourseModel>()
+            .toList();
+        if (customCourses.isNotEmpty) {
+          final currentSigs = _courseSignatureSet(currentCourses);
+          final expectedCustomSigs = _courseSignatureSet(
+            applyRules(const [], rules),
+          );
+          if (currentSigs.length != expectedCustomSigs.length ||
+              !currentSigs.containsAll(expectedCustomSigs)) {
+            _logger.w(
+                'Detected mismatch between custom rules and courses.json; regenerating...');
+            return await applyRulesAndRegenerate();
+          }
+        }
+        return currentCourses;
+      }
+
+      final expected = applyRules(rawCourses, rules);
+      final currentSigs = _courseSignatureSet(currentCourses);
+      final expectedSigs = _courseSignatureSet(expected);
+      if (currentSigs.length != expectedSigs.length ||
+          !currentSigs.containsAll(expectedSigs)) {
+        _logger.w(
+            'Detected mismatch between rules (${rules.length}) and courses.json; regenerating...');
+        return await applyRulesAndRegenerate();
+      }
+      return currentCourses;
+    } catch (e) {
+      _logger.w('Failed to reconcile courses with rules: $e');
+      return currentCourses;
+    }
+  }
+
+  Future<List<CourseModel>> applyRulesAndRegenerate() {
+    return _runSerialized(_applyRulesAndRegenerateInternal);
+  }
+
+  Future<List<CourseModel>> _applyRulesAndRegenerateInternal() async {
     try {
       _logger.i('Applying timetable rules and regenerating ICS...');
       // 1. 读取原始课程（不可变基准优先，增加防御自愈过滤）

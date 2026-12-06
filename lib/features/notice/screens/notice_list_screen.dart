@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/router/app_navigator.dart';
 import '../models/message_model.dart';
 import '../providers/notice_provider.dart'; // ✅ 导入新 Provider
 import 'notice_detail_screen.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 
 class NoticeListScreen extends ConsumerStatefulWidget {
   const NoticeListScreen({super.key});
@@ -27,6 +27,17 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    Future.microtask(() {
+      if (!mounted) return;
+      final authState = ref.read(authStateProvider);
+      final noticeState = ref.read(noticeProvider);
+      if (authState.status == AuthStatus.authenticated &&
+          !noticeState.hasLoaded &&
+          !noticeState.isLoading &&
+          noticeState.errorMessage == null) {
+        ref.read(noticeProvider.notifier).refresh();
+      }
+    });
   }
 
   @override
@@ -63,10 +74,11 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
               _selectedNoticeId = null;
               _isTransitioningToRoute = false;
             });
-            Navigator.of(context).push(
-              createSlideHorizontalRoute(
-                NoticeDetailScreen(noticeId: noticeIdToOpen),
-              ),
+            AppNavigator.push(
+              context,
+              '/notice_detail',
+              extra: noticeIdToOpen,
+              fallbackBuilder: (_) => NoticeDetailScreen(noticeId: noticeIdToOpen),
             );
           });
         }
@@ -168,7 +180,10 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
       );
     }
     
-    if (noticeState.isLoading && noticeState.messages.isEmpty) {
+    if ((noticeState.isLoading ||
+            authState.status == AuthStatus.authenticating) &&
+        noticeState.messages.isEmpty &&
+        noticeState.errorMessage == null) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -215,23 +230,44 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
     }
     
     if (noticeState.messages.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.notifications_none, size: 80, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              context.l10n.noNotices,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: Colors.grey[600],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.noNoticesSubtitle,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).brightness == Brightness.dark ? Colors.white38 : Colors.grey[600],
+      return RefreshIndicator(
+        backgroundColor: Theme.of(context).cardColor,
+        color: Theme.of(context).primaryColor,
+        onRefresh: () => ref.read(noticeProvider.notifier).refresh(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.notifications_none, size: 80, color: Colors.grey[400]),
+                    const SizedBox(height: 16),
+                    Text(
+                      context.l10n.noNotices,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.l10n.noNoticesSubtitle,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white38
+                            : Colors.grey[600],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    OutlinedButton.icon(
+                      onPressed: () => ref.read(noticeProvider.notifier).refresh(),
+                      icon: const Icon(Icons.refresh),
+                      label: Text(context.l10n.retry),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -331,12 +367,12 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
                   _selectedNoticeId = message.idCode;
                 });
               } else {
-                Navigator.push(
+                AppNavigator.push(
                   context,
-                  createSlideHorizontalRoute(
-                    NoticeDetailScreen(
-                      noticeId: message.idCode,
-                    ),
+                  '/notice_detail',
+                  extra: message.idCode,
+                  fallbackBuilder: (_) => NoticeDetailScreen(
+                    noticeId: message.idCode,
                   ),
                 );
               }

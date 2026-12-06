@@ -1,36 +1,53 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/services/notification_service.dart';
-import '../../profile/providers/settings_provider.dart';
+import '../services/homework_notification_scheduler.dart';
 import '../models/homework_model.dart';
 import '../services/homework_service.dart';
 import '../services/homework_storage.dart';
 
-final homeworkServiceProvider = Provider((ref) => HomeworkService());
-final homeworkStorageProvider = Provider((ref) => HomeworkStorage());
+export '../services/homework_service.dart' show homeworkServiceProvider;
+
+/// Overridable hook to trigger global notification rescheduling without
+/// importing `features/profile`.
+final homeworkRescheduleNotificationsProvider =
+    Provider<Future<void> Function()?>((ref) => null);
+
+final homeworkStorageProvider = Provider(
+  (ref) => HomeworkStorage(
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  ),
+);
 
 /// 作业列表提供者
-final homeworkProvider = StateNotifierProvider<HomeworkNotifier, AsyncValue<List<HomeworkModel>>>((ref) {
-  return HomeworkNotifier(ref);
-});
+final homeworkProvider =
+    NotifierProvider<HomeworkNotifier, AsyncValue<List<HomeworkModel>>>(
+  HomeworkNotifier.new,
+);
 
-class HomeworkNotifier extends StateNotifier<AsyncValue<List<HomeworkModel>>> {
-  final Ref _ref;
+class HomeworkNotifier extends Notifier<AsyncValue<List<HomeworkModel>>> {
   final _logger = Logger();
+  Ref get _ref => ref;
 
-  HomeworkNotifier(this._ref) : super(const AsyncValue.loading()) {
+  @override
+  AsyncValue<List<HomeworkModel>> build() {
     _init();
-    
-    // 监听登录状态，如果登录成功则自动刷新
-    _ref.listen<AuthState>(authStateProvider, (previous, next) {
-      if (previous?.status != AuthStatus.authenticated && next.status == AuthStatus.authenticated) {
-        if (next.username != null) {
+
+    // 仅监听认证布尔态变化，避免无关 AuthState 字段抖动触发刷新
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous != true && next) {
+        final username = ref.read(authStateProvider).username;
+        if (username != null) {
           _logger.i('🔐 Login success detected, auto-refreshing homework...');
-          _silentRefresh(next.username!);
+          _silentRefresh(username);
         }
       }
     });
+
+    return const AsyncValue.loading();
   }
 
   Future<void> _init() async {
@@ -43,10 +60,14 @@ class HomeworkNotifier extends StateNotifier<AsyncValue<List<HomeworkModel>>> {
       _scheduleReminders(local);
     }
 
-    final auth = _ref.read(authStateProvider);
-    if (auth.status == AuthStatus.authenticated && auth.username != null) {
-      // 如果已登录，在读完本地后静默刷一下（无感）
-      _silentRefresh(auth.username!);
+    if (ref.read(isAuthenticatedProvider)) {
+      final username = ref.read(authStateProvider).username;
+      if (username != null) {
+        // 如果已登录，在读完本地后静默刷一下（无感）
+        _silentRefresh(username);
+      } else if (local.isEmpty) {
+        state = const AsyncValue.data([]);
+      }
     } else {
       if (local.isEmpty) {
         state = const AsyncValue.data([]);
@@ -204,7 +225,12 @@ class HomeworkNotifier extends StateNotifier<AsyncValue<List<HomeworkModel>>> {
   void _rescheduleAll() {
     // 统一走全局重调度，避免幽灵闹钟残留
     try {
-      _ref.read(settingsProvider.notifier).rescheduleNotifications();
+      final reschedule = _ref.read(homeworkRescheduleNotificationsProvider);
+      if (reschedule != null) {
+        reschedule();
+      } else {
+        _scheduleReminders(state.valueOrNull ?? []);
+      }
     } catch (e) {
       _logger.w('⚠️ reschedule after homework change failed: $e');
       // 降级：至少重调度当前作业列表
@@ -212,15 +238,20 @@ class HomeworkNotifier extends StateNotifier<AsyncValue<List<HomeworkModel>>> {
     }
   }
 
-  void _scheduleReminders(List<HomeworkModel> list) {
+  Future<void> _scheduleReminders(List<HomeworkModel> list) async {
     if (list.isEmpty) return;
-    final settings = _ref.read(settingsProvider);
-    NotificationService().scheduleHomeworkReminders(
-      list,
-      settings.homeworkReminderHours,
-      repeatEnabled: settings.homeworkRepeatEnabled,
-      repeatIntervalMinutes: settings.homeworkRepeatIntervalMinutes,
-      remindAfterDue: settings.homeworkRemindAfterDue,
-    );
+    final prefs = await SharedPreferences.getInstance();
+    final hours = prefs.getDouble('homework_reminder_hours') ?? 0;
+    final repeatEnabled = prefs.getBool('homework_repeat_enabled') ?? false;
+    final repeatIntervalMinutes =
+        prefs.getInt('homework_repeat_interval_minutes') ?? 60;
+    final remindAfterDue = prefs.getBool('homework_remind_after_due') ?? false;
+    _ref.read(notificationServiceProvider).scheduleHomeworkReminders(
+          list,
+          hours,
+          repeatEnabled: repeatEnabled,
+          repeatIntervalMinutes: repeatIntervalMinutes,
+          remindAfterDue: remindAfterDue,
+        );
   }
 }

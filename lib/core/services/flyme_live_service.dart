@@ -1,6 +1,10 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final flymeLiveServiceProvider =
+    Provider<FlymeLiveService>((ref) => const FlymeLiveService());
 
 /// Flyme 实况通知（Flyme 12+）的 Dart 封装。
 ///
@@ -9,9 +13,7 @@ import 'package:flutter/services.dart';
 /// 非魅族 / Flyme < 12 的设备上 isSupported() 返回 false。
 /// 与 AOSP Live Updates（CourseLiveService）互斥，见 SettingsNotifier。
 class FlymeLiveService {
-  static final FlymeLiveService _instance = FlymeLiveService._internal();
-  factory FlymeLiveService() => _instance;
-  FlymeLiveService._internal();
+  const FlymeLiveService();
 
   static const MethodChannel _channel = MethodChannel('flyme_live');
 

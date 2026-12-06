@@ -6,6 +6,9 @@ import '../models/library_models.dart';
 import '../providers/library_provider.dart';
 import '../utils/library_time_utils.dart';
 import '../widgets/library_time_range_picker.dart';
+import '../widgets/quick_reserve_location_card.dart';
+import '../widgets/quick_reserve_result_cards.dart';
+import '../widgets/quick_reserve_time_card.dart';
 
 class LibraryQuickReserveScreen extends ConsumerStatefulWidget {
   const LibraryQuickReserveScreen({super.key});
@@ -58,9 +61,11 @@ class _LibraryQuickReserveScreenState
     _selectedDay = LibraryTimeUtils.initialReserveDay(now: now);
     final defaultStart =
         LibraryTimeUtils.defaultStartTime(_selectedDay, now: now) ??
-        (LibraryTimeUtils.availableStartSlots(_selectedDay, now: now).isNotEmpty
-            ? LibraryTimeUtils.availableStartSlots(_selectedDay, now: now).first
-            : '08:00');
+            (LibraryTimeUtils.availableStartSlots(_selectedDay, now: now)
+                    .isNotEmpty
+                ? LibraryTimeUtils.availableStartSlots(_selectedDay, now: now)
+                    .first
+                : '08:00');
     final defaultEnd =
         LibraryTimeUtils.defaultEndTime(defaultStart) ?? '10:00';
     _startTime = defaultStart;
@@ -72,7 +77,6 @@ class _LibraryQuickReserveScreenState
     final service = ref.read(libraryServiceProvider);
 
     try {
-      // 1. 同步服务器开放时间与当前日期
       final startEndData = await service.fetchLiveStartEndTime();
       if (startEndData['ymd'] != null &&
           startEndData['ymd'].toString().isNotEmpty) {
@@ -101,13 +105,11 @@ class _LibraryQuickReserveScreenState
         }
       }
 
-      // 2. 获取一级分类
       final firsts = await service.fetchLevels(type: 0);
       if (firsts.isNotEmpty) {
         _selectedFirstLevel = firsts.first;
       }
 
-      // 3. 获取二级分类（楼层）
       final seconds = await service.fetchLevels(
         type: 1,
         firstLevelName: _selectedFirstLevel,
@@ -255,108 +257,10 @@ class _LibraryQuickReserveScreenState
       ref.read(libraryIndexProvider.notifier).refresh();
 
       if (!mounted) return;
-
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          title: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Color(0xFF09C489)),
-              const SizedBox(width: 8),
-              Text(
-                context.l10n.reservationSuccess,
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(context.l10n.readingRoomLabel(_matchedSeat!.fullRoomName)),
-              const SizedBox(height: 4),
-              Text(context.l10n.seatNumberLabel(
-                  result.seatNum.isNotEmpty ? result.seatNum : _matchedSeat!.seatNum)),
-              const SizedBox(height: 4),
-              Text(context.l10n.dateLabel(_selectedDay)),
-              const SizedBox(height: 4),
-              Text(context.l10n.timeValueLabel('$_startTime ~ $_endTime')),
-              const SizedBox(height: 12),
-              Text(
-                context.l10n.reservationNotice,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-            ],
-          ),
-          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          actions: [
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF09C489),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                minimumSize: const Size(0, 36),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6)),
-              ),
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.pop(context, true);
-              },
-              child: Text(
-                context.l10n.done,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-      );
+      _showSuccessDialog(result);
     } catch (e) {
       if (mounted) {
-        final errorMsg = e.toString().replaceAll('Exception:', '').trim();
-        showDialog(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-            title: Row(
-              children: [
-                const Icon(Icons.error_outline, color: Colors.red),
-                const SizedBox(width: 8),
-                Text(
-                  context.l10n.reservationFailed,
-                  style:
-                      const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            content: Text(
-              errorMsg.isNotEmpty ? errorMsg : context.l10n.reservationFailed,
-            ),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            actions: [
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF09C489),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  minimumSize: const Size(0, 36),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6)),
-                ),
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(
-                  context.l10n.iUnderstand,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-        );
+        _showErrorDialog(e.toString().replaceAll('Exception:', '').trim());
       }
     } finally {
       if (mounted) {
@@ -365,17 +269,121 @@ class _LibraryQuickReserveScreenState
     }
   }
 
+  void _showSuccessDialog(LibraryReserveModel result) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        title: Row(
+          children: [
+            const Icon(Icons.check_circle, color: Color(0xFF09C489)),
+            const SizedBox(width: 8),
+            Text(
+              context.l10n.reservationSuccess,
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.l10n.readingRoomLabel(_matchedSeat!.fullRoomName)),
+            const SizedBox(height: 4),
+            Text(context.l10n.seatNumberLabel(
+                result.seatNum.isNotEmpty
+                    ? result.seatNum
+                    : _matchedSeat!.seatNum)),
+            const SizedBox(height: 4),
+            Text(context.l10n.dateLabel(_selectedDay)),
+            const SizedBox(height: 4),
+            Text(context.l10n.timeValueLabel('$_startTime ~ $_endTime')),
+            const SizedBox(height: 12),
+            Text(
+              context.l10n.reservationNotice,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF09C489),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              minimumSize: const Size(0, 36),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6)),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pop(context, true);
+            },
+            child: Text(
+              context.l10n.done,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showErrorDialog(String errorMsg) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        title: Row(
+          children: [
+            const Icon(Icons.error_outline, color: Colors.red),
+            const SizedBox(width: 8),
+            Text(
+              context.l10n.reservationFailed,
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        content: Text(
+          errorMsg.isNotEmpty ? errorMsg : context.l10n.reservationFailed,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF09C489),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              minimumSize: const Size(0, 36),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6)),
+            ),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              context.l10n.iUnderstand,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _calculateDurationText() {
     final startParts = _startTime.split(':');
     final endParts = _endTime.split(':');
     if (startParts.length == 2 && endParts.length == 2) {
-      final sMin =
-          int.parse(startParts[0]) * 60 + int.parse(startParts[1]);
-      final eMin =
-          int.parse(endParts[0]) * 60 + int.parse(endParts[1]);
+      final sMin = int.parse(startParts[0]) * 60 + int.parse(startParts[1]);
+      final eMin = int.parse(endParts[0]) * 60 + int.parse(endParts[1]);
       final diff = (eMin - sMin) / 60.0;
       if (diff > 0) {
-        return diff % 1 == 0 ? '${diff.toInt()}h' : '${diff.toStringAsFixed(1)}h';
+        return diff % 1 == 0
+            ? '${diff.toInt()}h'
+            : '${diff.toStringAsFixed(1)}h';
       }
     }
     return '';
@@ -415,578 +423,80 @@ class _LibraryQuickReserveScreenState
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                // 1. 预约时段选择卡片
-                _buildTimePickerCard(isDark, durationText),
+                QuickReserveTimeCard(
+                  selectedDay: _selectedDay,
+                  startTime: _startTime,
+                  endTime: _endTime,
+                  durationText: durationText,
+                  onTap: _pickTimeRange,
+                ),
                 const SizedBox(height: 16),
-
-                // 2. 位置偏好选择卡片
-                _buildLocationCard(isDark),
+                QuickReserveLocationCard(
+                  secondLevels: _secondLevels,
+                  selectedSecondLevel: _selectedSecondLevel,
+                  thirdLevels: _thirdLevels,
+                  selectedThirdLevel: _selectedThirdLevel,
+                  isLoadingRooms: _isLoadingRooms,
+                  onFloorSelected: _onFloorSelected,
+                  onRoomSelected: (room) {
+                    setState(() {
+                      _selectedThirdLevel = room;
+                      _matchedSeat = null;
+                    });
+                  },
+                ),
                 const SizedBox(height: 16),
-
-                // 3. 预约匹配按钮
-                _buildMatchButton(),
-                const SizedBox(height: 20),
-
-                // 4. 匹配结果或未匹配到提示
-                if (_matchedSeat != null) ...[
-                  _buildMatchedResultCard(isDark),
-                ] else if (_matchErrorMessage != null) ...[
-                  _buildErrorCard(isDark),
-                ],
-              ],
-            ),
-    );
-  }
-
-  Widget _buildTimePickerCard(bool isDark, String durationText) {
-    final dayLabel =
-        LibraryTimeUtils.formatDayLabelLocalized(context, _selectedDay);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : const Color(0xFFE0E0E0),
-          width: 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: _pickTimeRange,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.access_time_rounded,
-                      color: Color(0xFF09C489),
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      context.l10n.selectReservationPeriod,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white70 : Colors.black87,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      dayLabel,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white38 : Colors.grey[600],
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 12,
-                      color: isDark ? Colors.white38 : Colors.grey,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text(
-                      '$_startTime ~ $_endTime',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black87,
-                      ),
-                    ),
-                    if (durationText.isNotEmpty) ...[
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF09C489)
-                              .withValues(alpha: isDark ? 0.2 : 0.12),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          durationText,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF09C489),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLocationCard(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : const Color(0xFFE0E0E0),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.place_outlined,
-                color: Color(0xFF09C489),
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                context.l10n.locationPreference,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white70 : Colors.black87,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '(${context.l10n.optionalLabel})',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white38 : Colors.grey,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // 楼层选项
-          Text(
-            context.l10n.floorLabel,
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white38 : Colors.grey[600],
-            ),
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(context.l10n.allFloors),
-                    selected: _selectedSecondLevel == null,
-                    selectedColor: const Color(0xFF09C489)
-                        .withValues(alpha: isDark ? 0.25 : 0.15),
-                    labelStyle: TextStyle(
-                      fontSize: 13,
-                      color: _selectedSecondLevel == null
-                          ? const Color(0xFF09C489)
-                          : (isDark ? Colors.white70 : Colors.black87),
-                      fontWeight: _selectedSecondLevel == null
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    side: BorderSide(
-                      color: _selectedSecondLevel == null
-                          ? const Color(0xFF09C489)
-                          : (isDark
-                              ? Colors.white.withValues(alpha: 0.12)
-                              : const Color(0xFFE0E0E0)),
-                    ),
-                    onSelected: (selected) {
-                      if (selected) _onFloorSelected(null);
-                    },
-                  ),
-                ),
-                for (final floor in _secondLevels)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(floor),
-                      selected: _selectedSecondLevel == floor,
-                      selectedColor: const Color(0xFF09C489)
-                          .withValues(alpha: isDark ? 0.25 : 0.15),
-                      labelStyle: TextStyle(
-                        fontSize: 13,
-                        color: _selectedSecondLevel == floor
-                            ? const Color(0xFF09C489)
-                            : (isDark ? Colors.white70 : Colors.black87),
-                        fontWeight: _selectedSecondLevel == floor
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF09C489),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 10),
+                      minimumSize: const Size(80, 40),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      side: BorderSide(
-                        color: _selectedSecondLevel == floor
-                            ? const Color(0xFF09C489)
-                            : (isDark
-                                ? Colors.white.withValues(alpha: 0.12)
-                                : const Color(0xFFE0E0E0)),
-                      ),
-                      onSelected: (selected) {
-                        _onFloorSelected(selected ? floor : null);
-                      },
+                          borderRadius: BorderRadius.circular(6)),
                     ),
+                    onPressed: (_isMatching || _isSubmitting)
+                        ? null
+                        : () => _handleMatchSeat(isReMatch: false),
+                    child: _isMatching
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            context.l10n.reserve,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (_matchedSeat != null)
+                  QuickReserveMatchedCard(
+                    seat: _matchedSeat!,
+                    selectedDay: _selectedDay,
+                    cooldownRemaining: _cooldownRemaining,
+                    isSubmitting: _isSubmitting,
+                    onReMatch: () => _handleMatchSeat(isReMatch: true),
+                    onConfirm: _handleSubmitReservation,
+                  )
+                else if (_matchErrorMessage != null)
+                  QuickReserveErrorCard(
+                    errorMessage: _matchErrorMessage,
+                    onRetry: () => _handleMatchSeat(isReMatch: false),
                   ),
               ],
             ),
-          ),
-
-          // 阅览室选项（楼层已选时展示）
-          if (_selectedSecondLevel != null) ...[
-            const SizedBox(height: 14),
-            Text(
-              context.l10n.roomLabel,
-              style: TextStyle(
-                fontSize: 12,
-                color: isDark ? Colors.white38 : Colors.grey[600],
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (_isLoadingRooms)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: SizedBox(
-                  height: 24,
-                  width: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Color(0xFF09C489),
-                  ),
-                ),
-              )
-            else
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(context.l10n.allRooms),
-                        selected: _selectedThirdLevel == null,
-                        selectedColor: const Color(0xFF09C489)
-                            .withValues(alpha: isDark ? 0.25 : 0.15),
-                        labelStyle: TextStyle(
-                          fontSize: 13,
-                          color: _selectedThirdLevel == null
-                              ? const Color(0xFF09C489)
-                              : (isDark ? Colors.white70 : Colors.black87),
-                          fontWeight: _selectedThirdLevel == null
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        side: BorderSide(
-                          color: _selectedThirdLevel == null
-                              ? const Color(0xFF09C489)
-                              : (isDark
-                                  ? Colors.white.withValues(alpha: 0.12)
-                                  : const Color(0xFFE0E0E0)),
-                        ),
-                        onSelected: (selected) {
-                          if (selected) {
-                            setState(() {
-                              _selectedThirdLevel = null;
-                              _matchedSeat = null;
-                            });
-                          }
-                        },
-                      ),
-                    ),
-                    for (final room in _thirdLevels)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(room),
-                          selected: _selectedThirdLevel == room,
-                          selectedColor: const Color(0xFF09C489)
-                              .withValues(alpha: isDark ? 0.25 : 0.15),
-                          labelStyle: TextStyle(
-                            fontSize: 13,
-                            color: _selectedThirdLevel == room
-                                ? const Color(0xFF09C489)
-                                : (isDark ? Colors.white70 : Colors.black87),
-                            fontWeight: _selectedThirdLevel == room
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          side: BorderSide(
-                            color: _selectedThirdLevel == room
-                                ? const Color(0xFF09C489)
-                                : (isDark
-                                    ? Colors.white.withValues(alpha: 0.12)
-                                    : const Color(0xFFE0E0E0)),
-                          ),
-                          onSelected: (selected) {
-                            setState(() {
-                              _selectedThirdLevel = selected ? room : null;
-                              _matchedSeat = null;
-                            });
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMatchButton() {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF09C489),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-          minimumSize: const Size(80, 40),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        ),
-        onPressed: (_isMatching || _isSubmitting)
-            ? null
-            : () => _handleMatchSeat(isReMatch: false),
-        child: _isMatching
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Text(
-                context.l10n.reserve,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildMatchedResultCard(bool isDark) {
-    final seat = _matchedSeat!;
-    final cooldownActive = _cooldownRemaining > 0;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: const Color(0xFF09C489),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF09C489).withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 座位号展示
-          Text(
-            context.l10n.seatNumberLabel(seat.seatNum),
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : const Color(0xFF222222),
-            ),
-          ),
-          const SizedBox(height: 6),
-
-          // 阅览室位置
-          Row(
-            children: [
-              Icon(
-                Icons.room_rounded,
-                size: 16,
-                color: isDark ? Colors.white38 : Colors.grey[600],
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  seat.fullRoomName,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-
-          // 时段展示
-          Row(
-            children: [
-              Icon(
-                Icons.schedule_rounded,
-                size: 16,
-                color: isDark ? Colors.white38 : Colors.grey[600],
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '$_selectedDay  ${seat.formattedTimeRange} (${seat.duration}h)',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark ? Colors.white38 : Colors.grey[600],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // 操作按钮组：换一个（灰色文字） + 确认（长度缩短右对齐）
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: isDark ? Colors.white54 : Colors.grey[600],
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                onPressed: cooldownActive || _isSubmitting
-                    ? null
-                    : () => _handleMatchSeat(isReMatch: true),
-                child: Text(
-                  cooldownActive
-                      ? context.l10n
-                          .changeAnotherSeatWithCooldown(_cooldownRemaining)
-                      : context.l10n.changeAnotherSeat,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: cooldownActive
-                        ? (isDark ? Colors.white24 : Colors.grey[400])
-                        : (isDark ? Colors.white54 : Colors.grey[600]),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF09C489),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-                  minimumSize: const Size(80, 40),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-                onPressed: _isSubmitting ? null : _handleSubmitReservation,
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        context.l10n.confirmQuickReserve,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorCard(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: Colors.orange.withValues(alpha: 0.5),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            color: Colors.orange,
-            size: 32,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            _matchErrorMessage ?? context.l10n.noMatchedSeatFound,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              color: isDark ? Colors.white70 : Colors.black87,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: () => _handleMatchSeat(isReMatch: false),
-            child: Text(
-              context.l10n.retry,
-              style: const TextStyle(
-                color: Color(0xFF09C489),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -4,9 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/features/timetable/utils/course_color_utils.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
     CourseColorUtils.resetForTesting();
+    await CourseColorUtils.init();
   });
 
   group('CourseColorUtils 700 Palette Specification', () {

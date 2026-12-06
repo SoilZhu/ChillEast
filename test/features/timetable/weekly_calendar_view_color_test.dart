@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/features/timetable/models/course_model.dart';
@@ -17,17 +18,19 @@ void main() {
     bool showEndTime = false,
     VoidCallback? onColorChanged,
   }) {
-    return MaterialApp(
-      locale: const Locale('zh'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: WeeklyCalendarView(
-          courses: courses,
-          firstWeekMonday:
-              DateTime.now().subtract(Duration(days: DateTime.now().weekday - 1)),
-          showEndTime: showEndTime,
-          onCourseColorChanged: onColorChanged,
+    return ProviderScope(
+      child: MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: WeeklyCalendarView(
+            courses: courses,
+            firstWeekMonday:
+                DateTime.now().subtract(Duration(days: DateTime.now().weekday - 1)),
+            showEndTime: showEndTime,
+            onCourseColorChanged: onColorChanged,
+          ),
         ),
       ),
     );

@@ -4,9 +4,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/mcp/mcp.dart';
+import 'package:ChillEast/core/services/app_settings_service.dart';
 import 'package:ChillEast/core/state/locale_provider.dart';
 import 'package:ChillEast/core/utils/secure_storage_helper.dart';
-import 'package:ChillEast/features/profile/providers/settings_provider.dart';
 import 'package:ChillEast/features/timetable/services/timetable_storage.dart';
 
 void main() {
@@ -149,8 +149,8 @@ void main() {
 
       expect(result.isError, isFalse);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(SettingsNotifier.timetableAutoSyncKey), isFalse);
-      expect(prefs.getBool(SettingsNotifier.cloudBackupAutoSyncKey), isTrue);
+      expect(prefs.getBool(AppSettingsService.timetableAutoSyncKey), isFalse);
+      expect(prefs.getBool(AppSettingsService.cloudBackupAutoSyncKey), isTrue);
     });
 
     test('Action update auto-calibrates manual_first_week_monday to Monday', () async {

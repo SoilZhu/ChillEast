@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../models/library_book_models.dart';
 import '../providers/library_provider.dart';
-import 'library_book_detail_screen.dart';
 
 class LibraryBookSearchScreen extends ConsumerStatefulWidget {
   final String? initialKeyword;
@@ -386,12 +385,7 @@ class _LibraryBookSearchScreenState
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          onTap: () {
-            Navigator.push(
-              context,
-              createSlideUpRoute(LibraryBookDetailScreen(book: book)),
-            );
-          },
+          onTap: () => context.push('/library_book_detail', extra: book),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(

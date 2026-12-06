@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../../utils/atomic_storage_helper.dart';
-import '../../../features/cloudisk/services/cloud_backup_manager.dart';
 import '../models/ai_memory_item.dart';
 
 class AiMemoryStorage {
   static const String fileName = 'ai_memories.json';
   final Directory? baseDirectory;
+  final void Function()? onDirty;
 
-  AiMemoryStorage({this.baseDirectory});
+  AiMemoryStorage({this.baseDirectory, this.onDirty});
 
   Future<File> _getFile() async {
     final dir = baseDirectory ?? await getApplicationDocumentsDirectory();
@@ -56,7 +56,7 @@ class AiMemoryStorage {
       final file = await _getFile();
       final jsonList = memories.map((e) => e.toJson()).toList();
       await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
-      CloudBackupManager.instance.markDirty();
+      onDirty?.call();
     } catch (_) {}
   }
 

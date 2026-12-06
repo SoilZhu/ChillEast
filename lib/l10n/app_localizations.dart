@@ -455,6 +455,12 @@ abstract class AppLocalizations {
   /// **'图书馆'**
   String get funcLibrary;
 
+  /// No description provided for @funcBorrowingRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'借阅记录'**
+  String get funcBorrowingRecords;
+
   /// No description provided for @funcEmptyClassroom.
   ///
   /// In zh, this message translates to:
@@ -3002,6 +3008,12 @@ abstract class AppLocalizations {
   /// **'空教室查询'**
   String get classroomInquiry;
 
+  /// No description provided for @campus.
+  ///
+  /// In zh, this message translates to:
+  /// **'校区'**
+  String get campus;
+
   /// No description provided for @building.
   ///
   /// In zh, this message translates to:
@@ -3013,6 +3025,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'节次'**
   String get periodSlot;
+
+  /// No description provided for @classroomType.
+  ///
+  /// In zh, this message translates to:
+  /// **'教室类型'**
+  String get classroomType;
+
+  /// No description provided for @queryDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询日期'**
+  String get queryDate;
 
   /// No description provided for @capacityCount.
   ///
@@ -6302,6 +6326,162 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{seatNum}号座位，{status}'**
   String a11ySeatDescription(String seatNum, String status);
+
+  /// No description provided for @borrowClassroom.
+  ///
+  /// In zh, this message translates to:
+  /// **'借用'**
+  String get borrowClassroom;
+
+  /// No description provided for @borrowClassroomRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'借用记录'**
+  String get borrowClassroomRecords;
+
+  /// No description provided for @borrowGuidelines.
+  ///
+  /// In zh, this message translates to:
+  /// **'借用须知'**
+  String get borrowGuidelines;
+
+  /// No description provided for @borrowReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'借用理由'**
+  String get borrowReason;
+
+  /// No description provided for @borrowReasonHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入借用理由'**
+  String get borrowReasonHint;
+
+  /// No description provided for @borrowReasonMinLength.
+  ///
+  /// In zh, this message translates to:
+  /// **'借用理由不能少于 {count} 字'**
+  String borrowReasonMinLength(int count);
+
+  /// No description provided for @borrowPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'联系电话'**
+  String get borrowPhone;
+
+  /// No description provided for @borrowPhoneRequiredHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入联系电话（必填）'**
+  String get borrowPhoneRequiredHint;
+
+  /// No description provided for @borrowPhoneOptionalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入联系电话（选填）'**
+  String get borrowPhoneOptionalHint;
+
+  /// No description provided for @borrowPhoneInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入正确的手机号或固定电话（如 0731-12345678）'**
+  String get borrowPhoneInvalid;
+
+  /// No description provided for @borrowReviewer.
+  ///
+  /// In zh, this message translates to:
+  /// **'审核人'**
+  String get borrowReviewer;
+
+  /// No description provided for @borrowReviewerRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择至少一位审核人'**
+  String get borrowReviewerRequired;
+
+  /// No description provided for @borrowSelectAllReviewers.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get borrowSelectAllReviewers;
+
+  /// No description provided for @borrowAttachment.
+  ///
+  /// In zh, this message translates to:
+  /// **'申请附件（可选，≤ 2MB）'**
+  String get borrowAttachment;
+
+  /// No description provided for @borrowSelectAttachment.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择文件'**
+  String get borrowSelectAttachment;
+
+  /// No description provided for @borrowAttachmentTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'附件大小不能超过 2MB'**
+  String get borrowAttachmentTooLarge;
+
+  /// No description provided for @borrowSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交申请'**
+  String get borrowSubmit;
+
+  /// No description provided for @borrowSubmitSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'借教室申请已提交'**
+  String get borrowSubmitSuccess;
+
+  /// No description provided for @borrowNoRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无借教室记录'**
+  String get borrowNoRecords;
+
+  /// No description provided for @borrowRevoke.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销申请'**
+  String get borrowRevoke;
+
+  /// No description provided for @borrowRevokeConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要撤销该借教室申请吗？'**
+  String get borrowRevokeConfirm;
+
+  /// No description provided for @borrowRevokeSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已撤销借教室申请'**
+  String get borrowRevokeSuccess;
+
+  /// No description provided for @borrowDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'借用日期'**
+  String get borrowDate;
+
+  /// No description provided for @borrowNode.
+  ///
+  /// In zh, this message translates to:
+  /// **'借用节次'**
+  String get borrowNode;
+
+  /// No description provided for @borrowStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'审批状态'**
+  String get borrowStatus;
+
+  /// No description provided for @borrowRecordDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'借用详情'**
+  String get borrowRecordDetail;
 }
 
 class _AppLocalizationsDelegate

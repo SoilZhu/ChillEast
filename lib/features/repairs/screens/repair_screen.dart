@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../models/repair_models.dart';
 import '../services/repair_service.dart';
-import 'repair_detail_screen.dart';
-import 'repair_form_screen.dart';
+import '../widgets/repair_catalog_ui.dart';
 
 class RepairScreen extends ConsumerStatefulWidget {
   const RepairScreen({super.key});
@@ -170,10 +169,7 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
           onTap: () async {
-            await Navigator.push(
-              context,
-              createSlideUpRoute(RepairFormScreen(catalog: catalog)),
-            );
+            await context.push('/repair_form', extra: {'catalog': catalog});
             if (mounted) _load();
           },
           child: Padding(
@@ -300,16 +296,13 @@ class _RepairScreenState extends ConsumerState<RepairScreen> {
           borderRadius: BorderRadius.circular(6),
           onTap: () {
             if (isDraftTab) {
-              Navigator.push(
-                context,
-                createSlideUpRoute(
-                    RepairFormScreen(catalog: catalog, draftOrder: order)),
-              ).then((_) => _load());
+              context.push('/repair_form', extra: {
+                'catalog': catalog,
+                'draftOrder': order,
+              }).then((_) => _load());
             } else {
-              Navigator.push(
-                context,
-                createSlideUpRoute(RepairDetailScreen(order: order)),
-              ).then((_) => _load());
+              context.push('/repair_detail', extra: order)
+                  .then((_) => _load());
             }
           },
           child: Padding(

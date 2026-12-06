@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ChillEast/features/home/models/home_feed_models.dart';
+import 'package:ChillEast/features/home/providers/home_hooks.dart';
 import 'package:ChillEast/features/home/screens/home_screen.dart';
 import 'package:ChillEast/features/homework/models/homework_model.dart';
 import 'package:ChillEast/features/homework/providers/homework_provider.dart';
@@ -40,6 +42,23 @@ void main() {
       ProviderScope(
         overrides: [
           homeworkStorageProvider.overrideWithValue(FakeHomeworkStorage(homeworks)),
+          homeHomeworksProvider.overrideWithValue(
+            AsyncValue.data(
+              homeworks
+                  .map(
+                    (h) => HomeHomeworkItem(
+                      id: h.id,
+                      title: h.title,
+                      courseName: h.courseName,
+                      endTime: h.endTime,
+                      isPending: h.status == HomeworkStatus.pending,
+                      isManual: h.isManual,
+                      detailUrl: h.dataUrl,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -77,6 +96,23 @@ void main() {
       ProviderScope(
         overrides: [
           homeworkStorageProvider.overrideWithValue(FakeHomeworkStorage(homeworks)),
+          homeHomeworksProvider.overrideWithValue(
+            AsyncValue.data(
+              homeworks
+                  .map(
+                    (h) => HomeHomeworkItem(
+                      id: h.id,
+                      title: h.title,
+                      courseName: h.courseName,
+                      endTime: h.endTime,
+                      isPending: h.status == HomeworkStatus.pending,
+                      isManual: h.isManual,
+                      detailUrl: h.dataUrl,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,

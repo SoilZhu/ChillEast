@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/state/auth_state.dart';
-import '../providers/auth_provider.dart';
 import '../../../core/utils/secure_storage_helper.dart';
-import '../../timetable/screens/timetable_sync_prompt_screen.dart';
 import '../../../core/utils/l10n_extension.dart';
 import 'package:logger/logger.dart';
 
@@ -58,7 +56,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _loadStoredCredentials() async {
     try {
-      final storage = SecureStorageHelper();
+      final storage = ref.read(secureStorageHelperProvider);
       final username = await storage.getUsername();
       final password = await storage.getPassword();
       
@@ -116,7 +114,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         borderSide: BorderSide(color: theme.primaryColor, width: 2),
       ),
       filled: true,
-      fillColor: Theme.of(context).brightness == Brightness.dark ? Colors.white.withOpacity(0.05) : Colors.white,
+      fillColor: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
     );
 
     final isAuthenticating = authState.status == AuthStatus.authenticating;
@@ -251,8 +249,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: theme.primaryColor,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: theme.primaryColor.withOpacity(0.12),
-                        disabledForegroundColor: theme.primaryColor.withOpacity(0.38),
+                        disabledBackgroundColor: theme.primaryColor.withValues(alpha: 0.12),
+                        disabledForegroundColor: theme.primaryColor.withValues(alpha: 0.38),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         minimumSize: const Size(88, 36), // MD2 标准紧凑型按钮高度
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),

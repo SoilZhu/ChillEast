@@ -2,15 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final hasSeenOnboardingProvider =
-    StateNotifierProvider<OnboardingNotifier, bool>((ref) {
-  return OnboardingNotifier();
-});
+    NotifierProvider<OnboardingNotifier, bool>(OnboardingNotifier.new);
 
-class OnboardingNotifier extends StateNotifier<bool> {
+class OnboardingNotifier extends Notifier<bool> {
   static const String hasSeenOnboardingKey = 'has_seen_onboarding';
 
-  OnboardingNotifier() : super(true) {
-    _load();
+  @override
+  bool build() {
+    Future.microtask(_load);
+    return true;
   }
 
   Future<void> _load() async {

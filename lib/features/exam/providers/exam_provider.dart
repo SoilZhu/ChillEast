@@ -1,5 +1,8 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
+import '../../../core/adapters/host_ports_adapters.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/state/auth_state.dart';
 import '../models/exam_schedule_model.dart';
@@ -7,16 +10,26 @@ import '../services/exam_service.dart';
 import '../services/exam_storage.dart';
 
 import 'package:intl/intl.dart';
-import '../../profile/providers/settings_provider.dart';
 
-final examServiceProvider = Provider((ref) => ExamService());
-final examStorageProvider = Provider((ref) => ExamStorage());
+/// Overridable hook to trigger global notification rescheduling without
+/// importing `features/profile`.
+final examRescheduleNotificationsProvider =
+    Provider<Future<void> Function()?>((ref) => null);
+
+final examServiceProvider = Provider((ref) => ExamService(
+      gateway: ref.watch(campusApiProvider).exams as ExamGatewayImpl,
+    ));
+final examStorageProvider = Provider(
+  (ref) => ExamStorage(
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  ),
+);
 
 /// 考试日程全量列表提供者
 final examProvider =
-    StateNotifierProvider<ExamNotifier, AsyncValue<List<ExamScheduleModel>>>((ref) {
-  return ExamNotifier(ref);
-});
+    NotifierProvider<ExamNotifier, AsyncValue<List<ExamScheduleModel>>>(
+  ExamNotifier.new,
+);
 
 /// 本学期考试日程列表提供者（本学期超星考试 + 手动添加的未过期考试）
 final currentSemesterExamsProvider =
@@ -46,21 +59,23 @@ final currentSemesterExamsProvider =
   return AsyncValue.data(filtered ?? []);
 });
 
-class ExamNotifier extends StateNotifier<AsyncValue<List<ExamScheduleModel>>> {
-  final Ref _ref;
+class ExamNotifier extends Notifier<AsyncValue<List<ExamScheduleModel>>> {
   final _logger = Logger();
+  Ref get _ref => ref;
 
-  ExamNotifier(this._ref) : super(const AsyncValue.loading()) {
+  @override
+  AsyncValue<List<ExamScheduleModel>> build() {
     _init();
 
-    // 监听登录状态，登录成功后自动静默刷新
-    _ref.listen<AuthState>(authStateProvider, (previous, next) {
-      if (previous?.status != AuthStatus.authenticated &&
-          next.status == AuthStatus.authenticated) {
+    // 仅监听认证布尔态变化，避免无关 AuthState 字段抖动触发刷新
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous != true && next) {
         _logger.i('🔐 Login success detected, auto-refreshing exams...');
         _silentRefresh();
       }
     });
+
+    return const AsyncValue.loading();
   }
 
   Future<void> _init() async {
@@ -72,8 +87,7 @@ class ExamNotifier extends StateNotifier<AsyncValue<List<ExamScheduleModel>>> {
       _rescheduleReminders();
     }
 
-    final auth = _ref.read(authStateProvider);
-    if (auth.status == AuthStatus.authenticated) {
+    if (ref.read(isAuthenticatedProvider)) {
       _silentRefresh();
     } else {
       if (local.isEmpty) {
@@ -102,7 +116,7 @@ class ExamNotifier extends StateNotifier<AsyncValue<List<ExamScheduleModel>>> {
   Future<void> _silentRefresh() async {
     try {
       try {
-        await AppCookieManager().syncMultiDomainCookiesFromWebView();
+        await _ref.read(appCookieManagerProvider).syncMultiDomainCookiesFromWebView();
       } catch (_) {}
 
       final storage = _ref.read(examStorageProvider);
@@ -128,7 +142,7 @@ class ExamNotifier extends StateNotifier<AsyncValue<List<ExamScheduleModel>>> {
     try {
       state = const AsyncLoading<List<ExamScheduleModel>>().copyWithPrevious(state);
       try {
-        await AppCookieManager().syncMultiDomainCookiesFromWebView();
+        await _ref.read(appCookieManagerProvider).syncMultiDomainCookiesFromWebView();
       } catch (_) {}
 
       final storage = _ref.read(examStorageProvider);
@@ -232,7 +246,7 @@ class ExamNotifier extends StateNotifier<AsyncValue<List<ExamScheduleModel>>> {
 
   void _rescheduleReminders() {
     try {
-      _ref.read(settingsProvider.notifier).rescheduleNotifications();
+      _ref.read(examRescheduleNotificationsProvider)?.call();
     } catch (e) {
       _logger.w('⚠️ Reschedule notifications after exam change failed: $e');
     }

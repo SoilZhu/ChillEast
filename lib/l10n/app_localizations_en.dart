@@ -178,6 +178,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get funcLibrary => 'Library';
 
   @override
+  String get funcBorrowingRecords => 'Borrowing Records';
+
+  @override
   String get funcEmptyClassroom => 'Available Classrooms';
 
   @override
@@ -1561,10 +1564,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classroomInquiry => 'Available Classrooms';
 
   @override
+  String get campus => 'Campus';
+
+  @override
   String get building => 'Building';
 
   @override
   String get periodSlot => 'Period';
+
+  @override
+  String get classroomType => 'Room Type';
+
+  @override
+  String get queryDate => 'Date';
 
   @override
   String capacityCount(String count) {
@@ -3419,4 +3431,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String a11ySeatDescription(String seatNum, String status) {
     return 'Seat $seatNum, $status';
   }
+
+  @override
+  String get borrowClassroom => 'Borrow';
+
+  @override
+  String get borrowClassroomRecords => 'Borrow Records';
+
+  @override
+  String get borrowGuidelines => 'Borrow Guidelines';
+
+  @override
+  String get borrowReason => 'Reason';
+
+  @override
+  String get borrowReasonHint => 'Enter reason for borrowing';
+
+  @override
+  String borrowReasonMinLength(int count) {
+    return 'Reason must be at least $count characters';
+  }
+
+  @override
+  String get borrowPhone => 'Contact Phone';
+
+  @override
+  String get borrowPhoneRequiredHint => 'Enter phone number (required)';
+
+  @override
+  String get borrowPhoneOptionalHint => 'Enter phone number (optional)';
+
+  @override
+  String get borrowPhoneInvalid => 'Invalid mobile or landline number';
+
+  @override
+  String get borrowReviewer => 'Reviewer';
+
+  @override
+  String get borrowReviewerRequired => 'Please select at least one reviewer';
+
+  @override
+  String get borrowSelectAllReviewers => 'All';
+
+  @override
+  String get borrowAttachment => 'Attachment (optional, ≤ 2MB)';
+
+  @override
+  String get borrowSelectAttachment => 'Choose File';
+
+  @override
+  String get borrowAttachmentTooLarge => 'Attachment must not exceed 2MB';
+
+  @override
+  String get borrowSubmit => 'Submit Application';
+
+  @override
+  String get borrowSubmitSuccess => 'Borrow application submitted';
+
+  @override
+  String get borrowNoRecords => 'No borrow records';
+
+  @override
+  String get borrowRevoke => 'Revoke';
+
+  @override
+  String get borrowRevokeConfirm =>
+      'Are you sure you want to revoke this application?';
+
+  @override
+  String get borrowRevokeSuccess => 'Application revoked';
+
+  @override
+  String get borrowDate => 'Date';
+
+  @override
+  String get borrowNode => 'Periods';
+
+  @override
+  String get borrowStatus => 'Status';
+
+  @override
+  String get borrowRecordDetail => 'Borrow Detail';
 }

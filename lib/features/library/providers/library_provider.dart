@@ -1,18 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../models/library_models.dart';
 import '../models/library_book_models.dart';
 import '../services/library_service.dart';
 import '../services/library_book_service.dart';
 import '../services/library_storage.dart';
-import '../../profile/providers/settings_provider.dart';
+
+/// Overridable hook to trigger global notification rescheduling without
+/// importing `features/profile`.
+final libraryRescheduleNotificationsProvider =
+    Provider<Future<void> Function()?>((ref) => null);
 
 final libraryServiceProvider = Provider<LibraryService>((ref) {
-  return LibraryService();
+  return LibraryService(gateway: ref.watch(campusApiProvider).library);
 });
 
 final libraryBookServiceProvider = Provider<LibraryBookService>((ref) {
-  return LibraryBookService();
+  return LibraryBookService(
+    gateway: ref.watch(campusApiProvider).libraryBooks,
+  );
 });
 
 /// 本地缓存的图书馆有效预约列表 Provider
@@ -45,7 +52,7 @@ class CachedLibraryReserveNotifier
       } else {
         await LibraryStorage.clearReserves();
       }
-      ref.read(settingsProvider.notifier).rescheduleNotifications();
+      ref.read(libraryRescheduleNotificationsProvider)?.call();
     } catch (_) {
       // 发生网络错误时，保留本地已有的缓存数据，不做清除
     }
@@ -65,7 +72,7 @@ class CachedLibraryReserveNotifier
     ];
     state = AsyncValue.data(updatedList);
     await LibraryStorage.saveReserves(updatedList);
-    ref.read(settingsProvider.notifier).rescheduleNotifications();
+    ref.read(libraryRescheduleNotificationsProvider)?.call();
   }
 
   /// 取消预约（及时移除该项，下一个预约自动顶上来）
@@ -82,7 +89,7 @@ class CachedLibraryReserveNotifier
       }
       // 同时通知 indexProvider 刷新并重新安排通知
       ref.read(libraryIndexProvider.notifier).refresh();
-      ref.read(settingsProvider.notifier).rescheduleNotifications();
+      ref.read(libraryRescheduleNotificationsProvider)?.call();
     }
     return success;
   }
@@ -97,7 +104,7 @@ class CachedLibraryReserveNotifier
     } else {
       await LibraryStorage.clearReserves();
     }
-    ref.read(settingsProvider.notifier).rescheduleNotifications();
+    ref.read(libraryRescheduleNotificationsProvider)?.call();
   }
 
   /// 签到
@@ -236,11 +243,16 @@ class LibraryBookSearchState {
   }
 }
 
-class LibraryBookSearchNotifier extends StateNotifier<LibraryBookSearchState> {
-  final LibraryBookService _service;
+class LibraryBookSearchNotifier extends Notifier<LibraryBookSearchState> {
+  late LibraryBookService _service;
   CancelToken? _cancelToken;
 
-  LibraryBookSearchNotifier(this._service) : super(const LibraryBookSearchState());
+  @override
+  LibraryBookSearchState build() {
+    _service = ref.read(libraryBookServiceProvider);
+    ref.onDispose(cancel);
+    return const LibraryBookSearchState();
+  }
 
   void setSearchType(String searchType) {
     state = state.copyWith(searchType: searchType);
@@ -327,16 +339,9 @@ class LibraryBookSearchNotifier extends StateNotifier<LibraryBookSearchState> {
     cancel();
     state = const LibraryBookSearchState();
   }
-
-  @override
-  void dispose() {
-    cancel();
-    super.dispose();
-  }
 }
 
 final libraryBookSearchProvider =
-    StateNotifierProvider<LibraryBookSearchNotifier, LibraryBookSearchState>((ref) {
-  final service = ref.read(libraryBookServiceProvider);
-  return LibraryBookSearchNotifier(service);
-});
+    NotifierProvider<LibraryBookSearchNotifier, LibraryBookSearchState>(
+  LibraryBookSearchNotifier.new,
+);

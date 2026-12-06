@@ -5,38 +5,40 @@ import '../services/campus_card_service.dart';
 
 /// 校园卡信息与余额缓存（首页“校园卡余额”数据源）
 final campusCardCacheProvider =
-    StateNotifierProvider<CampusCardCacheNotifier, AsyncValue<CampusCardInfo?>>(
-        (ref) {
-  return CampusCardCacheNotifier(ref);
-});
+    NotifierProvider<CampusCardCacheNotifier, AsyncValue<CampusCardInfo?>>(
+  CampusCardCacheNotifier.new,
+);
 
-class CampusCardCacheNotifier
-    extends StateNotifier<AsyncValue<CampusCardInfo?>> {
-  final Ref _ref;
+class CampusCardCacheNotifier extends Notifier<AsyncValue<CampusCardInfo?>> {
   final _logger = AppLogger.instance;
+  bool _disposed = false;
+  bool get mounted => !_disposed;
 
-  CampusCardCacheNotifier(this._ref) : super(const AsyncValue.loading()) {
-    _init();
+  @override
+  AsyncValue<CampusCardInfo?> build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
+    Future.microtask(_init);
 
-    // 监听登录状态，登录成功后自动静默拉取最新校园卡信息
-    _ref.listen<AuthState>(authStateProvider, (previous, next) {
-      if (previous?.status != AuthStatus.authenticated &&
-          next.status == AuthStatus.authenticated) {
+    // 仅监听认证布尔态变化，避免无关 AuthState 字段抖动触发刷新
+    ref.listen<bool>(isAuthenticatedProvider, (previous, next) {
+      if (previous != true && next) {
         _logger.i('🔐 Login success detected, auto-refreshing campus card...');
         _silentRefresh();
       }
     });
+
+    return const AsyncValue.loading();
   }
 
   Future<void> _init() async {
-    final service = _ref.read(campusCardServiceProvider);
+    final service = ref.read(campusCardServiceProvider);
     final cached = await service.getStoredCardInfo();
     if (mounted) {
       state = AsyncValue.data(cached);
     }
 
-    final auth = _ref.read(authStateProvider);
-    if (auth.status == AuthStatus.authenticated) {
+    if (ref.read(isAuthenticatedProvider)) {
       _silentRefresh();
     }
   }
@@ -44,7 +46,7 @@ class CampusCardCacheNotifier
   Future<void> _silentRefresh() async {
     try {
       final info =
-          await _ref.read(campusCardServiceProvider).fetchRechargeInfo();
+          await ref.read(campusCardServiceProvider).fetchRechargeInfo();
       if (mounted) {
         state = AsyncValue.data(info);
       }

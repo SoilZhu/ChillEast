@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../../../core/utils/route_utils.dart';
 import '../models/library_models.dart';
 import '../providers/library_provider.dart';
 import '../utils/library_time_utils.dart';
 import '../widgets/library_time_range_picker.dart';
-import 'library_seat_screen.dart';
-import 'library_quick_reserve_screen.dart';
 
 class LibraryRoomScreen extends ConsumerStatefulWidget {
   const LibraryRoomScreen({super.key});
@@ -55,12 +53,7 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
           IconButton(
             icon: const Icon(Icons.bolt_rounded),
             tooltip: context.l10n.quickReserve,
-            onPressed: () {
-              Navigator.push(
-                context,
-                createSlideUpRoute(const LibraryQuickReserveScreen()),
-              );
-            },
+            onPressed: () => context.push('/library_quick_reserve'),
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -297,15 +290,12 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
               _selectedEndTime = result.endTime;
             });
 
-            Navigator.push(
-              context,
-              createSlideUpRoute(LibrarySeatScreen(
-                room: room,
-                day: _selectedDay,
-                initialStartTime: result.startTime,
-                initialEndTime: result.endTime,
-              )),
-            );
+            context.push('/library_seat', extra: {
+              'room': room,
+              'day': _selectedDay,
+              'initialStartTime': result.startTime,
+              'initialEndTime': result.endTime,
+            });
           },
           child: Padding(
             padding: const EdgeInsets.all(14),

@@ -11,8 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('Info Portal Constants & Configuration Tests', () {
     test('AppConstants infoPortalUrl & infoPortalUA are correctly configured', () {
-      expect(AppConstants.infoPortalUrl, equals('https://portal.hunau.edu.cn/ydd/microService2/toApps2'));
-      expect(AppConstants.portalAppsUrl, equals('https://portal.hunau.edu.cn/ydd/microService2/toApps2'));
+      expect(AppConstants.infoPortalUrl, equals('https://portal.hunau.edu.cn/ydd/microService/v2/toApps2'));
+      expect(AppConstants.portalAppsUrl, equals('https://portal.hunau.edu.cn/ydd/microService/v2/toApps2'));
       expect(AppConstants.infoPortalUA, equals(AppConstants.campusCardUA));
     });
 
@@ -60,14 +60,14 @@ void main() {
       // 首页精准匹配
       expect(WebViewDetailScreen.isToApps2Url(AppConstants.infoPortalUrl), isTrue);
       // 带 query 参数仍判定为首页
-      expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService2/toApps2?ticket=ST-123456'), isTrue);
+      expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService/v2/toApps2?ticket=ST-123456'), isTrue);
       // 带 hash 锚点仍判定为首页
-      expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService2/toApps2#/home'), isTrue);
+      expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService/v2/toApps2#/home'), isTrue);
       // 带末尾斜杠仍判定为首页
-      expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService2/toApps2/'), isTrue);
+      expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService/v2/toApps2/'), isTrue);
 
       // 其他微服务 / 子页面必须判定为非首页 (以触发左上角 [返回 | 首页] 胶囊)
-      expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService2/toOtherApp'), isFalse);
+      expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService/v2/toOtherApp'), isFalse);
       expect(WebViewDetailScreen.isToApps2Url('https://portal.hunau.edu.cn/ydd/microService/salary'), isFalse);
       expect(WebViewDetailScreen.isToApps2Url('https://xgxt.hunau.edu.cn/wap/main/welcome'), isFalse);
       expect(WebViewDetailScreen.isToApps2Url(null), isFalse);

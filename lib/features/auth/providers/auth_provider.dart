@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
@@ -13,17 +15,33 @@ import '../../../core/utils/app_logger.dart';
 import '../services/http_login_service.dart';
 import '../services/portal_identity.dart';
 
-final authServiceProvider = Provider((ref) => AuthService());
+final authServiceProvider = Provider((ref) => AuthService(
+      dioClient: ref.watch(dioClientProvider),
+      cookieManager: ref.watch(appCookieManagerProvider),
+      secureStorage: ref.watch(secureStorageHelperProvider),
+      sessionManager: ref.watch(campusSessionManagerProvider),
+    ));
 
 class AuthService {
   final _logger = AppLogger.instance;
 
-  final HttpLoginService _httpLoginService;
+  final DioClient _dioClient;
+  final AppCookieManager _cookieManager;
+  final SecureStorageHelper _secureStorage;
+  final HttpLoginService? _customHttpLoginService;
+  final core.CampusSessionManager? _sessionManager;
 
-  AuthService({HttpLoginService? httpLoginService})
-      : _httpLoginService = httpLoginService ??
-            HttpLoginService(
-                onProgress: (message) => _logLoginProgress(message));
+  AuthService({
+    DioClient? dioClient,
+    AppCookieManager? cookieManager,
+    SecureStorageHelper? secureStorage,
+    HttpLoginService? httpLoginService,
+    core.CampusSessionManager? sessionManager,
+  })  : _dioClient = dioClient ?? DioClient(),
+        _cookieManager = cookieManager ?? AppCookieManager(),
+        _secureStorage = secureStorage ?? SecureStorageHelper(),
+        _customHttpLoginService = httpLoginService,
+        _sessionManager = sessionManager;
 
   PortalIdentity? _lastLoginProfile;
   int _sessionGeneration = 0;
@@ -34,10 +52,10 @@ class AuthService {
     if (_loginInProgress) return {};
     final generation = _sessionGeneration;
     try {
-      final dio = DioClient().dio;
-      String? uid = await AppCookieManager()
+      final dio = _dioClient.dio;
+      String? uid = await _cookieManager
           .getCookieValue('https://passport2.chaoxing.com', 'UID');
-      uid ??= await AppCookieManager()
+      uid ??= await _cookieManager
           .getCookieValue('https://passport2.chaoxing.com', '_uid');
       if (uid == null || uid.isEmpty) return {};
 
@@ -116,7 +134,7 @@ class AuthService {
   /// 任何异常（无网络等）都视为无效，走静默登录兜底。
   Future<bool> hasValidPersistedSession() async {
     try {
-      final dio = DioClient().dio;
+      final dio = _dioClient.dio;
       final response = await dio.get<String>(
         AppConstants.portalIndexUrl,
         options: Options(
@@ -149,8 +167,8 @@ class AuthService {
 
     // 登录成功后保存凭据
     final storageClock = Stopwatch()..start();
-    await SecureStorageHelper().saveUsername(username);
-    await SecureStorageHelper().savePassword(password);
+    await _secureStorage.saveUsername(username);
+    await _secureStorage.savePassword(password);
     _logLoginProgress(
         'HTTP 登录[凭据保存] elapsedMs=${storageClock.elapsedMilliseconds}, loginTotalMs=${total.elapsedMilliseconds}');
   }
@@ -158,7 +176,7 @@ class AuthService {
   /// 静默登录入口 (后台自动登录)
   Future<void> silentLogin({String? username, String? password}) async {
     if (username == null || password == null) {
-      final snapshot = await SecureStorageHelper().readAuthSnapshot();
+      final snapshot = await _secureStorage.readAuthSnapshot();
       username = snapshot.username;
       password = snapshot.password;
     }
@@ -176,13 +194,14 @@ class AuthService {
     _sessionGeneration++;
     _lastLoginProfile = null;
     _logger.i('🚪 Logging out...');
-    await SecureStorageHelper().clearAll();
+    await _sessionManager?.clearSession(clearCredentials: true);
+    await _secureStorage.clearAll();
     await _clearCookies();
   }
 
   Future<void> _clearCookies() async {
     _logger.d('Clearing cookies...');
-    await AppCookieManager().clearAllCookies();
+    await _cookieManager.clearAllCookies();
   }
 
   bool _loginInProgress = false;
@@ -196,7 +215,7 @@ class AuthService {
     _lastLoginProfile = null;
     final totalClock = Stopwatch()..start();
     final phaseClock = Stopwatch()..start();
-    final cookieManager = AppCookieManager();
+    final cookieManager = _cookieManager;
     try {
       // Both manual and silent login discard old SSO/portal cookies. The HTTP
       // service also uses its own empty jar, never importing persisted cookies.
@@ -204,7 +223,25 @@ class AuthService {
       _logLoginProgress(
           'HTTP 登录[清理旧 Cookie] elapsedMs=${phaseClock.elapsedMilliseconds}');
       phaseClock.reset();
-      final result = await _httpLoginService.login(username, password);
+
+      final HttpLoginResult result;
+      final customService = _customHttpLoginService;
+      final sessionManager = _sessionManager;
+      if (customService != null) {
+        result = await customService.login(username, password);
+      } else if (sessionManager != null) {
+        final coreResult = await sessionManager.loginWithCredentials(
+          username,
+          password,
+          saveCredentials: false,
+          onProgress: _logLoginProgress,
+        );
+        result = HttpLoginService.toHttpLoginResult(coreResult);
+      } else {
+        result = await HttpLoginService(onProgress: _logLoginProgress)
+            .login(username, password);
+      }
+
       _logLoginProgress(
           'HTTP 登录[认证网络链] elapsedMs=${phaseClock.elapsedMilliseconds}, requests=${result.requestCount}');
       phaseClock.reset();
@@ -221,6 +258,12 @@ class AuthService {
       _logLoginProgress(
           'HTTP 登录[发布新 Cookie] elapsedMs=${phaseClock.elapsedMilliseconds}, readyMs=${totalClock.elapsedMilliseconds}');
       _logLoginProgress('HTTP login successful; fresh cookies synchronized');
+    } on core.AuthException catch (error) {
+      _logLoginProgress('HTTP 登录未完成：${error.message}');
+      throw AuthException(error.message, code: error.code);
+    } on core.CampusException catch (error) {
+      _logLoginProgress('HTTP 登录未完成：${error.message}');
+      throw AuthException(error.message, code: error.code);
     } on AppException catch (error) {
       _logLoginProgress('HTTP 登录未完成：${error.message}');
       rethrow;

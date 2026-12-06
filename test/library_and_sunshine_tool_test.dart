@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ChillEast/core/mcp/tools/library_tool.dart';
-import 'package:ChillEast/core/mcp/tools/sunshine_tool.dart';
+import 'package:ChillEast/app/mcp/tools/library_tool.dart';
+import 'package:ChillEast/app/mcp/tools/sunshine_tool.dart';
 import 'package:ChillEast/features/library/models/library_models.dart';
 import 'package:ChillEast/features/library/models/library_book_models.dart';
 import 'package:ChillEast/features/library/services/library_service.dart';

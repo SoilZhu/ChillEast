@@ -1,14 +1,24 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/utils/atomic_storage_helper.dart';
-import '../../cloudisk/services/cloud_backup_manager.dart';
 import '../models/course_model.dart';
 import '../models/timetable_rule_model.dart';
 
+final timetableStorageProvider = Provider<TimetableStorage>(
+  (ref) => TimetableStorage(
+    onDirty: () => ref.read(backupDirtyNotifierProvider).markDirty(),
+  ),
+);
+
 /// 课表文件存储管理
 class TimetableStorage {
+  final void Function()? onDirty;
+
+  TimetableStorage({this.onDirty});
   static const String _fileName = 'current_timetable.ics';
   static const String _metaFileName = 'timetable_meta.json';
   static const String _courseListFileName = 'courses.json';
@@ -43,7 +53,7 @@ class TimetableStorage {
     try {
       final file = await _getFile();
       await AtomicStorageHelper.atomicWriteString(file, icsContent);
-      CloudBackupManager.instance.markDirty();
+      onDirty?.call();
     } catch (e) {
       throw Exception('保存课表失败: $e');
     }
@@ -108,7 +118,7 @@ class TimetableStorage {
 
       await AtomicStorageHelper.atomicWriteString(
           metaFile, jsonEncode(metadata));
-      CloudBackupManager.instance.markDirty();
+      onDirty?.call();
     } catch (e) {
       throw Exception('保存课表元数据失败: $e');
     }
@@ -154,7 +164,7 @@ class TimetableStorage {
       final file = File('${directory.path}/$_courseListFileName');
       final jsonList = courses.map((c) => c.toJson()).toList();
       await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
-      CloudBackupManager.instance.markDirty();
+      onDirty?.call();
     } catch (e) {
       throw Exception('保存课程列表失败: $e');
     }
@@ -203,7 +213,7 @@ class TimetableStorage {
       final file = File('${directory.path}/$_rawCourseListFileName');
       final jsonList = courses.map((c) => c.toJson()).toList();
       await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
-      CloudBackupManager.instance.markDirty();
+      onDirty?.call();
     } catch (e) {
       throw Exception('保存原始课程列表失败: $e');
     }
@@ -266,7 +276,7 @@ class TimetableStorage {
       final file = File('${directory.path}/$_rulesFileName');
       final jsonList = rules.map((r) => r.toJson()).toList();
       await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
-      CloudBackupManager.instance.markDirty();
+      onDirty?.call();
     } catch (e) {
       throw Exception('保存课表规则失败: $e');
     }

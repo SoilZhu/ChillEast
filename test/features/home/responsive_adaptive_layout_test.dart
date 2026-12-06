@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ChillEast/features/workspace/providers/workspace_functions_provider.dart';
 import 'package:ChillEast/features/workspace/screens/functions_screen.dart';
 import 'package:ChillEast/features/notice/screens/notice_list_screen.dart';
 import 'package:ChillEast/features/notice/screens/notice_detail_screen.dart';
@@ -15,9 +17,10 @@ import 'package:ChillEast/l10n/app_localizations.dart';
 
 class FakeNoticeNotifier extends NoticeNotifier {
   final NoticeState initial;
-  FakeNoticeNotifier(this.initial) : super() {
-    state = initial;
-  }
+  FakeNoticeNotifier(this.initial);
+
+  @override
+  NoticeState build() => initial;
 }
 
 void main() {
@@ -62,6 +65,69 @@ void main() {
   }
 
   group('Adaptive FunctionsScreen Grid Tests', () {
+    final functionsOverrides = [
+      workspaceFunctionsConfigProvider.overrideWithValue(
+        const WorkspaceFunctionsConfig(
+          functionItems: [
+            WorkspaceFunctionItem(
+              id: 'exam',
+              label: '考试安排',
+              icon: Icons.event_note,
+              color: Colors.blue,
+            ),
+          ],
+          functionGroupOrder: ['groupStudy'],
+          groups: [
+            WorkspaceFunctionGroup(titleKey: 'groupStudy', ids: ['exam']),
+          ],
+        ),
+      ),
+      functionEmbeddedBuilderProvider.overrideWithValue(
+        (routeId, _) => routeId == 'exam' ? const ExamScreen() : null,
+      ),
+    ];
+
+    Widget buildFunctionsApp({
+      required WidgetTester tester,
+      required GoRouter router,
+      required double width,
+      required double height,
+    }) {
+      tester.view.physicalSize = Size(width, height);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      return ProviderScope(
+        overrides: functionsOverrides,
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('zh'),
+          builder: (context, child) => MediaQuery(
+            data: MediaQueryData(size: Size(width, height)),
+            child: SizedBox(width: width, height: height, child: child),
+          ),
+        ),
+      );
+    }
+
+    GoRouter createFunctionsRouter() => GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(path: '/', builder: (_, __) => const FunctionsScreen()),
+            GoRoute(path: '/exam', builder: (_, __) => const ExamScreen()),
+            GoRoute(
+              path: '/_screen',
+              builder: (_, state) =>
+                  (state.extra as Widget?) ?? const SizedBox.shrink(),
+            ),
+          ],
+        );
+
     testWidgets('FunctionsScreen grid uses maxCrossAxisExtent of 240', (tester) async {
       await tester.pumpWidget(
         buildTestableWidget(
@@ -69,6 +135,7 @@ void main() {
           child: const FunctionsScreen(),
           width: 800,
           height: 1200,
+          overrides: functionsOverrides,
         ),
       );
       await tester.pumpAndSettle();
@@ -90,6 +157,7 @@ void main() {
           child: const FunctionsScreen(),
           width: 800,
           height: 1200,
+          overrides: functionsOverrides,
         ),
       );
       await tester.pumpAndSettle();
@@ -129,10 +197,11 @@ void main() {
     });
 
     testWidgets('FunctionsScreen displays embedded function full screen when resized to narrow width', (tester) async {
+      final router = createFunctionsRouter();
       await tester.pumpWidget(
-        buildTestableWidget(
+        buildFunctionsApp(
           tester: tester,
-          child: const FunctionsScreen(),
+          router: router,
           width: 800,
           height: 1200,
         ),
@@ -149,9 +218,9 @@ void main() {
 
       // Resize to narrow width (< 600)
       await tester.pumpWidget(
-        buildTestableWidget(
+        buildFunctionsApp(
           tester: tester,
-          child: const FunctionsScreen(),
+          router: router,
           width: 400,
           height: 800,
         ),
@@ -272,7 +341,7 @@ void main() {
           width: 400,
           height: 800,
           overrides: [
-            noticeProvider.overrideWith((ref) => FakeNoticeNotifier(NoticeState(
+            noticeProvider.overrideWith(() => FakeNoticeNotifier(NoticeState(
               messages: [sampleMessage],
               isLoading: false,
               hasMore: false,
@@ -296,7 +365,7 @@ void main() {
           width: 800,
           height: 1200,
           overrides: [
-            noticeProvider.overrideWith((ref) => FakeNoticeNotifier(NoticeState(
+            noticeProvider.overrideWith(() => FakeNoticeNotifier(NoticeState(
               messages: [sampleMessage],
               isLoading: false,
               hasMore: false,
@@ -363,7 +432,7 @@ void main() {
           width: 800,
           height: 1200,
           overrides: [
-            noticeProvider.overrideWith((ref) => FakeNoticeNotifier(NoticeState(
+            noticeProvider.overrideWith(() => FakeNoticeNotifier(NoticeState(
               messages: [sampleMessage],
               isLoading: false,
               hasMore: false,
@@ -390,7 +459,7 @@ void main() {
           width: 400,
           height: 800,
           overrides: [
-            noticeProvider.overrideWith((ref) => FakeNoticeNotifier(NoticeState(
+            noticeProvider.overrideWith(() => FakeNoticeNotifier(NoticeState(
               messages: [sampleMessage],
               isLoading: false,
               hasMore: false,
@@ -512,7 +581,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Quick action grid / HomeScreen should start near the top, aligned with rail
-      final railItemOffset = tester.getTopLeft(find.text('首页'));
+      expect(find.text('首页'), findsOneWidget);
       // Find the first quick action button (e.g. '付款码' or whatever is in quick items)
       final quickFinder = find.byType(HomeScreen);
       expect(quickFinder, findsOneWidget);

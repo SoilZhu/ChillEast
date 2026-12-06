@@ -1,11 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
-import '../services/timetable_storage.dart';
 import '../services/ydjwxt_service.dart';
-import '../utils/ics_generator.dart';
+
+final timetableServiceProvider = Provider<TimetableService>((ref) {
+  return TimetableService(
+    ydjwxtService: ref.watch(ydjwxtServiceProvider),
+  );
+});
 
 class TimetableService {
+  TimetableService({YdjwxtService? ydjwxtService})
+      : _ydjwxtService = ydjwxtService ?? YdjwxtService();
+
   final Logger _logger = Logger();
-  final YdjwxtService _ydjwxtService = YdjwxtService();
+  final YdjwxtService _ydjwxtService;
   
   /// 下载并保存课表 (全自动同步模式 - 仅限 YDJWXT)
   /// 

@@ -592,4 +592,118 @@ void main() {
       expect(await BackupExportService.loadUnknownFields(), isNull);
     });
   });
+
+  group('BackupContributor modular architecture', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    late io.Directory tempDir;
+
+    setUpAll(() async {
+      tempDir =
+          await io.Directory.systemTemp.createTemp('backup-contributor-test-');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+              const MethodChannel('plugins.flutter.io/path_provider'),
+              (call) async => tempDir.path);
+    });
+
+    tearDownAll(() async {
+      await tempDir.delete(recursive: true);
+    });
+
+    test('courseReminderRules round-trips as known localData without leaking to unknown fields', () async {
+      SharedPreferences.setMockInitialValues({});
+      await BackupExportService.clearUnknownFields();
+
+      final payload = {
+        'format': 'chilleast-modern',
+        'version': 1,
+        'settings': {},
+        'localData': {
+          'courseReminderRules': [
+            {'courseName': '高等数学', 'offsetMinutes': 15},
+          ],
+        },
+      };
+
+      final unknown = BackupExportService.extractUnknownFields(payload);
+      expect(unknown.containsKey('localData'), isFalse);
+
+      await BackupExportService.applyBackupData(payload);
+      final built = await BackupExportService.buildBackupData();
+      final localData = built['localData'] as Map<String, dynamic>;
+      expect(localData['courseReminderRules'], [
+        {'courseName': '高等数学', 'offsetMinutes': 15},
+      ]);
+    });
+
+    test('supports custom BackupContributor extensions end-to-end', () async {
+      SharedPreferences.setMockInitialValues({});
+      await BackupExportService.clearUnknownFields();
+
+      final customContributors = [
+        ...BackupExportService.defaultContributors,
+        const _TestCustomContributor(),
+      ];
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('test_custom_pref', 'hello-plugin');
+
+      final built = await BackupExportService.buildBackupData(
+        contributors: customContributors,
+      );
+      expect(built['format'], BackupExportService.modernBackupFormat);
+      expect((built['settings'] as Map)['customPluginKey'], 'hello-plugin');
+
+      // Ensure customPluginKey is treated as known when custom contributor is active.
+      expect(
+        BackupExportService.extractUnknownFields(
+          built,
+          contributors: customContributors,
+        ).containsKey('settings'),
+        isFalse,
+      );
+
+      SharedPreferences.setMockInitialValues({});
+      await BackupExportService.applyBackupData(
+        {
+          'format': BackupExportService.legacyBackupFormat,
+          'version': 1,
+          'settings': {'customPluginKey': 'restored-plugin'},
+          'localData': {},
+        },
+        contributors: customContributors,
+      );
+      final restoredPrefs = await SharedPreferences.getInstance();
+      expect(restoredPrefs.getString('test_custom_pref'), 'restored-plugin');
+    });
+  });
+}
+
+class _TestCustomContributor extends BackupContributor {
+  const _TestCustomContributor();
+
+  @override
+  String get id => 'test_custom';
+
+  @override
+  Set<String> get knownSettingsKeys => const {'customPluginKey'};
+
+  @override
+  Future<void> exportSettings(
+    BackupContext context,
+    Map<String, dynamic> settings,
+  ) async {
+    settings['customPluginKey'] = context.prefs.getString('test_custom_pref');
+  }
+
+  @override
+  Future<void> importSettings(
+    BackupContext context,
+    Map<String, dynamic> settings,
+  ) async {
+    final val = settings['customPluginKey'];
+    if (val is String) {
+      await context.prefs.setString('test_custom_pref', val);
+    }
+  }
 }

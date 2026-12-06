@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
+import 'package:ChillEast/features/workspace/providers/workspace_functions_provider.dart';
 import 'package:ChillEast/features/workspace/screens/functions_screen.dart';
 import 'package:ChillEast/features/workspace/screens/campus_card_recharge_screen.dart';
 import 'package:ChillEast/features/workspace/screens/electricity_recharge_screen.dart';
@@ -38,8 +39,10 @@ class FakeElectricityService extends ElectricityService {
   Future<List<ElectricityRoom>> getRooms(String areaName, String buildingName) async => [];
 }
 
-class FakeAuthNotifier extends StateNotifier<AuthState> implements AuthNotifier {
-  FakeAuthNotifier() : super(const AuthState(status: AuthStatus.authenticated, username: 'test_user'));
+class FakeAuthNotifier extends Notifier<AuthState> implements AuthNotifier {
+  @override
+  AuthState build() =>
+      const AuthState(status: AuthStatus.authenticated, username: 'test_user');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -53,9 +56,52 @@ void main() {
   Widget buildTestWidget() {
     return ProviderScope(
       overrides: [
-        authStateProvider.overrideWith((ref) => FakeAuthNotifier()),
+        authStateProvider.overrideWith(FakeAuthNotifier.new),
         campusCardServiceProvider.overrideWith((ref) => FakeCampusCardService()),
         electricityServiceProvider.overrideWith((ref) => FakeElectricityService(ref)),
+        workspaceFunctionsConfigProvider.overrideWithValue(
+          const WorkspaceFunctionsConfig(
+            groups: [
+              WorkspaceFunctionGroup(
+                titleKey: 'campus_card',
+                ids: ['recharge', 'ele_recharge', 'payment_code'],
+              ),
+            ],
+            functionGroupOrder: ['campus_card'],
+            functionItems: [
+              WorkspaceFunctionItem(
+                id: 'recharge',
+                label: '校园卡充值',
+                icon: Icons.credit_card,
+                color: Colors.blue,
+              ),
+              WorkspaceFunctionItem(
+                id: 'ele_recharge',
+                label: '电费充值',
+                icon: Icons.bolt,
+                color: Colors.orange,
+              ),
+              WorkspaceFunctionItem(
+                id: 'payment_code',
+                label: '付款码',
+                icon: Icons.qr_code,
+                color: Colors.green,
+              ),
+            ],
+          ),
+        ),
+        functionEmbeddedBuilderProvider.overrideWithValue((routeId, extra) {
+          switch (routeId) {
+            case 'recharge':
+              return const CampusCardRechargeScreen();
+            case 'electricity_recharge':
+              return const ElectricityRechargeScreen();
+            case 'payment_code':
+              return const PaymentCodeScreen();
+            default:
+              return null;
+          }
+        }),
       ],
       child: const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

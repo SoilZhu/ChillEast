@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
 import 'package:ChillEast/features/library/models/library_book_models.dart';
@@ -40,22 +41,31 @@ class FakeLibraryBookService extends LibraryBookService {
 void main() {
   group('LibraryBookSearchNotifier Cancellation Tests', () {
     late FakeLibraryBookService fakeService;
+    late ProviderContainer container;
     late LibraryBookSearchNotifier notifier;
+
+    LibraryBookSearchState readState() =>
+        container.read(libraryBookSearchProvider);
 
     setUp(() {
       fakeService = FakeLibraryBookService();
-      notifier = LibraryBookSearchNotifier(fakeService);
+      container = ProviderContainer(
+        overrides: [
+          libraryBookServiceProvider.overrideWithValue(fakeService),
+        ],
+      );
+      notifier = container.read(libraryBookSearchProvider.notifier);
     });
 
     tearDown(() {
-      notifier.dispose();
+      container.dispose();
     });
 
     test('Searching while loading cancels old search and starts new search', () async {
       // 1. 发起第一个搜索
       final future1 = notifier.search('flutter');
-      expect(notifier.state.isLoading, isTrue);
-      expect(notifier.state.keyword, equals('flutter'));
+      expect(readState().isLoading, isTrue);
+      expect(readState().keyword, equals('flutter'));
 
       final token1 = fakeService.lastCancelToken;
       expect(token1, isNotNull);
@@ -63,8 +73,8 @@ void main() {
 
       // 2. 在第一个搜索尚未结束时，输入新书名并点击搜索
       final future2 = notifier.search('dart');
-      expect(notifier.state.isLoading, isTrue);
-      expect(notifier.state.keyword, equals('dart'));
+      expect(readState().isLoading, isTrue);
+      expect(readState().keyword, equals('dart'));
 
       // 老的请求应立即被取消
       expect(token1.isCancelled, isTrue);
@@ -93,16 +103,16 @@ void main() {
       await future1;
       await future2;
 
-      expect(notifier.state.isLoading, isFalse);
-      expect(notifier.state.keyword, equals('dart'));
-      expect(notifier.state.result?.books.length, equals(1));
-      expect(notifier.state.result?.books.first.title, equals('Dart in Action'));
-      expect(notifier.state.error, isNull);
+      expect(readState().isLoading, isFalse);
+      expect(readState().keyword, equals('dart'));
+      expect(readState().result?.books.length, equals(1));
+      expect(readState().result?.books.first.title, equals('Dart in Action'));
+      expect(readState().error, isNull);
     });
 
     test('Calling cancel() aborts in-flight search and resets loading state', () async {
       final searchFuture = notifier.search('python');
-      expect(notifier.state.isLoading, isTrue);
+      expect(readState().isLoading, isTrue);
 
       final token = fakeService.lastCancelToken;
       expect(token, isNotNull);
@@ -112,11 +122,11 @@ void main() {
       notifier.cancel();
 
       expect(token.isCancelled, isTrue);
-      expect(notifier.state.isLoading, isFalse);
-      expect(notifier.state.error, isNull);
+      expect(readState().isLoading, isFalse);
+      expect(readState().error, isNull);
 
       await searchFuture;
-      expect(notifier.state.isLoading, isFalse);
+      expect(readState().isLoading, isFalse);
     });
   });
 }

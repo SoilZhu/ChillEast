@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/ai/models/ai_memory_item.dart';
 import '../../../core/ai/providers/ai_memory_provider.dart';
 
@@ -149,12 +150,12 @@ class AiMemoryScreen extends ConsumerWidget {
         content: Text('确定删除记忆「${item.content}」吗？删除后 Agent 将不再调用该信息。'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () => ctx.pop(),
             child: const Text('取消'),
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(ctx);
+              ctx.pop();
               await ref.read(aiMemoryProvider.notifier).deleteMemory(item.id);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -181,12 +182,12 @@ class AiMemoryScreen extends ConsumerWidget {
         content: const Text('确定清空所有沉淀的 Agent 长期记忆吗？此操作不可逆。'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () => ctx.pop(),
             child: const Text('取消'),
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(ctx);
+              ctx.pop();
               await ref.read(aiMemoryProvider.notifier).clearAll();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(

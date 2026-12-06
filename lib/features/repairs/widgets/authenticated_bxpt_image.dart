@@ -1,16 +1,14 @@
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/dio_client.dart';
 import '../services/repair_service.dart';
 
-// 经登录态 Dio 加载报修平台图片。
+// 经登录态 RepairService 加载报修平台图片。
 // Image.network 走 Flutter 自建 HttpClient，不带 App 的登录 Cookie，
 // bxpt 文件接口此时返回登录页而非图片字节，解码必失败，故统一走这里。
-class AuthenticatedBxptImage extends StatefulWidget {
+class AuthenticatedBxptImage extends ConsumerStatefulWidget {
   const AuthenticatedBxptImage({
     super.key,
     required this.url,
@@ -25,11 +23,12 @@ class AuthenticatedBxptImage extends StatefulWidget {
   final Widget? errorWidget;
 
   @override
-  State<AuthenticatedBxptImage> createState() =>
+  ConsumerState<AuthenticatedBxptImage> createState() =>
       _AuthenticatedBxptImageState();
 }
 
-class _AuthenticatedBxptImageState extends State<AuthenticatedBxptImage> {
+class _AuthenticatedBxptImageState
+    extends ConsumerState<AuthenticatedBxptImage> {
   Uint8List? _bytes;
   bool _failed = false;
   late String _loadedUrl;
@@ -57,32 +56,14 @@ class _AuthenticatedBxptImageState extends State<AuthenticatedBxptImage> {
       _failed = false;
     });
     try {
-      final res = await DioClient().dio.get<List<int>>(
-            url,
-            options: Options(
-              responseType: ResponseType.bytes,
-              headers: {
-                'Referer':
-                    '${RepairService.baseUrl}/relax/mobile/index.html',
-              },
-            ),
-          );
-      final data = res.data;
+      final bytes =
+          await ref.read(repairServiceProvider).fetchAuthenticatedImageBytes(url);
       if (!mounted || url != _loadedUrl) return;
-      if (data == null || data.isEmpty) {
+      if (bytes == null || bytes.isEmpty) {
         setState(() => _failed = true);
         return;
       }
-      final contentType =
-          res.headers.value(HttpHeaders.contentTypeHeader) ?? '';
-      if (res.statusCode != 200 ||
-          (!contentType.toLowerCase().startsWith('image/') &&
-              !contentType.toLowerCase().startsWith('application/octet-stream') &&
-              contentType.isNotEmpty)) {
-        setState(() => _failed = true);
-        return;
-      }
-      setState(() => _bytes = Uint8List.fromList(data));
+      setState(() => _bytes = bytes);
     } catch (_) {
       if (!mounted || url != _loadedUrl) return;
       setState(() => _failed = true);
