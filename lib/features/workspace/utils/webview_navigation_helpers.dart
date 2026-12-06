@@ -21,6 +21,7 @@ class WebViewNavigationHelpers {
     'hunau.edu.cn',
     'chaoxing.com',
     'learn.chaoxing.com',
+    '5read.com',
     'busrise.cn',
     '17wanxiao.com', // 完美校园，用于校内充值/校园卡等业务
     'alipay.com', // 支付宝支付
@@ -31,7 +32,7 @@ class WebViewNavigationHelpers {
   ];
 
   /// 判断目标 URL 是否属于信息门户首页
-  /// (`https://portal.hunau.edu.cn/ydd/microService2/toApps2`).
+  /// (`https://portal.hunau.edu.cn/ydd/microService/v2/toApps2`).
   static bool isToApps2Url(String? url) {
     if (url == null || url.isEmpty) return false;
     try {
@@ -72,7 +73,8 @@ class WebViewNavigationHelpers {
   }
 
   static bool _matchesInfoPortalHint(String url, String title) {
-    return url.contains('microService2/toApps2') ||
+    return url.contains('microService/v2/toApps2') ||
+        url.contains('microService2/toApps2') ||
         url.contains('portal.hunau.edu.cn/ydd') ||
         title == '更多小程序' ||
         title == 'More Mini Programs' ||
@@ -104,7 +106,8 @@ class WebViewNavigationHelpers {
   }) {
     if (allowExternalLinks) return true;
     if (effectiveHomeUrl != null &&
-        (effectiveHomeUrl.contains('microService2/toApps2') ||
+        (effectiveHomeUrl.contains('microService/v2/toApps2') ||
+            effectiveHomeUrl.contains('microService2/toApps2') ||
             effectiveHomeUrl.contains('portal.hunau.edu.cn'))) {
       return true;
     }
@@ -253,20 +256,26 @@ class WebViewNavigationHelpers {
         final Map userInfo = data['userInfo'] ?? {};
         logger.i('💡 [JSBridge] Request: $name, data: $userInfo');
 
-        // 1. 处理页面跳转
+        // 1. 处理页面跳转 (CLIENT_OPEN_URL / CLIENT_OPEN_RES)
+        String? targetUrl;
         if (name == 'CLIENT_OPEN_URL') {
-          final String? webUrl = userInfo['webUrl'];
-          if (webUrl != null) {
-            final cleanUrl = webUrl.replaceAll('#INNER', '');
-            logger.i('🔗 [JSBridge] Navigating to: $cleanUrl');
-            controller.loadUrl(
-              urlRequest: URLRequest(
-                url: WebUri(cleanUrl),
-                headers: {'User-Agent': effectiveUserAgent},
-              ),
-            );
-            return null;
+          targetUrl = userInfo['webUrl']?.toString();
+        } else if (name == 'CLIENT_OPEN_RES') {
+          final content = userInfo['content'];
+          if (content is Map) {
+            targetUrl = content['appurl']?.toString();
           }
+        }
+        if (targetUrl != null && targetUrl.isNotEmpty) {
+          final cleanUrl = targetUrl.replaceAll('#INNER', '');
+          logger.i('🔗 [JSBridge] Navigating ($name) to: $cleanUrl');
+          controller.loadUrl(
+            urlRequest: URLRequest(
+              url: WebUri(cleanUrl),
+              headers: {'User-Agent': effectiveUserAgent},
+            ),
+          );
+          return null;
         }
 
         // 2. 处理扫一扫指令

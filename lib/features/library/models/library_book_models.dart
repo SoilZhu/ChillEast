@@ -3,4 +3,7 @@ export 'package:chilleast_core/chilleast_core.dart'
         LibraryBook,
         LibraryBookHolding,
         LibraryBookDetail,
-        LibraryBookSearchResult;
+        LibraryBookSearchResult,
+        LibraryBorrowRecord,
+        LibraryBorrowStatus,
+        LibraryRenewResult;

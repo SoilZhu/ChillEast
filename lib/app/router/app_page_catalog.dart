@@ -175,6 +175,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: '更多小程序',
     description: '校园综合应用与微服务集合',
   ),
+  'borrowing_records': AppNavPageInfo(
+    id: 'borrowing_records',
+    title: '借阅记录',
+    description: '图书馆个人借阅记录与状态查询',
+  ),
   'campus_card': AppNavPageInfo(
     id: 'campus_card',
     title: '一校通',

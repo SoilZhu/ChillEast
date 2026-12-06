@@ -178,6 +178,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get funcLibrary => 'Library';
 
   @override
+  String get funcBorrowingRecords => 'Borrowing Records';
+
+  @override
   String get funcEmptyClassroom => 'Available Classrooms';
 
   @override

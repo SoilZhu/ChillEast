@@ -378,6 +378,11 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
               )
             : _showLoginDialog();
         break;
+      case 'borrowing_records':
+        isLoggedIn
+            ? _navigateToRoute('/borrowing_records', id: id)
+            : _showLoginDialog();
+        break;
       case 'xgxt':
         isLoggedIn
             ? _navigateToRoute(

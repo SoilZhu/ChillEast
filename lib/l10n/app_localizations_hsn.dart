@@ -177,6 +177,9 @@ class AppLocalizationsHsn extends AppLocalizations {
   String get funcLibrary => '占座位';
 
   @override
+  String get funcBorrowingRecords => '借阅记录';
+
+  @override
   String get funcEmptyClassroom => '冇人的讲堂';
 
   @override

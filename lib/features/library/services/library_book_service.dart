@@ -47,4 +47,20 @@ class LibraryBookService {
 
   Future<LibraryBookDetail> fetchBookDetail(LibraryBook book) =>
       _gateway.fetchBookDetail(book);
+
+  Future<LibraryBorrowStatus> getBorrowingRecords({CancelToken? cancelToken}) =>
+      _gateway.getBorrowingRecords(cancelToken: cancelToken);
+
+  Future<LibraryRenewResult> renewBook({
+    required String sn,
+    required String token,
+    required String renewParam,
+    CancelToken? cancelToken,
+  }) =>
+      _gateway.renewBook(
+        sn: sn,
+        token: token,
+        renewParam: renewParam,
+        cancelToken: cancelToken,
+      );
 }

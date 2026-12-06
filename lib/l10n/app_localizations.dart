@@ -455,6 +455,12 @@ abstract class AppLocalizations {
   /// **'图书馆'**
   String get funcLibrary;
 
+  /// No description provided for @funcBorrowingRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'借阅记录'**
+  String get funcBorrowingRecords;
+
   /// No description provided for @funcEmptyClassroom.
   ///
   /// In zh, this message translates to:

@@ -177,6 +177,9 @@ class AppLocalizationsWuu extends AppLocalizations {
   String get funcLibrary => '藏书楼';
 
   @override
+  String get funcBorrowingRecords => '借阅记录';
+
+  @override
   String get funcEmptyClassroom => '空个教室';
 
   @override

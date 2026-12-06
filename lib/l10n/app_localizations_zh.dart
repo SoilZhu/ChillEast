@@ -177,6 +177,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get funcLibrary => '图书馆';
 
   @override
+  String get funcBorrowingRecords => '借阅记录';
+
+  @override
   String get funcEmptyClassroom => '空教室';
 
   @override

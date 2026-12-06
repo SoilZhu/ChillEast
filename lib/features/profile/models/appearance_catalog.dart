@@ -64,6 +64,11 @@ class AppearanceCatalog {
         icon: Icons.public_outlined,
         color: Color(0xFF1976D2)),
     const FunctionItem(
+        id: 'borrowing_records',
+        label: '借阅记录',
+        icon: Icons.menu_book_outlined,
+        color: Color(0xFF8D6E63)),
+    const FunctionItem(
         id: 'xgxt',
         label: '学工系统',
         icon: Icons.connect_without_contact_outlined,
@@ -233,6 +238,7 @@ class AppearanceCatalog {
       'gym',
       'physical_test',
       'info_portal',
+      'borrowing_records',
       'ehall',
       'xgxt',
       'teaching_eval',

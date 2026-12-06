@@ -179,6 +179,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get funcLibrary => 'Библиотека';
 
   @override
+  String get funcBorrowingRecords => '借阅记录';
+
+  @override
   String get funcEmptyClassroom => 'Свободные аудитории';
 
   @override

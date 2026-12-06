@@ -106,6 +106,9 @@ Future<void> openFunctionById(
         },
       );
       break;
+    case 'borrowing_records':
+      requireLogin('/borrowing_records');
+      break;
     case 'gym':
       requireLogin(
         '/webview',

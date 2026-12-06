@@ -10,7 +10,7 @@ class AppConstants {
   static const String portalIndexUrl = '$portalBaseUrl/index';
   static const String portalWorkspaceUrl = '$portalBaseUrl/fusion/workspace';
   static const String portalAppsUrl =
-      '$portalBaseUrl/ydd/microService2/toApps2';
+      '$portalBaseUrl/ydd/microService/v2/toApps2';
   static const String infoPortalUrl = portalAppsUrl;
   static const String infoPortalUA = campusCardUA;
 
@@ -101,6 +101,10 @@ class AppConstants {
   // 图书馆预约 (超星座位系统)
   static const String libraryUrl =
       'https://office.chaoxing.com/front/third/apps/seat/index?fidEnc=4dc85b11270eab26';
+  // 借阅记录 (移动图书馆 H5 入口)
+  static const String borrowingRecordsUrl =
+      'https://v25.chaoxing.com/mobilelib/commonWebApp/opacinfo';
+  static const String borrowingRecordsUA = campusCardUA;
   // 校园卡 (超星授权)
   static const String campusCardUrl =
       'https://auth.chaoxing.com/connect/oauth2/authorize?appid=5f1cdbd2506748a8a1d7cbe737e40d32&redirect_uri=http%3A%2F%2Ffin-serv.hunau.edu.cn%2Fhomecx%2FopenCXOAuthPage%3Furltype%3D1%26appId%3D5f1cdbd2506748a8a1d7cbe737e40d32%26appKey%3D8VT2Ov83Vv12M8ZC%26uid%3D22073114%26fidEnc%3Da915b52ee0aa18ad%26mappId%3D4556968%26formid%3Dnull&response_type=code&scope=snsapi_base&state=128516';

@@ -177,6 +177,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get funcLibrary => '图书馆留位';
 
   @override
+  String get funcBorrowingRecords => '借阅记录';
+
+  @override
   String get funcEmptyClassroom => '吉课室';
 
   @override

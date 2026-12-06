@@ -194,6 +194,7 @@ const Map<String, String> appNavAliases = {
 
   '小程序': 'info_portal',
   '更多小程序': 'info_portal',
+  '借阅记录': 'borrowing_records',
 
   '一校通': 'campus_card',
   '校园卡网站': 'campus_card',

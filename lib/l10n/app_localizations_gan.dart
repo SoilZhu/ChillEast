@@ -177,6 +177,9 @@ class AppLocalizationsGan extends AppLocalizations {
   String get funcLibrary => '借书楼';
 
   @override
+  String get funcBorrowingRecords => '借阅记录';
+
+  @override
   String get funcEmptyClassroom => '空课堂间';
 
   @override

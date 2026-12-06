@@ -44,6 +44,7 @@ class HomeWidgetService {
     'sunshine',
     'ehall',
     'info_portal',
+    'borrowing_records',
     'questionnaire',
     'leave',
     'gym',
@@ -69,6 +70,7 @@ class HomeWidgetService {
     'empty_classroom': '🚪',
     'ehall': '🏛️',
     'info_portal': '🌐',
+    'borrowing_records': '📖',
     'repairs': '🛠️',
     'sunshine': '☀️',
     'questionnaire': '📋',
@@ -92,6 +94,7 @@ class HomeWidgetService {
     'sunshine': 0xFF09C489,
     'ehall': 0xFF1E88E5,
     'info_portal': 0xFF1976D2,
+    'borrowing_records': 0xFF8D6E63,
     'questionnaire': 0xFF3476E6,
     'leave': 0xFF009688,
     'payment_code': 0xFF00C853,
@@ -270,6 +273,8 @@ class HomeWidgetService {
         return l10n.funcEhall;
       case 'info_portal':
         return l10n.funcInfoPortal;
+      case 'borrowing_records':
+        return l10n.funcBorrowingRecords;
       case 'xgxt':
         return l10n.funcXgxt;
       case 'repairs':

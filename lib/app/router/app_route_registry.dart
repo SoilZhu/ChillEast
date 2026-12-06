@@ -9,6 +9,7 @@ import '../../features/homework/screens/homework_screen.dart';
 import '../../features/leave/screens/leave_apply_screen.dart';
 import '../../features/leave/screens/leave_list_screen.dart';
 import '../../features/library/screens/library_book_search_screen.dart';
+import '../../features/library/screens/library_borrowing_records_screen.dart';
 import '../../features/library/screens/library_home_screen.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
 import '../../features/profile/screens/about_screen.dart';
@@ -198,6 +199,8 @@ class AppRouteRegistry {
           appBarColor: Colors.white,
           allowExternalLinks: true,
         );
+      case 'borrowing_records':
+        return const LibraryBorrowingRecordsScreen();
       case 'campus_card':
         final url = CampusCardService().getCampusCardHomeUrl();
         return WebViewDetailScreen(
