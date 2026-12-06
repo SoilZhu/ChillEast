@@ -1468,7 +1468,7 @@ class _ServerQuestionnaireGateway implements QuestionnaireGateway {
     final data = _asMap(
       await _client.get<dynamic>(
         '/api/xgxt/questionnaires/detail',
-        queryParameters: <String, dynamic>{'id': item.dm},
+        queryParameters: <String, dynamic>{'id': item.taskTimeM},
       ),
     );
     return QuestionnaireDetail.fromJson(data);
