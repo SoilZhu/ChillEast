@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
-import '../services/timetable_storage.dart';
 import '../services/ydjwxt_service.dart';
-import '../utils/ics_generator.dart';
 
 final timetableServiceProvider = Provider<TimetableService>((ref) {
   return TimetableService(

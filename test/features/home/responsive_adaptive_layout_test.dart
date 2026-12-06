@@ -581,7 +581,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Quick action grid / HomeScreen should start near the top, aligned with rail
-      final railItemOffset = tester.getTopLeft(find.text('首页'));
+      expect(find.text('首页'), findsOneWidget);
       // Find the first quick action button (e.g. '付款码' or whatever is in quick items)
       final quickFinder = find.byType(HomeScreen);
       expect(quickFinder, findsOneWidget);

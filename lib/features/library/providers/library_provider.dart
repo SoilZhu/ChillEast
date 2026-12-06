@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/dio_client.dart';
 import '../models/library_models.dart';
 import '../models/library_book_models.dart';
 import '../services/library_service.dart';

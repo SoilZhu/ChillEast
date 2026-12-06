@@ -3,7 +3,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/adapters/host_ports_adapters.dart';
-import '../../../../core/network/cookie_manager.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/local_key_value_store.dart';
 
@@ -18,18 +17,14 @@ final dormitoryServiceProvider = Provider<DormitoryService>((ref) {
 class DormitoryService {
   DormitoryService({
     DioClient? dioClient,
-    AppCookieManager? cookieManager,
     KeyValueStore? keyValueStore,
     DormitoryGateway? gateway,
   })  : _dioClient = dioClient ?? DioClient(),
-        // ignore: unused_field
-        _cookieManager = cookieManager ?? AppCookieManager(),
         _keyValueStore = keyValueStore ??
             const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
         _gatewayCache = gateway;
 
   final DioClient _dioClient;
-  final AppCookieManager _cookieManager;
   final KeyValueStore _keyValueStore;
   DormitoryGateway? _gatewayCache;
   DormitoryGateway? _storageGatewayCache;

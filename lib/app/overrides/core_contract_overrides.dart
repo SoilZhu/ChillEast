@@ -9,7 +9,6 @@ import '../../core/network/cookie_manager.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/services/app_settings_service.dart';
 import '../../core/state/session_lifecycle_registry.dart';
-import '../../features/auth/services/http_login_service.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/cloudisk/services/cloud_backup_manager.dart';
 import '../../features/exam/providers/exam_provider.dart';

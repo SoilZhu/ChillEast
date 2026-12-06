@@ -94,7 +94,7 @@ class IcsGenerator {
     buffer.writeln('DTSTART:${_formatDateTime(startDateTime)}');
     buffer.writeln('DTEND:${_formatDateTime(endDateTime)}');
     buffer.writeln('SUMMARY:${course.name}');
-    buffer.writeln('LOCATION:${course.classroom ?? '未知教室'}');
+    buffer.writeln('LOCATION:${course.classroom.isNotEmpty ? course.classroom : '未知教室'}');
     buffer.writeln('DESCRIPTION:${_generateDescription(course, weekNumber)}');
     buffer.writeln('STATUS:CONFIRMED');
     buffer.writeln('SEQUENCE:0');
@@ -146,7 +146,7 @@ class IcsGenerator {
     buffer.writeln('DTEND:${_formatDateTime(endDateTime)}');
     buffer.writeln('RRULE:FREQ=WEEKLY;COUNT=${weeks.length}');
     buffer.writeln('SUMMARY:${course.name}');
-    buffer.writeln('LOCATION:${course.classroom ?? '未知教室'}');
+    buffer.writeln('LOCATION:${course.classroom.isNotEmpty ? course.classroom : '未知教室'}');
     buffer.writeln('DESCRIPTION:${_generateDescription(course, weeks.first, weeks.last)}');
     buffer.writeln('STATUS:CONFIRMED');
     buffer.writeln('SEQUENCE:0');
@@ -207,7 +207,7 @@ class IcsGenerator {
   ]) {
     final buffer = StringBuffer();
     
-    if (course.teacher != null && course.teacher!.isNotEmpty) {
+    if (course.teacher.isNotEmpty) {
       buffer.writeln('教师：${course.teacher}');
     }
     
@@ -217,7 +217,7 @@ class IcsGenerator {
       buffer.writeln('周次：第$startWeek周');
     }
     
-    if (course.classroom != null && course.classroom!.isNotEmpty) {
+    if (course.classroom.isNotEmpty) {
       buffer.writeln('教室：${course.classroom}');
     }
     
