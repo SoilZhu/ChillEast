@@ -4,8 +4,8 @@
 
 为了让本地开发环境和 GitHub Actions 使用同一套构建条件，请使用：
 
-- Flutter 3.38.5
-- Dart 3.10.4（随 Flutter 3.38.5 提供）
+- Flutter 3.44.8
+- Dart 3.12.2（随 Flutter 3.44.8 提供）
 - JDK 17
 - Gradle 8.14（必须通过仓库内的 Gradle Wrapper 使用）
 
