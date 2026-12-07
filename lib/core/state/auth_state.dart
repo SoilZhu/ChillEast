@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
-import 'package:flutter/foundation.dart';
 import '../ai/services/ai_memory_storage.dart';
 import '../network/cookie_manager.dart';
 import '../services/home_widget_service.dart';

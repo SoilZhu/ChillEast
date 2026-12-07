@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/platform/file_export_helper.dart';
 import '../../../core/platform/local_file_image.dart';
-import '../../../core/platform/platform_info.dart';
 
 import 'backup/ai_backup_contributor.dart';
 import 'backup/appearance_backup_contributor.dart';
