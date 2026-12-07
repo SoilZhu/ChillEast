@@ -1,10 +1,9 @@
 import 'dart:async';
-import 'dart:io';
+import '../platform/local_avatar_cache.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
-import 'package:path_provider/path_provider.dart';
 import '../ai/services/ai_memory_storage.dart';
 import '../network/cookie_manager.dart';
 import '../services/home_widget_service.dart';
@@ -427,17 +426,7 @@ class AuthNotifier extends Notifier<AuthState> {
   /// 删除文档目录下的本地头像缓存（avatar_<uid>.png）。
   Future<void> _deleteLocalAvatars() async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      await for (final entity in dir.list()) {
-        final name = entity.path.split(Platform.pathSeparator).last;
-        if (entity is File &&
-            name.startsWith('avatar_') &&
-            name.endsWith('.png')) {
-          try {
-            await entity.delete();
-          } catch (_) {}
-        }
-      }
+      await deleteLocalAvatars();
     } catch (e) {
       _logger.w('⚠️ Delete local avatars on logout failed: $e');
     }

@@ -1,14 +1,13 @@
-import 'dart:io';
+import '../../../core/platform/local_avatar_cache.dart';
 import 'package:flutter/foundation.dart';
 import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/server_api_client.dart';
 import '../../../core/utils/secure_storage_helper.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/utils/app_logger.dart';
@@ -20,6 +19,7 @@ final authServiceProvider = Provider((ref) => AuthService(
       cookieManager: ref.watch(appCookieManagerProvider),
       secureStorage: ref.watch(secureStorageHelperProvider),
       sessionManager: ref.watch(campusSessionManagerProvider),
+      serverClient: ref.watch(serverApiClientProvider),
     ));
 
 class AuthService {
@@ -30,6 +30,7 @@ class AuthService {
   final SecureStorageHelper _secureStorage;
   final HttpLoginService? _customHttpLoginService;
   final core.CampusSessionManager? _sessionManager;
+  final ServerApiClient? _serverClient;
 
   AuthService({
     DioClient? dioClient,
@@ -37,11 +38,13 @@ class AuthService {
     SecureStorageHelper? secureStorage,
     HttpLoginService? httpLoginService,
     core.CampusSessionManager? sessionManager,
+    ServerApiClient? serverClient,
   })  : _dioClient = dioClient ?? DioClient(),
         _cookieManager = cookieManager ?? AppCookieManager(),
         _secureStorage = secureStorage ?? SecureStorageHelper(),
         _customHttpLoginService = httpLoginService,
-        _sessionManager = sessionManager;
+        _sessionManager = sessionManager,
+        _serverClient = serverClient;
 
   PortalIdentity? _lastLoginProfile;
   int _sessionGeneration = 0;
@@ -50,6 +53,32 @@ class AuthService {
   /// OAuth is started once by AuthNotifier and must not block profile rendering.
   Future<Map<String, String?>> fetchFullUserInfo() async {
     if (_loginInProgress) return {};
+    if (kIsWeb) {
+      final serverClient = _serverClient;
+      if (serverClient == null || !await serverClient.hasSessionToken()) {
+        return {};
+      }
+      try {
+        final data = await serverClient.get<Map<String, dynamic>>('/api/auth/profile');
+        final profile = data['profile'] as Map<String, dynamic>? ?? data;
+        final uid =
+            profile['userId']?.toString() ?? profile['uid']?.toString();
+        String? avatarUrl;
+        final avatarBytes = await serverClient.getBytes('/api/auth/avatar');
+        if (avatarBytes != null && avatarBytes.isNotEmpty) {
+          avatarUrl = await saveAvatarBytes(uid ?? '', avatarBytes);
+        }
+        return {
+          'realName': profile['realName']?.toString(),
+          'username': profile['username']?.toString(),
+          'uid': uid,
+          'avatarUrl': avatarUrl,
+        };
+      } catch (_) {
+        _logger.w('Web 端用户资料刷新失败，保留现有资料');
+        return {};
+      }
+    }
     final generation = _sessionGeneration;
     try {
       final dio = _dioClient.dio;
@@ -86,8 +115,6 @@ class AuthService {
   /// Avoid GETting the image once to inspect it and downloading it a second time.
   Future<String?> _fetchAvatar(String uid, Dio dio) async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final savePath = p.join(directory.path, 'avatar_$uid.png');
       var uri = Uri.parse(AppConstants.fusionAvatarUrl(uid));
       for (var redirect = 0; redirect < 5; redirect++) {
         final response = await dio.get<List<int>>(uri.toString(),
@@ -97,7 +124,7 @@ class AuthService {
               validateStatus: (status) => status != null && status < 500,
             ));
         if ([301, 302, 303, 307, 308].contains(response.statusCode)) {
-          final location = response.headers.value(HttpHeaders.locationHeader);
+          final location = response.headers.value('location');
           if (location == null) return null;
           final next = uri.resolve(location);
           if (next.scheme != 'https' ||
@@ -109,8 +136,7 @@ class AuthService {
           uri = next;
           continue;
         }
-        final type =
-            response.headers.value(HttpHeaders.contentTypeHeader) ?? '';
+        final type = response.headers.value('content-type') ?? '';
         final bytes = response.data;
         if (response.statusCode != 200 ||
             !type.toLowerCase().startsWith('image/') ||
@@ -118,8 +144,7 @@ class AuthService {
             bytes.isEmpty) {
           return null;
         }
-        await File(savePath).writeAsBytes(bytes);
-        return savePath;
+        return await saveAvatarBytes(uid, bytes);
       }
     } catch (_) {
       _logger.d('头像更新跳过');
@@ -133,6 +158,18 @@ class AuthService {
   /// 反向信号。顺序不能反——已登录页内也可能内嵌 cas/login 字符串。
   /// 任何异常（无网络等）都视为无效，走静默登录兜底。
   Future<bool> hasValidPersistedSession() async {
+    if (kIsWeb) {
+      final serverClient = _serverClient;
+      if (serverClient == null || !await serverClient.hasSessionToken()) {
+        return false;
+      }
+      try {
+        await serverClient.get<dynamic>('/api/auth/profile');
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
     try {
       final dio = _dioClient.dio;
       final response = await dio.get<String>(

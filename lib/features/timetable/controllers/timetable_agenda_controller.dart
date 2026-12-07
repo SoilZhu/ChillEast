@@ -1,5 +1,5 @@
 import 'package:logger/logger.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../../core/platform/file_export_helper.dart';
 import '../models/course_model.dart';
 import '../models/timetable_agenda_item.dart';
 import '../services/timetable_rule_service.dart';
@@ -150,13 +150,15 @@ class TimetableAgendaController {
       _logger.w('Regenerating rules before sharing failed: $e');
     }
 
-    final filePath = await storage.getTimetableFilePath();
-    if (filePath == null) {
+    final content = await storage.readTimetableIcsContent();
+    if (content == null || content.isEmpty) {
       throw Exception(fileNotFoundMessage);
     }
 
-    await Share.shareXFiles(
-      [XFile(filePath)],
+    await exportAndShareTextFile(
+      fileName: 'chilleast-timetable.ics',
+      content: content,
+      mimeType: 'text/calendar',
       text: shareText,
     );
   }

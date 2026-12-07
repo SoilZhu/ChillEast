@@ -1,10 +1,9 @@
 import 'dart:convert';
-import 'dart:io' as io;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 静默重登回调：由 app 层注入 auth 实现，避免 cloudisk 直接依赖 auth。
-typedef CloudSessionReloginCallback = Future<Map<Uri, List<io.Cookie>>> Function(
+typedef CloudSessionReloginCallback = Future<Map<Uri, List<dynamic>>> Function(
   String username,
   String password,
 );

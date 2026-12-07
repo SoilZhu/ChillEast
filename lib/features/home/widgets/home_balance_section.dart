@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -159,7 +160,8 @@ class HomeBalanceSection extends ConsumerWidget {
         }
         balanceText = '¥${balance.cardBalanceText ?? '--'}';
       } else {
-        cardSubtitle = context.l10n.campusCardRecharge;
+        cardSubtitle =
+            kIsWeb ? context.l10n.funcPaymentCode : context.l10n.campusCardRecharge;
         balanceText = balance.isCardLoading ? '...' : '¥--';
       }
 

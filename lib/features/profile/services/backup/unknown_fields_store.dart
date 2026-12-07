@@ -1,10 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
-
+import '../../../../core/platform/text_file_store.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../../../../core/utils/atomic_storage_helper.dart';
 import 'backup_contributor.dart';
 
 /// Handles extraction, merging, and local passthrough persistence ("暗盒") for
@@ -137,22 +134,20 @@ class UnknownFieldsStore {
   }
 
   /// Saves unknown passthrough fields to [fileName], or deletes the file when
+  static const _store = TextFileStore(logTag: 'BackupExportService');
+
+  /// Saves unknown passthrough fields to [fileName], or clears the file if
   /// [unknownFields] is empty to prevent stale zombie data.
   static Future<void> save(
     String fileName,
     Map<String, dynamic> unknownFields,
   ) async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/$fileName');
       if (unknownFields.isEmpty) {
-        await _deleteWithBackup(file);
+        await _store.deleteWithBackups(fileName);
         return;
       }
-      await AtomicStorageHelper.atomicWriteString(
-        file,
-        jsonEncode(unknownFields),
-      );
+      await _store.writeString(fileName, jsonEncode(unknownFields));
     } catch (e) {
       AppLogger.instance
           .w('Failed to save unknown backup passthrough fields: $e');
@@ -162,12 +157,7 @@ class UnknownFieldsStore {
   /// Loads unknown passthrough fields from [fileName].
   static Future<Map<String, dynamic>?> load(String fileName) async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/$fileName');
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(
-        file,
-        logTag: 'BackupExportService',
-      );
+      final decoded = await _store.readJsonWithRecovery(fileName);
       if (decoded is Map) {
         return Map<String, dynamic>.from(decoded);
       }
@@ -182,22 +172,10 @@ class UnknownFieldsStore {
   /// Deletes the unknown passthrough file and its `.bak` sibling.
   static Future<void> clear(String fileName) async {
     try {
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File('${dir.path}/$fileName');
-      await _deleteWithBackup(file);
+      await _store.deleteWithBackups(fileName);
     } catch (e) {
       AppLogger.instance
           .w('Failed to clear unknown backup passthrough fields: $e');
-    }
-  }
-
-  static Future<void> _deleteWithBackup(File file) async {
-    if (await file.exists()) {
-      await file.delete();
-    }
-    final bakFile = File('${file.path}.bak');
-    if (await bakFile.exists()) {
-      await bakFile.delete();
     }
   }
 }

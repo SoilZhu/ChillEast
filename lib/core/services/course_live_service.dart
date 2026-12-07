@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import '../platform/platform_info.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +24,7 @@ class CourseLiveService {
   void Function(int remainingMinutes)? onTestTick;
 
   Future<bool> _callBool(String method) async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (kIsWeb || !AppPlatform.isAndroid) return false;
     try {
       final v = await _channel.invokeMethod<bool>(method);
       return v ?? false;
@@ -60,7 +60,7 @@ class CourseLiveService {
     int total = 100,
     int whenMs = 0,
   }) async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (kIsWeb || !AppPlatform.isAndroid) return false;
     try {
       final v = await _channel.invokeMethod<bool>('upsert', {
         'id': id,
@@ -78,7 +78,7 @@ class CourseLiveService {
   }
 
   Future<bool> cancel(int id) async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (kIsWeb || !AppPlatform.isAndroid) return false;
     try {
       final v = await _channel.invokeMethod<bool>('cancel', {'id': id});
       return v ?? false;

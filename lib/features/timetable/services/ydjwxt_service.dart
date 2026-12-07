@@ -1,11 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/platform/text_file_store.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/services/ydjwxt_auth_service.dart';
 import '../services/timetable_storage.dart';
@@ -178,73 +177,55 @@ class TimetableBackup {
     'courses.json',
     'raw_courses.json',
   ];
-  static const String backupExtension = '.bak';
+  static const String backupExtension = '.sync_bak';
+  static const TextFileStore _store = TextFileStore(logTag: 'TimetableBackup');
 
-  final String _baseDir;
   final Map<String, bool> _fileExisted;
 
   const TimetableBackup({
-    required String baseDir,
     required Map<String, bool> fileExisted,
-  })  : _baseDir = baseDir,
-        _fileExisted = fileExisted;
+  }) : _fileExisted = fileExisted;
 
-  /// 在同步前 capture 时，直接将物理文件备份为 .bak 文件
+  /// 在同步前 capture 时，将各目标文件备份为 .bak
   static Future<TimetableBackup> capture(TimetableStorage storage) async {
-    final dir = await getApplicationDocumentsDirectory();
     final fileExisted = <String, bool>{};
 
     for (final name in targetFileNames) {
-      final file = File('${dir.path}/$name');
-      final bakFile = File('${dir.path}/$name$backupExtension');
-      final exists = await file.exists();
+      final content = await _store.readString(name);
+      final exists = content != null;
       fileExisted[name] = exists;
 
       if (exists) {
         try {
-          await file.copy(bakFile.path);
+          await _store.writeString('$name$backupExtension', content);
         } catch (e) {
           AppLogger.instance.w('⚠️ Failed to backup file $name to $backupExtension: $e');
         }
       } else {
-        // 原文件不存在，若残留旧 .sync_bak 则清理，防止误还原
-        if (await bakFile.exists()) {
-          try {
-            await bakFile.delete();
-          } catch (_) {}
-        }
+        try {
+          await _store.delete('$name$backupExtension');
+        } catch (_) {}
       }
     }
 
-    return TimetableBackup(
-      baseDir: dir.path,
-      fileExisted: fileExisted,
-    );
+    return TimetableBackup(fileExisted: fileExisted);
   }
 
-  /// 若同步中途失败触发 rollback 时：
-  /// 仅当 capture 时文件物理存在时才从 .bak 还原，如果原先物理不存在才删除；
-  /// 严禁因读取 JSON 失败返回 null/[] 就武断调用 deleteTimetable()。
+  /// 若同步中途失败触发 rollback 时还原
   Future<void> restore(TimetableStorage storage) async {
     try {
       for (final name in targetFileNames) {
-        final file = File('$_baseDir/$name');
-        final bakFile = File('$_baseDir/$name$backupExtension');
         final existed = _fileExisted[name] ?? false;
 
         if (existed) {
-          if (await bakFile.exists()) {
-            await bakFile.copy(file.path);
-            await bakFile.delete();
+          final bakContent = await _store.readString('$name$backupExtension');
+          if (bakContent != null) {
+            await _store.writeString(name, bakContent);
+            await _store.delete('$name$backupExtension');
           }
         } else {
-          // 原先物理不存在：如果同步中途写了半截残留文件，删除该残留
-          if (await file.exists()) {
-            await file.delete();
-          }
-          if (await bakFile.exists()) {
-            await bakFile.delete();
-          }
+          await _store.delete(name);
+          await _store.delete('$name$backupExtension');
         }
       }
     } catch (e) {
@@ -256,10 +237,7 @@ class TimetableBackup {
   Future<void> cleanup() async {
     try {
       for (final name in targetFileNames) {
-        final bakFile = File('$_baseDir/$name$backupExtension');
-        if (await bakFile.exists()) {
-          await bakFile.delete();
-        }
+        await _store.delete('$name$backupExtension');
       }
     } catch (e) {
       AppLogger.instance.w('⚠️ Timetable backup cleanup failed: $e');

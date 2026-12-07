@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../../core/platform/local_file_image.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/repair_models.dart';
@@ -51,8 +51,8 @@ class RepairUploadField extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: localPath != null
-                    ? Image.file(
-                        File(localPath),
+                    ? buildLocalFileImage(
+                        localPath,
                         fit: BoxFit.contain,
                       )
                     : AuthenticatedBxptImage(
@@ -146,8 +146,8 @@ class RepairUploadField extends StatelessWidget {
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: item.localFilePath != null
-                              ? Image.file(
-                                  File(item.localFilePath!),
+                              ? buildLocalFileImage(
+                                  item.localFilePath!,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => const Center(
                                     child: Icon(Icons.broken_image_rounded,

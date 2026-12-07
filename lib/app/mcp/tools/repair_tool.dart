@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../../core/platform/local_file_image.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../features/repairs/models/repair_models.dart';
 import '../../../features/repairs/services/repair_service.dart';
@@ -268,16 +268,15 @@ class RepairSubmitTool {
         }
 
         // 验证文件有效性
-        final validImageFiles = <File>[];
-        for (final p in candidatePaths) {
-          final f = File(p);
-          if (f.existsSync()) {
-            validImageFiles.add(f);
+        final validImagePaths = <String>[];
+        for (final path in candidatePaths) {
+          if (localFileExistsSync(path)) {
+            validImagePaths.add(path);
           }
         }
 
         // 【后勤报修强制必须有图校验】
-        if (isLogistics && validImageFiles.isEmpty) {
+        if (isLogistics && validImagePaths.isEmpty) {
           return McpToolResult.error(
             '【后勤报修严格要求提供现场图片】：'
             '后勤报修系统要求必须上传现场故障照片！'
@@ -313,9 +312,9 @@ class RepairSubmitTool {
               'appointmentDate': resolvedDateStr,
               'appointmentTime': appointmentTime ?? '默认维修时段',
               'phone': phone ?? '(使用学号绑定手机号)',
-              'hasImage': validImageFiles.isNotEmpty,
-              'imageCount': validImageFiles.length,
-              'imageFiles': validImageFiles.map((f) => f.path).toList(),
+              'hasImage': validImagePaths.isNotEmpty,
+              'imageCount': validImagePaths.length,
+              'imageFiles': validImagePaths,
             },
             'message':
                 '报修工单已整理就绪。请向用户展示上述预览信息（包括报修分类、故障地点、问题描述、预约时间及图片）。'
@@ -337,12 +336,16 @@ class RepairSubmitTool {
           }
 
           int uploadedCount = 0;
-          if (uploadField != null && validImageFiles.isNotEmpty) {
-            for (final imgFile in validImageFiles) {
+          if (uploadField != null && validImagePaths.isNotEmpty) {
+            for (final imgPath in validImagePaths) {
+              final bytes = await readLocalFileBytes(imgPath);
+              if (bytes == null) continue;
+              final fileName = imgPath.split(RegExp(r'[/\\]')).last;
               await repairService.uploadAttachment(
                 session,
                 uploadField,
-                imgFile,
+                bytes: bytes,
+                fileName: fileName,
               );
               uploadedCount++;
             }

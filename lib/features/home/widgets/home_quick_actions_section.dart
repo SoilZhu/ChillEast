@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/state/auth_state.dart';
@@ -41,8 +42,20 @@ class _HomeQuickActionsSectionState
     final authState = ref.watch(authStateProvider);
     final isLoggedIn = authState.status == AuthStatus.authenticated;
     final appearance = ref.watch(homeAppearanceConfigProvider);
-    final visibleItems =
-        appearance.homeItems.where((item) => item.isVisible).toList();
+    const webHiddenIds = <String>{
+      'recharge',
+      'ehall',
+      'xgxt',
+      'teaching_eval',
+      'gym',
+      'campus_card',
+      'physical_test',
+      'info_portal',
+    };
+    final visibleItems = appearance.homeItems
+        .where((item) =>
+            item.isVisible && (!kIsWeb || !webHiddenIds.contains(item.id)))
+        .toList();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // 单页可放 6 格；第一页固定为 5 个功能 + 更多
@@ -133,16 +146,33 @@ class _HomeQuickActionsSectionState
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(pageCount, (i) {
             final active = i == _quickPageIndex;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              width: active ? 16 : 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: active
-                    ? const Color(0xFF09C489)
-                    : (isDark ? Colors.white24 : Colors.grey.shade300),
-                borderRadius: BorderRadius.circular(3),
+            return MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (i == _quickPageIndex) return;
+                  _quickPageController.animateToPage(
+                    i,
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: active ? 16 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? const Color(0xFF09C489)
+                          : (isDark ? Colors.white24 : Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
               ),
             );
           }),

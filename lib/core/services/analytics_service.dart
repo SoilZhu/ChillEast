@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../platform/platform_info.dart';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -85,7 +85,7 @@ class AnalyticsService {
         data: {
           'uuid': uuid,
           'version': packageInfo.version,
-          'platform': Platform.operatingSystem,
+          'platform': AppPlatform.operatingSystemName,
         },
       );
     } catch (_) {

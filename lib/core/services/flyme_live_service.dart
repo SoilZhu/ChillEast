@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../platform/platform_info.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +24,7 @@ class FlymeLiveService {
   static const int testLeadMinutes = 15;
 
   Future<bool> _callBool(String method) async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (kIsWeb || !AppPlatform.isAndroid) return false;
     try {
       final v = await _channel.invokeMethod<bool>(method);
       return v ?? false;
@@ -38,7 +38,7 @@ class FlymeLiveService {
 
   /// 如 "Flyme 12 · Flyme 12.2.0.0A"，用于设置页展示，非支持设备返回空。
   Future<String> flymeLabel() async {
-    if (kIsWeb || !Platform.isAndroid) return '';
+    if (kIsWeb || !AppPlatform.isAndroid) return '';
     try {
       return await _channel.invokeMethod<String>('flymeLabel') ?? '';
     } catch (_) {
@@ -64,7 +64,7 @@ class FlymeLiveService {
     required String timeText,
     int whenMs = 0,
   }) async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (kIsWeb || !AppPlatform.isAndroid) return false;
     try {
       final v = await _channel.invokeMethod<bool>('upsert', {
         'id': id,
@@ -82,7 +82,7 @@ class FlymeLiveService {
   }
 
   Future<bool> cancel(int id) async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (kIsWeb || !AppPlatform.isAndroid) return false;
     try {
       final v = await _channel.invokeMethod<bool>('cancel', {'id': id});
       return v ?? false;

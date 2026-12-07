@@ -1,36 +1,28 @@
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../../core/platform/file_export_helper.dart';
 
 /// ICS 文件导出工具
 class IcsExportHelper {
-  /// 保存 ICS 内容到文件并分享
+  /// 保存 ICS 内容到文件并分享（Web 端触发浏览器下载）
   static Future<void> saveAndShareIcs(String icsContent, String filename) async {
     try {
-      // 获取临时目录
-      final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/$filename');
-      
-      // 写入文件
-      await file.writeAsString(icsContent);
-      
-      // 分享文件
-      await Share.shareXFiles(
-        [XFile(file.path)],
+      await exportAndShareTextFile(
+        fileName: filename,
+        content: icsContent,
+        mimeType: 'text/calendar',
         text: '湖南农业大学课表',
       );
     } catch (e) {
       throw Exception('ICS 导出失败: $e');
     }
   }
-  
+
   /// 仅保存 ICS 文件（不分享）
   static Future<String> saveIcs(String icsContent, String filename) async {
     try {
-      final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/$filename');
-      await file.writeAsString(icsContent);
-      return file.path;
+      return await saveTempTextFile(
+        fileName: filename,
+        content: icsContent,
+      );
     } catch (e) {
       throw Exception('ICS 保存失败: $e');
     }

@@ -1,10 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/platform/file_export_helper.dart';
+import '../../../core/platform/local_file_image.dart';
 
 import 'backup/ai_backup_contributor.dart';
 import 'backup/appearance_backup_contributor.dart';
@@ -114,24 +113,18 @@ class BackupExportService {
     return baseData;
   }
 
-  /// 组装备份 JSON 并写入临时文件，返回文件路径。
-  /// 手动导出统一写入 legacyBackupFormat ('chilleast-backup')，确保老版本 main 亦可顺利手动导入。
-  static Future<String> writeBackupFile() async {
-    final data = await buildBackupData(format: legacyBackupFormat);
-    final tempDir = await getTemporaryDirectory();
-    final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
-    final file = File('${tempDir.path}/chilleast-backup-$stamp.json');
-    await file.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(data),
-    );
-    return file.path;
-  }
-
-  /// 导出并调起系统分享。返回分享的文件路径。
+  /// 导出并调起系统分享（Web 端触发浏览器下载）。返回分享的文件名或路径。
   static Future<String> exportAndShare({String? shareText}) async {
-    final path = await writeBackupFile();
-    await Share.shareXFiles([XFile(path)], text: shareText);
-    return path;
+    final data = await buildBackupData(format: legacyBackupFormat);
+    final stamp = DateTime.now().toIso8601String().replaceAll(':', '-');
+    final fileName = 'chilleast-backup-$stamp.json';
+    await exportAndShareTextFile(
+      fileName: fileName,
+      content: const JsonEncoder.withIndent('  ').convert(data),
+      mimeType: 'application/json',
+      text: shareText,
+    );
+    return fileName;
   }
 
   /// 解析并校验备份 JSON 文本，返回备份 Map。
@@ -160,11 +153,11 @@ class BackupExportService {
 
   /// 读取备份文件并解析校验。
   static Future<Map<String, dynamic>> readBackupFile(String path) async {
-    final file = File(path);
-    if (!await file.exists()) {
+    final bytes = await readLocalFileBytes(path);
+    if (bytes == null) {
       throw const FormatException('备份文件不存在');
     }
-    return parseBackupJson(await file.readAsString());
+    return parseBackupJson(utf8.decode(bytes));
   }
 
   /// 将备份数据写回 SharedPreferences / 文档目录文件 / SecureStorage。

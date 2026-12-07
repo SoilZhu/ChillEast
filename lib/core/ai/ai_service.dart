@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
+import '../adapters/host_ports_adapters.dart';
 import '../mcp/services/mcp_tool_registry.dart';
+import '../network/server_api_client.dart';
+import '../storage/local_key_value_store.dart';
 import 'services/ai_memory_storage.dart';
 
 /// AI Message model
@@ -61,6 +65,45 @@ class AiAssistantService {
       },
     ),
   );
+
+  final ServerApiClient _webProxyClient = ServerApiClient(
+    baseUrl: kDefaultServerBaseUrl,
+    keyValueStore:
+        const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+  );
+
+  Future<Response<dynamic>> _sendAiRequest({
+    required String method,
+    required String url,
+    required Map<String, String> headers,
+    dynamic data,
+  }) async {
+    if (!kIsWeb) {
+      return _dio.request<dynamic>(
+        url,
+        data: data,
+        options: Options(method: method, headers: headers),
+      );
+    }
+
+    final token = await _webProxyClient.getSessionToken();
+    final response = await _webProxyClient.dio.post<dynamic>(
+      '/api/ai/proxy',
+      data: <String, dynamic>{
+        'url': url,
+        'method': method,
+        'headers': headers,
+        if (data != null) 'body': data,
+      },
+      options: Options(
+        headers: <String, dynamic>{
+          if (token != null && token.isNotEmpty) 'X-Client-Session': token,
+        },
+        validateStatus: (_) => true,
+      ),
+    );
+    return response;
+  }
 
   /// 默认配置：走自建 Cloudflare Worker 中转，运营商 / 模型在 Worker 端切换，
   /// App 无需发版。部署后把 Worker 地址填到 `_fallbackApiUrl`，
@@ -327,16 +370,15 @@ $weekInfo$memorySection
 
       Response response;
       try {
-        response = await _dio.post(
-          effectiveEndpoint,
+        response = await _sendAiRequest(
+          method: 'POST',
+          url: effectiveEndpoint,
           data: requestData,
-          options: Options(
-            headers: {
-              'Authorization': 'Bearer $effectiveApiKey',
-              'api-key': effectiveApiKey,
-              'Content-Type': 'application/json',
-            },
-          ),
+          headers: {
+            'Authorization': 'Bearer $effectiveApiKey',
+            'api-key': effectiveApiKey,
+            'Content-Type': 'application/json',
+          },
         );
       } on DioException catch (e) {
         final statusCode = e.response?.statusCode;
@@ -465,14 +507,13 @@ $weekInfo$memorySection
     _logger.d('Fetching models from $modelsEndpoint');
 
     try {
-      final response = await _dio.get(
-        modelsEndpoint,
-        options: Options(
-          headers: {
-            'Authorization': 'Bearer $effectiveApiKey',
-            'api-key': effectiveApiKey,
-          },
-        ),
+      final response = await _sendAiRequest(
+        method: 'GET',
+        url: modelsEndpoint,
+        headers: {
+          'Authorization': 'Bearer $effectiveApiKey',
+          'api-key': effectiveApiKey,
+        },
       );
 
       if (response.statusCode != 200) {
@@ -567,16 +608,15 @@ $weekInfo$memorySection
 
     final stopwatch = Stopwatch()..start();
     try {
-      final response = await _dio.post(
-        effectiveEndpoint,
+      final response = await _sendAiRequest(
+        method: 'POST',
+        url: effectiveEndpoint,
         data: requestData,
-        options: Options(
-          headers: {
-            'Authorization': 'Bearer $effectiveApiKey',
-            'api-key': effectiveApiKey,
-            'Content-Type': 'application/json',
-          },
-        ),
+        headers: {
+          'Authorization': 'Bearer $effectiveApiKey',
+          'api-key': effectiveApiKey,
+          'Content-Type': 'application/json',
+        },
       );
       stopwatch.stop();
 

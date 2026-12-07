@@ -1,6 +1,8 @@
 import 'package:chilleast_core/chilleast_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../network/server_api_client.dart';
 import '../storage/local_key_value_store.dart';
 import '../utils/app_logger.dart';
 import '../utils/secure_storage_helper.dart';
@@ -81,8 +83,12 @@ final credentialStoreProvider = Provider<CredentialStore>((ref) {
 /// Riverpod provider for [CampusLogger] backed by [AppLogger].
 final campusLoggerProvider = Provider<CampusLogger>((ref) => appCampusLogger);
 
-/// Riverpod provider for [AuthGateway] backed by [HunauAuthGateway].
+/// Riverpod provider for [AuthGateway] backed by [HunauAuthGateway] on IO
+/// or [ServerAuthGateway] on Web.
 final authGatewayProvider = Provider<AuthGateway>((ref) {
+  if (kIsWeb) {
+    return ServerAuthGateway(ref.watch(serverApiClientProvider));
+  }
   final logger = ref.watch(campusLoggerProvider);
   return HunauAuthGateway(
     clientFactory: (jar) => CampusHttpClient(cookieJar: jar, logger: logger),
@@ -90,7 +96,16 @@ final authGatewayProvider = Provider<AuthGateway>((ref) {
 });
 
 /// Riverpod provider for the unified [CampusApi] composition root.
+/// On Web, routes all 19 gateways through `chilleast-server`.
 final campusApiProvider = Provider<CampusApi>((ref) {
+  if (kIsWeb) {
+    return ServerCampusApi(
+      serverClient: ref.watch(serverApiClientProvider),
+      keyValueStore: ref.watch(keyValueStoreProvider),
+      credentialStore: ref.watch(credentialStoreProvider),
+      logger: ref.watch(campusLoggerProvider),
+    );
+  }
   return CampusApi(
     keyValueStore: ref.watch(keyValueStoreProvider),
     authGateway: ref.watch(authGatewayProvider),

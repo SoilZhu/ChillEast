@@ -1,10 +1,8 @@
-import 'dart:io';
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/contracts/backup_contracts.dart';
-import '../../../core/utils/atomic_storage_helper.dart';
+import '../../../core/platform/text_file_store.dart';
 import '../models/course_model.dart';
 import '../models/timetable_rule_model.dart';
 
@@ -32,17 +30,12 @@ class TimetableStorage {
   static const String manualFirstWeekMondayKey =
       'timetable_first_week_monday_manual';
 
-  /// 获取课表文件对象
-  Future<File> _getFile() async {
-    final directory = await getApplicationDocumentsDirectory();
-    return File('${directory.path}/$_fileName');
-  }
+  static const _store = TextFileStore(logTag: 'TimetableStorage');
 
   /// 检查是否存在本地课表
   Future<bool> hasLocalTimetable() async {
     try {
-      final file = await _getFile();
-      return file.exists();
+      return await _store.exists(_fileName);
     } catch (e) {
       return false;
     }
@@ -51,8 +44,7 @@ class TimetableStorage {
   /// 保存 ICS 文件
   Future<void> saveTimetable(String icsContent) async {
     try {
-      final file = await _getFile();
-      await AtomicStorageHelper.atomicWriteString(file, icsContent);
+      await _store.writeString(_fileName, icsContent);
       onDirty?.call();
     } catch (e) {
       throw Exception('保存课表失败: $e');
@@ -62,40 +54,28 @@ class TimetableStorage {
   /// 读取 ICS 文件
   Future<String?> readTimetable() async {
     try {
-      final file = await _getFile();
-      if (await file.exists()) {
-        return file.readAsString();
-      }
-      return null;
+      return await _store.readString(_fileName);
     } catch (e) {
       return null;
     }
   }
 
+  /// 读取 ICS 内容（跨平台分享/导出用）
+  Future<String?> readTimetableIcsContent() => readTimetable();
+
   /// 删除课表文件
   Future<void> deleteTimetable() async {
     try {
-      final file = await _getFile();
-      if (await file.exists()) {
-        await file.delete();
-      }
-      final tmp = File('${file.path}.tmp');
-      if (await tmp.exists()) {
-        await tmp.delete();
-      }
+      await _store.deleteWithBackups(_fileName);
     } catch (e) {
       // 忽略删除失败
     }
   }
 
-  /// 获取课表文件路径（用于分享）
+  /// 获取课表文件路径（用于分享，Web 端返回 null）
   Future<String?> getTimetableFilePath() async {
     try {
-      final file = await _getFile();
-      if (await file.exists()) {
-        return file.path;
-      }
-      return null;
+      return await _store.resolvePathIfAvailable(_fileName);
     } catch (e) {
       return null;
     }
@@ -107,17 +87,13 @@ class TimetableStorage {
     required DateTime firstWeekMonday,
   }) async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final metaFile = File('${directory.path}/$_metaFileName');
-
       final metadata = {
         'semester': semester,
         'firstWeekMonday': firstWeekMonday.toIso8601String(),
         'savedAt': DateTime.now().toIso8601String(),
       };
 
-      await AtomicStorageHelper.atomicWriteString(
-          metaFile, jsonEncode(metadata));
+      await _store.writeString(_metaFileName, jsonEncode(metadata));
       onDirty?.call();
     } catch (e) {
       throw Exception('保存课表元数据失败: $e');
@@ -127,10 +103,9 @@ class TimetableStorage {
   /// 读取课表元数据
   Future<Map<String, dynamic>?> readMetadata() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final metaFile = File('${directory.path}/$_metaFileName');
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(metaFile,
-          logTag: 'TimetableStorage.metadata');
+      final decoded = await const TextFileStore(
+        logTag: 'TimetableStorage.metadata',
+      ).readJsonWithRecovery(_metaFileName);
       if (decoded is Map) {
         return Map<String, dynamic>.from(decoded);
       }
@@ -143,15 +118,7 @@ class TimetableStorage {
   /// 删除课表元数据
   Future<void> deleteMetadata() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final metaFile = File('${directory.path}/$_metaFileName');
-      if (await metaFile.exists()) {
-        await metaFile.delete();
-      }
-      final tmp = File('${metaFile.path}.tmp');
-      if (await tmp.exists()) {
-        await tmp.delete();
-      }
+      await _store.deleteWithBackups(_metaFileName);
     } catch (e) {
       // 忽略删除失败
     }
@@ -160,10 +127,8 @@ class TimetableStorage {
   /// 保存课程列表（JSON）
   Future<void> saveCourseList(List<CourseModel> courses) async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_courseListFileName');
       final jsonList = courses.map((c) => c.toJson()).toList();
-      await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
+      await _store.writeString(_courseListFileName, jsonEncode(jsonList));
       onDirty?.call();
     } catch (e) {
       throw Exception('保存课程列表失败: $e');
@@ -173,10 +138,9 @@ class TimetableStorage {
   /// 读取课程列表（JSON）
   Future<List<CourseModel>> readCourseList() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_courseListFileName');
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(file,
-          logTag: 'TimetableStorage.courseList');
+      final decoded = await const TextFileStore(
+        logTag: 'TimetableStorage.courseList',
+      ).readJsonWithRecovery(_courseListFileName);
       if (decoded is List) {
         return decoded
             .whereType<Map>()
@@ -192,15 +156,7 @@ class TimetableStorage {
   /// 删除课程列表
   Future<void> deleteCourseList() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_courseListFileName');
-      if (await file.exists()) {
-        await file.delete();
-      }
-      final tmp = File('${file.path}.tmp');
-      if (await tmp.exists()) {
-        await tmp.delete();
-      }
+      await _store.deleteWithBackups(_courseListFileName);
     } catch (e) {
       // 忽略
     }
@@ -209,10 +165,8 @@ class TimetableStorage {
   /// 保存原始课程列表（未应用规则的教务原始数据）
   Future<void> saveRawCourseList(List<CourseModel> courses) async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_rawCourseListFileName');
       final jsonList = courses.map((c) => c.toJson()).toList();
-      await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
+      await _store.writeString(_rawCourseListFileName, jsonEncode(jsonList));
       onDirty?.call();
     } catch (e) {
       throw Exception('保存原始课程列表失败: $e');
@@ -222,9 +176,7 @@ class TimetableStorage {
   /// 是否存在原始课程列表文件（未应用规则的教务原始数据）
   Future<bool> hasRawCourseList() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_rawCourseListFileName');
-      return file.exists();
+      return await _store.exists(_rawCourseListFileName);
     } catch (e) {
       return false;
     }
@@ -235,10 +187,9 @@ class TimetableStorage {
   /// 调用方需要自行决定缺失时的迁移策略，避免把已应用规则的数据写回基准。
   Future<List<CourseModel>> readRawCourseList() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_rawCourseListFileName');
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(file,
-          logTag: 'TimetableStorage.rawCourseList');
+      final decoded = await const TextFileStore(
+        logTag: 'TimetableStorage.rawCourseList',
+      ).readJsonWithRecovery(_rawCourseListFileName);
       if (decoded is List) {
         return decoded
             .whereType<Map>()
@@ -255,15 +206,7 @@ class TimetableStorage {
   /// 删除原始课程列表
   Future<void> deleteRawCourseList() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_rawCourseListFileName');
-      if (await file.exists()) {
-        await file.delete();
-      }
-      final tmp = File('${file.path}.tmp');
-      if (await tmp.exists()) {
-        await tmp.delete();
-      }
+      await _store.deleteWithBackups(_rawCourseListFileName);
     } catch (e) {
       // 忽略
     }
@@ -272,10 +215,8 @@ class TimetableStorage {
   /// 保存规则列表
   Future<void> saveRules(List<TimetableRule> rules) async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_rulesFileName');
       final jsonList = rules.map((r) => r.toJson()).toList();
-      await AtomicStorageHelper.atomicWriteString(file, jsonEncode(jsonList));
+      await _store.writeString(_rulesFileName, jsonEncode(jsonList));
       onDirty?.call();
     } catch (e) {
       throw Exception('保存课表规则失败: $e');
@@ -285,10 +226,9 @@ class TimetableStorage {
   /// 读取规则列表
   Future<List<TimetableRule>> readRules() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_rulesFileName');
-      final decoded = await AtomicStorageHelper.readJsonWithRecovery(file,
-          logTag: 'TimetableStorage.rules');
+      final decoded = await const TextFileStore(
+        logTag: 'TimetableStorage.rules',
+      ).readJsonWithRecovery(_rulesFileName);
       if (decoded is List) {
         return decoded
             .whereType<Map>()
@@ -304,15 +244,7 @@ class TimetableStorage {
   /// 删除规则文件
   Future<void> deleteRules() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/$_rulesFileName');
-      if (await file.exists()) {
-        await file.delete();
-      }
-      final tmp = File('${file.path}.tmp');
-      if (await tmp.exists()) {
-        await tmp.delete();
-      }
+      await _store.deleteWithBackups(_rulesFileName);
     } catch (e) {
       // 忽略
     }

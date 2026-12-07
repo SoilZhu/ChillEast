@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../core/platform/platform_info.dart';
 
 import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:flutter/foundation.dart';
@@ -11,6 +11,7 @@ import '../app_settings_bootstrap.dart';
 import '../../core/adapters/host_ports_adapters.dart';
 import '../../core/network/cookie_manager.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/network/server_api_client.dart';
 import '../../core/services/analytics_service.dart';
 import '../../core/services/background_worker.dart';
 import '../../core/services/live_scheduler.dart';
@@ -67,7 +68,7 @@ final startupTasksProvider = Provider<StartupTasks>((ref) {
 
 /// Android Photo Picker 配置（非 Android 平台直接跳过）。
 Future<void> configurePlatformPickers() async {
-  if (!Platform.isAndroid) return;
+  if (!AppPlatform.isAndroid) return;
   final picker = ImagePickerPlatform.instance;
   if (picker is ImagePickerAndroid) {
     picker.useAndroidPhotoPicker = true;
@@ -87,15 +88,31 @@ Future<void> initializeDateFormats() => Future.wait([
 
 /// Shared network & core API instances initialized before [runApp] and bound
 /// into [ProviderScope] via `buildAppProviderOverrides()`.
-final core.CampusApi startupCampusApi = core.CampusApi(
-  keyValueStore: const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
-  authGateway: core.HunauAuthGateway(
-    clientFactory: (jar) =>
-        core.CampusHttpClient(cookieJar: jar, logger: appCampusLogger),
-  ),
-  credentialStore: SecureStorageCredentialStore(SecureStorageHelper()),
+final core.ServerApiClient startupServerClient = core.ServerApiClient(
+  baseUrl: kDefaultServerBaseUrl,
+  keyValueStore:
+      const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
   logger: appCampusLogger,
 );
+
+final core.CampusApi startupCampusApi = kIsWeb
+    ? core.ServerCampusApi(
+        serverClient: startupServerClient,
+        keyValueStore:
+            const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+        credentialStore: SecureStorageCredentialStore(SecureStorageHelper()),
+        logger: appCampusLogger,
+      )
+    : core.CampusApi(
+        keyValueStore:
+            const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+        authGateway: core.HunauAuthGateway(
+          clientFactory: (jar) =>
+              core.CampusHttpClient(cookieJar: jar, logger: appCampusLogger),
+        ),
+        credentialStore: SecureStorageCredentialStore(SecureStorageHelper()),
+        logger: appCampusLogger,
+      );
 
 final AppCookieManager startupCookieManager = AppCookieManager(
   campusCookieJar: startupCampusApi.cookieJar,

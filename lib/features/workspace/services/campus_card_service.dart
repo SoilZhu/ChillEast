@@ -16,7 +16,7 @@ export 'package:chilleast_core/chilleast_core.dart'
         WeChatPayStatusResult;
 
 final campusCardServiceProvider = Provider((ref) => CampusCardService(
-      gateway: ref.watch(campusApiProvider).campusCard as CampusCardGatewayImpl,
+      gateway: ref.watch(campusApiProvider).campusCard,
       keyValueStore: ref.watch(keyValueStoreProvider),
     ));
 
@@ -25,8 +25,8 @@ class CampusCardService {
   final DioClient _dioClient;
   final AppCookieManager _cookieManager;
   final KeyValueStore _keyValueStore;
-  CampusCardGatewayImpl? _gatewayCache;
-  CampusCardGatewayImpl? _storageGatewayCache;
+  CampusCardGateway? _gatewayCache;
+  CampusCardGateway? _storageGatewayCache;
 
   static const Duration _paymentCodeTtl = Duration(seconds: 55);
   Map<String, dynamic>? _cachedPaymentCode;
@@ -36,14 +36,14 @@ class CampusCardService {
     DioClient? dioClient,
     AppCookieManager? cookieManager,
     KeyValueStore? keyValueStore,
-    CampusCardGatewayImpl? gateway,
+    CampusCardGateway? gateway,
   })  : _dioClient = dioClient ?? DioClient(),
         _cookieManager = cookieManager ?? AppCookieManager(),
         _keyValueStore = keyValueStore ??
             const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
         _gatewayCache = gateway;
 
-  CampusCardGatewayImpl _buildGateway(Dio dio) => CampusCardGatewayImpl(
+  CampusCardGateway _buildGateway(Dio dio) => CampusCardGatewayImpl(
         dio: dio,
         keyValueStore: _keyValueStore,
         logger: appCampusLogger,
@@ -53,12 +53,12 @@ class CampusCardService {
         ).clearDomainCookies(),
       );
 
-  CampusCardGatewayImpl get gateway =>
+  CampusCardGateway get gateway =>
       _gatewayCache ??= _buildGateway(_dioClient.dio);
 
   // Persistence-only callers (e.g. CampusCardCacheNotifier, logout cleanup,
   // widget tests) must not fail when DioClient has not been initialized.
-  CampusCardGatewayImpl get _storageGateway =>
+  CampusCardGateway get _storageGateway =>
       _gatewayCache ?? (_storageGatewayCache ??= _buildGateway(Dio()));
 
   String? get openid => _gatewayCache?.openid;
@@ -89,7 +89,14 @@ class CampusCardService {
     return (60 - DateTime.now().difference(at).inSeconds).clamp(0, 60);
   }
 
-  Future<String?> authenticate() => gateway.ensureAuthenticated();
+  Future<String?> authenticate() async {
+    final gw = gateway;
+    if (gw is CampusCardGatewayImpl) {
+      return gw.ensureAuthenticated();
+    }
+    await gw.fetchRechargeInfo();
+    return gw.openid;
+  }
 
   Future<Map<String, dynamic>> fetchPaymentCode({
     bool isRetry = false,
@@ -119,8 +126,14 @@ class CampusCardService {
   }) =>
       gateway.fetchRechargeInfo(forceRefresh: forceRefresh || isRetry);
 
-  Future<String?> ensureCardPayAuthenticated({bool force = false}) =>
-      gateway.ensureAuthenticated(force: force);
+  Future<String?> ensureCardPayAuthenticated({bool force = false}) async {
+    final gw = gateway;
+    if (gw is CampusCardGatewayImpl) {
+      return gw.ensureAuthenticated(force: force);
+    }
+    await gw.fetchRechargeInfo(forceRefresh: force);
+    return gw.openid;
+  }
 
   Future<String> getAlipayForm(double amount) => gateway.getAlipayForm(amount);
 

@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -25,7 +27,11 @@ class _BusTrackingScreenState extends State<BusTrackingScreen> {
   @override
   void initState() {
     super.initState();
-    _fetchLocationAndLoad();
+    if (!kIsWeb) {
+      _fetchLocationAndLoad();
+    } else {
+      _isLoading = false;
+    }
   }
 
   Future<void> _fetchLocationAndLoad() async {
@@ -105,6 +111,37 @@ class _BusTrackingScreenState extends State<BusTrackingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return Scaffold(
+        appBar: AppBar(title: Text(context.l10n.funcBus)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.directions_bus_rounded, size: 56),
+                const SizedBox(height: 16),
+                const Text(
+                  'Web 端受浏览器安全策略限制，请在新标签页打开校车定位页面',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(AppConstants.schoolBusUrl),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: const Text('打开校车定位'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(

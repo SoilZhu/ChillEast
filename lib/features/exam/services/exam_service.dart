@@ -10,9 +10,9 @@ export 'package:chilleast_core/chilleast_core.dart' show ExamDetailInfo;
 class ExamService {
   final Dio? _dioOverride;
   final DioClient? _dioClient;
-  ExamGatewayImpl? _gatewayCache;
+  ExamGateway? _gatewayCache;
 
-  ExamService({dynamic dioClient, ExamGatewayImpl? gateway})
+  ExamService({dynamic dioClient, ExamGateway? gateway})
       : _dioOverride = dioClient is Dio ? dioClient : null,
         _dioClient = (gateway != null || dioClient is Dio)
             ? null
@@ -27,7 +27,7 @@ class ExamService {
   static const Map<String, String> examDetailHeaders =
       ExamGatewayImpl.examDetailHeaders;
 
-  ExamGatewayImpl get _gateway => _gatewayCache ??= ExamGatewayImpl(
+  ExamGateway get _gateway => _gatewayCache ??= ExamGatewayImpl(
         dio: _dioOverride ?? _dioClient!.dio,
         logger: appCampusLogger,
       );
@@ -54,11 +54,14 @@ class ExamService {
   Future<({String html, String finalUrl})?> fetchExamDetailContent(
     String taskUrl, {
     Dio? dioClient,
-  }) {
+  }) async {
     final gw = dioClient != null
         ? ExamGatewayImpl(dio: dioClient, logger: appCampusLogger)
         : _gateway;
-    return gw.fetchExamDetailContent(taskUrl);
+    if (gw is ExamGatewayImpl) {
+      return gw.fetchExamDetailContent(taskUrl);
+    }
+    return null;
   }
 
   Future<List<ExamScheduleModel>> fetchExams({

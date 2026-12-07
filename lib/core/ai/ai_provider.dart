@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import '../platform/local_file_image.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
@@ -321,9 +321,8 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
 
     if (imagePath != null && imagePath.isNotEmpty) {
       AiAssistantNotifier.onImageAttached?.call(imagePath);
-      final file = File(imagePath);
-      if (await file.exists()) {
-        final bytes = await file.readAsBytes();
+      final bytes = await readLocalFileBytes(imagePath);
+      if (bytes != null) {
         final base64String = base64Encode(bytes);
         final mimeType = _getMimeType(imagePath);
         final dataUri = 'data:$mimeType;base64,$base64String';

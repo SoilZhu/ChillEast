@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/platform/local_file_image.dart';
 
 /// Overridable hook for XGXT CAS re-login, wired at app startup so
 /// `features/leave` never imports `features/xgxt`.
@@ -80,7 +79,7 @@ class LeaveService {
     List<int>? bytes;
     String? fileName;
     if (attachmentPath != null && attachmentPath.isNotEmpty) {
-      bytes = await File(attachmentPath).readAsBytes();
+      bytes = await readLocalFileBytes(attachmentPath);
       fileName = p.basename(attachmentPath);
     }
     return _wrap(() => _gateway.submit(

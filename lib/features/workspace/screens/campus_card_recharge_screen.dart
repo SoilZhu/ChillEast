@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +33,10 @@ class _CampusCardRechargeScreenState extends ConsumerState<CampusCardRechargeScr
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) {
+      _isLoading = false;
+      return;
+    }
     WidgetsBinding.instance.addObserver(this);
     final cached = ref.read(campusCardCacheProvider).valueOrNull ??
         ref.read(campusCardServiceProvider).cachedInfo;
@@ -135,6 +140,23 @@ class _CampusCardRechargeScreenState extends ConsumerState<CampusCardRechargeScr
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(
+            context.l10n.campusCardRecharge,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.maybePop(context),
+          ),
+        ),
+        body: const Center(
+          child: Text('Web 端暂不支持校园卡充值，请使用手机端 App'),
+        ),
+      );
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const themeColor = Color(0xFF1677FF); // Alipay Blue for consistency
     const primaryColor = Color(AppConstants.primaryColorValue);

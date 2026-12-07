@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -99,8 +101,20 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     final authState = ref.watch(authStateProvider);
     final isLoggedIn = authState.status == AuthStatus.authenticated;
     final config = ref.watch(workspaceFunctionsConfigProvider);
-    final visibleItems =
-        config.functionItems.where((item) => item.isVisible).toList();
+    const webHiddenIds = <String>{
+      'recharge',
+      'ehall',
+      'xgxt',
+      'teaching_eval',
+      'gym',
+      'campus_card',
+      'physical_test',
+      'info_portal',
+    };
+    final visibleItems = config.functionItems
+        .where((item) =>
+            item.isVisible && (!kIsWeb || !webHiddenIds.contains(item.id)))
+        .toList();
     final hiddenGroups = config.hiddenFunctionGroups.toSet();
     final groupOrder = config.functionGroupOrder;
     final allGroups = config.groups;
@@ -170,6 +184,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
               });
             },
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   flex: 1,
@@ -274,6 +289,12 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             : _showLoginDialog();
         break;
       case 'recharge':
+        if (kIsWeb) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Web 端暂不支持校园卡充值')),
+          );
+          break;
+        }
         isLoggedIn
             ? _navigateToRoute('/recharge', id: id)
             : _showLoginDialog();
@@ -450,12 +471,26 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         }
         break;
       case 'bus':
+        if (kIsWeb) {
+          await launchUrl(
+            Uri.parse(AppConstants.schoolBusUrl),
+            mode: LaunchMode.externalApplication,
+          );
+          break;
+        }
         _navigateToRoute('/bus', id: id);
         break;
       case 'campus_bus_route':
         _navigateToRoute('/campus_bus_route', id: id);
         break;
       case 'cs_bus':
+        if (kIsWeb) {
+          await launchUrl(
+            Uri.parse(AppConstants.changshaBusUrl),
+            mode: LaunchMode.externalApplication,
+          );
+          break;
+        }
         final csBusTitle = context.l10n.funcCsBus;
         final needLocationMsg = context.l10n.needLocationForBus;
         final hasPermission = await LocationHelper.requestPermission();

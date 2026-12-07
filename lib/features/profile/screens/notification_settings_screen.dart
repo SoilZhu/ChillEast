@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../../core/platform/platform_info.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +60,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
       ),
       body: ListView(
         children: [
-          if (Platform.isAndroid) ...const [
+          if (AppPlatform.isAndroid) ...const [
             LiveNotificationSection(kind: LiveNotificationKind.courseLive),
             LiveNotificationSection(kind: LiveNotificationKind.flymeLive),
           ],

@@ -1,10 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import '../../../core/contracts/backup_contracts.dart';
-import '../../../core/utils/atomic_storage_helper.dart';
+import '../../../core/platform/text_file_store.dart';
 import '../models/course_reminder_rule.dart';
 
 final courseReminderStorageProvider = Provider<CourseReminderStorage>(
@@ -20,21 +18,13 @@ class CourseReminderStorage {
   CourseReminderStorage({this.onDirty});
 
   static const String _rulesFileName = 'course_reminder_rules.json';
-
-  Future<File> _getFile() async {
-    final directory = await getApplicationDocumentsDirectory();
-    return File('${directory.path}/$_rulesFileName');
-  }
+  static const _store = TextFileStore(logTag: 'CourseReminderStorage');
 
   /// 读取所有自定义课程提醒规则
   Future<List<CourseReminderRule>> readRules() async {
     try {
-      final file = await _getFile();
-      if (!await file.exists()) {
-        return [];
-      }
-      final content = await file.readAsString();
-      if (content.trim().isEmpty) return [];
+      final content = await _store.readString(_rulesFileName);
+      if (content == null || content.trim().isEmpty) return [];
 
       final List<dynamic> jsonList = jsonDecode(content);
       return jsonList
@@ -49,12 +39,8 @@ class CourseReminderStorage {
   /// 保存所有规则
   Future<void> saveRules(List<CourseReminderRule> rules) async {
     try {
-      final file = await _getFile();
       final jsonList = rules.map((r) => r.toJson()).toList();
-      await AtomicStorageHelper.atomicWriteString(
-        file,
-        jsonEncode(jsonList),
-      );
+      await _store.writeString(_rulesFileName, jsonEncode(jsonList));
       onDirty?.call();
     } catch (e) {
       debugPrint('⚠️ 保存课程提醒规则失败: $e');
@@ -115,14 +101,7 @@ class CourseReminderStorage {
   /// 清空所有规则
   Future<void> clearRules() async {
     try {
-      final file = await _getFile();
-      if (await file.exists()) {
-        await file.delete();
-      }
-      final tmp = File('${file.path}.tmp');
-      if (await tmp.exists()) {
-        await tmp.delete();
-      }
+      await _store.deleteWithBackups(_rulesFileName);
       onDirty?.call();
     } catch (e) {
       debugPrint('⚠️ 清空课程提醒规则失败: $e');

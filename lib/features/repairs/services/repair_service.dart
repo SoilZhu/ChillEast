@@ -1,10 +1,8 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/cookie_manager.dart';
@@ -82,10 +80,7 @@ class RepairService {
         getRealName: () => auth.realName,
         getUsername: () => auth.username,
         reauthenticate: _reauthenticate,
-        clearDomainCookies: () => _cookieManager.dioCookieJar.delete(
-          Uri.parse(baseUrl),
-          true,
-        ),
+        clearDomainCookies: () => _cookieManager.clearDomainCookies(baseUrl),
       );
 
   Future<T> _wrap<T>(Future<T> Function() fn) async {
@@ -139,11 +134,10 @@ class RepairService {
 
   Future<RepairAttachment> uploadAttachment(
     RepairFormSession session,
-    RepairField field,
-    File file,
-  ) async {
-    final bytes = await file.readAsBytes();
-    final fileName = p.basename(file.path);
+    RepairField field, {
+    required List<int> bytes,
+    required String fileName,
+  }) async {
     return _wrap(() => _gateway.uploadAttachment(
           session,
           field,

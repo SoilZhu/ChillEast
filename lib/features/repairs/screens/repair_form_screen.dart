@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -290,10 +289,12 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
 
       setState(() => _uploading[field.name] = true);
       final service = ref.read(repairServiceProvider);
+      final bytes = await picked.readAsBytes();
       final attachment = await service.uploadAttachment(
         _session!,
         field,
-        File(picked.path),
+        bytes: bytes,
+        fileName: picked.name,
       );
       if (!mounted) return;
       setState(() {
