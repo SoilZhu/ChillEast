@@ -184,6 +184,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
               });
             },
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   flex: 1,
