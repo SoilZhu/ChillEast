@@ -14,6 +14,7 @@ class SemesterReportPalette {
   static const Color pink = Color(0xFFC2185B);
   static const Color deepPurple = Color(0xFF512DA8);
   static const Color green = Color(0xFF388E3C);
+  static const Color cyan = Color(0xFF0097A7);
   static const Color posterFallback = Color(0xFF0C382C);
 }
 
@@ -171,6 +172,8 @@ class SemesterReportLongPoster extends StatelessWidget {
     final tx = data.transactionStats;
     final repair = data.repairStats;
     final library = data.libraryStats;
+    final homework = data.homeworkStats;
+    final notice = data.noticeStats;
 
     return Container(
       width: 420,
@@ -296,6 +299,30 @@ class SemesterReportLongPoster extends StatelessWidget {
               unit: '次',
               fontSize: 56,
               subtitle: '累计泡馆 ${library.totalHours.toStringAsFixed(1)} 小时',
+            ),
+          ],
+          if (homework != null || notice != null) ...[
+            _posterDivider(),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (homework != null)
+                  Expanded(
+                    child: _compactStat(
+                      label: '完成作业',
+                      value: '${homework.completedCount}',
+                      unit: '项',
+                    ),
+                  ),
+                if (notice != null)
+                  Expanded(
+                    child: _compactStat(
+                      label: '收到通知',
+                      value: '${notice.totalCount}',
+                      unit: '条',
+                    ),
+                  ),
+              ],
             ),
           ],
           _posterDivider(),

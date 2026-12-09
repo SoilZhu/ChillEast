@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/platform/file_export_helper.dart';
+import '../../../core/state/auth_state.dart';
 import '../models/semester_report_models.dart';
 import '../providers/semester_report_provider.dart';
 import '../widgets/semester_report_slides.dart';
@@ -50,7 +51,9 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
 
     try {
       final collector = ref.read(semesterReportCollectorProvider);
+      final studentId = ref.read(authStateProvider).username;
       final data = await collector.collect(
+        studentId: studentId,
         onProgress: (msg) {
           if (mounted) {
             setState(() => _loadingStage = msg);
@@ -187,6 +190,36 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
             value: '${library.reserveCount}',
             unit: '次预约',
             subtitle: '累计泡馆 ${library.totalHours.toStringAsFixed(1)} 小时',
+          ),
+        ),
+      );
+    }
+
+    final homework = data.homeworkStats;
+    if (homework != null) {
+      slides.add(
+        ReportStorySlide(
+          backgroundColor: SemesterReportPalette.green,
+          title: '这一学期\n你一共完成了',
+          body: ReportBigMetric(
+            value: '${homework.completedCount}',
+            unit: '项作业',
+            subtitle: '共统计到 ${homework.totalCount} 项课程任务',
+          ),
+        ),
+      );
+    }
+
+    final notice = data.noticeStats;
+    if (notice != null) {
+      slides.add(
+        ReportStorySlide(
+          backgroundColor: SemesterReportPalette.cyan,
+          title: '这一学期\n一共收到了',
+          body: ReportBigMetric(
+            value: '${notice.totalCount}',
+            unit: '条通知',
+            subtitle: '已读 ${notice.readCount} 条（${notice.readPercent}%）',
           ),
         ),
       );

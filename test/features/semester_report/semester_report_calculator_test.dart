@@ -205,4 +205,102 @@ void main() {
       expect(stats.totalHours, closeTo(1.5, 0.001));
     });
   });
+
+  group('SemesterReportCalculator.computeHomeworkStats', () {
+    test('counts completed and archived homework within semester window', () {
+      final items = [
+        HomeworkModel(
+          id: 'h1',
+          courseName: '高等数学',
+          title: '第一次作业',
+          status: HomeworkStatus.completed,
+          studentId: '2026001',
+          createdAt: DateTime(2026, 10, 1),
+        ),
+        HomeworkModel(
+          id: 'h2',
+          courseName: '大学英语',
+          title: '第二次作业',
+          status: HomeworkStatus.archived,
+          studentId: '2026001',
+          endTime: DateTime(2026, 11, 1),
+        ),
+        HomeworkModel(
+          id: 'h3',
+          courseName: '线性代数',
+          title: '待完成作业',
+          status: HomeworkStatus.pending,
+          studentId: '2026001',
+          endTime: DateTime(2026, 12, 20),
+        ),
+        HomeworkModel(
+          id: 'h4',
+          courseName: '上学期课程',
+          title: '旧作业',
+          status: HomeworkStatus.completed,
+          studentId: '2026001',
+          createdAt: DateTime(2026, 6, 1),
+        ),
+      ];
+
+      final stats = SemesterReportCalculator.computeHomeworkStats(
+        items,
+        startDate: DateTime(2026, 9, 1),
+        endDate: DateTime(2026, 12, 31),
+      );
+
+      expect(stats.totalCount, 3);
+      expect(stats.completedCount, 2);
+    });
+  });
+
+  group('SemesterReportCalculator.computeNoticeStats', () {
+    test('counts notices in window and calculates read count', () {
+      const messages = [
+        MessageModel(
+          idCode: 'm1',
+          title: '期中考试通知',
+          content: '',
+          createrName: '教务处',
+          sendTime: '2026-10-15 09:00',
+          isRead: true,
+          hasRedDot: false,
+          countAll: 100,
+          countRead: 80,
+        ),
+        MessageModel(
+          idCode: 'm2',
+          title: '选课通知',
+          content: '',
+          createrName: '教务处',
+          sendTime: '2026-11-20 14:30',
+          isRead: false,
+          hasRedDot: true,
+          countAll: 100,
+          countRead: 50,
+        ),
+        MessageModel(
+          idCode: 'm3',
+          title: '暑假放假通知',
+          content: '',
+          createrName: '校办',
+          sendTime: '2026-07-01 10:00',
+          isRead: true,
+          hasRedDot: false,
+          countAll: 100,
+          countRead: 99,
+        ),
+      ];
+
+      final stats = SemesterReportCalculator.computeNoticeStats(
+        messages,
+        startDate: DateTime(2026, 9, 1),
+        endDate: DateTime(2026, 12, 31),
+      );
+
+      expect(stats.totalCount, 2);
+      expect(stats.readCount, 1);
+      expect(stats.readPercent, 50);
+    });
+  });
 }

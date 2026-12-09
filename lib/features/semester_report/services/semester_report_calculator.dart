@@ -265,6 +265,64 @@ class SemesterReportCalculator {
     );
   }
 
+  /// 统计时间窗口内已完成的作业数（`completed` 或 `archived`）。
+  static SemesterHomeworkStats computeHomeworkStats(
+    List<HomeworkModel> items, {
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+
+    var totalCount = 0;
+    var completedCount = 0;
+    for (final item in items) {
+      final refTime = item.createdAt ?? item.endTime;
+      if (refTime != null &&
+          (refTime.isBefore(start) || refTime.isAfter(end))) {
+        continue;
+      }
+      totalCount += 1;
+      if (item.status == HomeworkStatus.completed ||
+          item.status == HomeworkStatus.archived) {
+        completedCount += 1;
+      }
+    }
+
+    return SemesterHomeworkStats(
+      completedCount: completedCount,
+      totalCount: totalCount,
+    );
+  }
+
+  /// 统计时间窗口内收到的通知数及已读数。
+  static SemesterNoticeStats computeNoticeStats(
+    List<MessageModel> messages, {
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+
+    var totalCount = 0;
+    var readCount = 0;
+    for (final msg in messages) {
+      final sent = _tryParseDateTime(msg.sendTime);
+      if (sent == null || sent.isBefore(start) || sent.isAfter(end)) {
+        continue;
+      }
+      totalCount += 1;
+      if (msg.isRead) {
+        readCount += 1;
+      }
+    }
+
+    return SemesterNoticeStats(
+      totalCount: totalCount,
+      readCount: readCount,
+    );
+  }
+
   /// 按自然月切分时间范围，避免校园卡流水单次查询跨度过大被截断或超时。
   static List<({String beginDate, String endDate})> splitMonthlyRanges(
     DateTime startDate,

@@ -60,6 +60,7 @@ class SemesterReportCollector {
   }
 
   Future<SemesterReportData> collect({
+    String? studentId,
     String? studentName,
     DateTime? now,
     void Function(String message)? onProgress,
@@ -120,11 +121,24 @@ class SemesterReportCollector {
       endDate: endDate,
       failedSections: failedSections,
     );
+    final homeworkFuture = _fetchHomework(
+      studentId: studentId,
+      startDate: startDate,
+      endDate: endDate,
+      failedSections: failedSections,
+    );
+    final noticeFuture = _fetchNotices(
+      startDate: startDate,
+      endDate: endDate,
+      failedSections: failedSections,
+    );
 
     final results = await Future.wait([
       transactionFuture,
       repairFuture,
       libraryFuture,
+      homeworkFuture,
+      noticeFuture,
     ]);
 
     return SemesterReportData(
@@ -137,6 +151,8 @@ class SemesterReportCollector {
       transactionStats: results[0] as SemesterTransactionStats?,
       repairStats: results[1] as SemesterRepairStats?,
       libraryStats: results[2] as SemesterLibraryStats?,
+      homeworkStats: results[3] as SemesterHomeworkStats?,
+      noticeStats: results[4] as SemesterNoticeStats?,
       failedSections: failedSections,
     );
   }
@@ -241,6 +257,81 @@ class SemesterReportCollector {
       );
     } catch (_) {
       failedSections.add('library');
+      return null;
+    }
+  }
+
+  Future<SemesterHomeworkStats?> _fetchHomework({
+    required String? studentId,
+    required DateTime startDate,
+    required DateTime endDate,
+    required List<String> failedSections,
+  }) async {
+    final uid = studentId?.trim() ?? '';
+    if (uid.isEmpty) return null;
+    try {
+      final items = await api.homework
+          .fetchHomeworkList(studentId: uid)
+          .timeout(domainTimeout);
+      return SemesterReportCalculator.computeHomeworkStats(
+        items,
+        startDate: startDate,
+        endDate: endDate,
+      );
+    } catch (_) {
+      failedSections.add('homework');
+      return null;
+    }
+  }
+
+  Future<SemesterNoticeStats?> _fetchNotices({
+    required DateTime startDate,
+    required DateTime endDate,
+    required List<String> failedSections,
+  }) async {
+    try {
+      final allMessages = <MessageModel>[];
+      final seenIds = <String>{};
+      String? lastValue;
+
+      for (var page = 0; page < 20; page++) {
+        final result = await api.notices
+            .fetchMessageList(
+              lastValue: lastValue,
+              year: endDate.year,
+            )
+            .timeout(domainTimeout);
+        if (result.messages.isEmpty) break;
+
+        var reachedCutoff = false;
+        for (final msg in result.messages) {
+          final sent = DateTime.tryParse(msg.sendTime.replaceAll('/', '-'));
+          if (sent != null && sent.isBefore(startDate)) {
+            reachedCutoff = true;
+            continue;
+          }
+          final key = '${msg.idCode}|${msg.sendTime}|${msg.title}';
+          if (seenIds.add(key)) {
+            allMessages.add(msg);
+          }
+        }
+
+        if (reachedCutoff ||
+            !result.hasMore ||
+            result.nextLastValue == null ||
+            result.nextLastValue == lastValue) {
+          break;
+        }
+        lastValue = result.nextLastValue;
+      }
+
+      return SemesterReportCalculator.computeNoticeStats(
+        allMessages,
+        startDate: startDate,
+        endDate: endDate,
+      );
+    } catch (_) {
+      failedSections.add('notice');
       return null;
     }
   }

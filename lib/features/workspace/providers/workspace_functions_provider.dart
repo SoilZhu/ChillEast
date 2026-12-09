@@ -70,3 +70,8 @@ final functionEmbeddedBuilderProvider =
 /// without requiring `features/workspace` to import `features/timetable`.
 final currentAcademicWeekProvider =
     Provider<Future<int?> Function()>((ref) => () async => null);
+
+/// Cached async week number for UI consumers (survives hot reload cleanly).
+final currentAcademicWeekFutureProvider = FutureProvider<int?>((ref) {
+  return ref.watch(currentAcademicWeekProvider)();
+});

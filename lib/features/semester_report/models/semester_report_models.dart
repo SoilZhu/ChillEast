@@ -59,7 +59,7 @@ class SemesterRepairStats {
   });
 }
 
-/// 图书馆预约维度统计结果（预留，待 chilleast_core 补充历史预约接口后接入）。
+/// 图书馆预约维度统计结果。
 @immutable
 class SemesterLibraryStats {
   final int reserveCount;
@@ -69,6 +69,33 @@ class SemesterLibraryStats {
     required this.reserveCount,
     required this.totalHours,
   });
+}
+
+/// 作业完成维度统计结果。
+@immutable
+class SemesterHomeworkStats {
+  final int completedCount;
+  final int totalCount;
+
+  const SemesterHomeworkStats({
+    required this.completedCount,
+    required this.totalCount,
+  });
+}
+
+/// 校园通知维度统计结果。
+@immutable
+class SemesterNoticeStats {
+  final int totalCount;
+  final int readCount;
+
+  const SemesterNoticeStats({
+    required this.totalCount,
+    required this.readCount,
+  });
+
+  int get readPercent =>
+      totalCount == 0 ? 0 : ((readCount * 100) / totalCount).round();
 }
 
 /// 学期回顾聚合数据快照。
@@ -83,6 +110,8 @@ class SemesterReportData {
   final SemesterTransactionStats? transactionStats;
   final SemesterRepairStats? repairStats;
   final SemesterLibraryStats? libraryStats;
+  final SemesterHomeworkStats? homeworkStats;
+  final SemesterNoticeStats? noticeStats;
   final List<String> failedSections;
 
   const SemesterReportData({
@@ -95,6 +124,8 @@ class SemesterReportData {
     this.transactionStats,
     this.repairStats,
     this.libraryStats,
+    this.homeworkStats,
+    this.noticeStats,
     this.failedSections = const [],
   });
 }
