@@ -141,7 +141,7 @@ class AppearanceCatalog {
     const FunctionItem(
         id: 'semester_report',
         label: '学期回顾',
-        icon: Icons.auto_awesome_outlined,
+        icon: Icons.history,
         color: Color(0xFF303F9F)),
   ];
 
