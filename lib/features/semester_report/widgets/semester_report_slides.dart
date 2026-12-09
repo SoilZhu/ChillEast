@@ -158,10 +158,16 @@ class ReportStorySlide extends StatelessWidget {
 /// 最后一页：用于渲染并导出高清长截图的固定背景长海报。
 class SemesterReportLongPoster extends StatelessWidget {
   final SemesterReportData data;
+  final String? displayName;
+  final bool showEditButton;
+  final VoidCallback? onEditName;
 
   const SemesterReportLongPoster({
     super.key,
     required this.data,
+    this.displayName,
+    this.showEditButton = false,
+    this.onEditName,
   });
 
   @override
@@ -174,6 +180,11 @@ class SemesterReportLongPoster extends StatelessWidget {
     final library = data.libraryStats;
     final homework = data.homeworkStats;
     final notice = data.noticeStats;
+
+    final resolvedName = (displayName ?? data.studentName ?? '').trim();
+    final posterTitle = resolvedName.isEmpty || resolvedName == '我'
+        ? '我的学期回顾'
+        : '$resolvedName的学期回顾';
 
     return Container(
       width: 420,
@@ -203,14 +214,35 @@ class SemesterReportLongPoster extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            '我的学期回顾',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 34,
-              fontWeight: FontWeight.w900,
-              height: 1.15,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  posterTitle,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+              if (showEditButton && onEditName != null) ...[
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: onEditName,
+                  tooltip: '修改名字',
+                  padding: const EdgeInsets.all(6),
+                  constraints: const BoxConstraints(),
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 20,
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 6),
           Text(

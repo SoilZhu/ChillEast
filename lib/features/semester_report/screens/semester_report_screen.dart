@@ -29,6 +29,7 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
   String _loadingStage = '正在整理你的学期足迹…';
   String? _errorMessage;
   int _currentPage = 0;
+  String? _customDisplayName;
 
   @override
   void initState() {
@@ -51,9 +52,10 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
 
     try {
       final collector = ref.read(semesterReportCollectorProvider);
-      final studentId = ref.read(authStateProvider).username;
+      final authState = ref.read(authStateProvider);
       final data = await collector.collect(
-        studentId: studentId,
+        studentId: authState.username,
+        studentName: authState.realName,
         onProgress: (msg) {
           if (mounted) {
             setState(() => _loadingStage = msg);
@@ -255,7 +257,12 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
                     clipBehavior: Clip.antiAlias,
                     child: RepaintBoundary(
                       key: _posterKey,
-                      child: SemesterReportLongPoster(data: data),
+                      child: SemesterReportLongPoster(
+                        data: data,
+                        displayName: _customDisplayName,
+                        showEditButton: !_isExporting,
+                        onEditName: () => _showEditNameDialog(data),
+                      ),
                     ),
                   ),
                 ),
@@ -298,9 +305,48 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
     );
   }
 
+  Future<void> _showEditNameDialog(SemesterReportData data) async {
+    final current =
+        (_customDisplayName ?? data.studentName ?? '').trim();
+    final controller = TextEditingController(text: current);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('修改展示名称'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 20,
+          decoration: const InputDecoration(
+            hintText: '留空或填“我”则显示“我的学期回顾”',
+          ),
+          onSubmitted: (val) => Navigator.of(ctx).pop(val),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result != null && mounted) {
+      setState(() {
+        _customDisplayName = result.trim();
+      });
+    }
+  }
+
   Future<void> _exportPosterImage() async {
     setState(() => _isExporting = true);
     try {
+      // 等待一帧重绘，确保导出前隐藏编辑按钮
+      await WidgetsBinding.instance.endOfFrame;
       final boundary = _posterKey.currentContext?.findRenderObject()
           as RenderRepaintBoundary?;
       if (boundary == null) {
