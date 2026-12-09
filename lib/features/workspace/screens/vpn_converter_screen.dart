@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 // 使用前缀导入 PointyCastle 以彻底解决命名冲突并确保所有组件可用
-import 'package:pointycastle/export.dart' as pc;
+import 'package:pointycastle/api.dart' as pc show KeyParameter, ParametersWithIV;
+import 'package:pointycastle/block/aes.dart' as pc show AESEngine;
+import 'package:pointycastle/block/modes/cfb.dart' as pc show CFBBlockCipher;
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../../core/utils/app_logger.dart';

@@ -163,7 +163,7 @@ class _CloudSyncPromptScreenState
             onPageChanged: controller.setCurrentPage,
             children: [
               CloudSyncStepPage(
-                imageAsset: 'assets/images/sync.png',
+                imageAsset: 'assets/images/sync.webp',
                 title: l10n.cloudSyncPromptTitle,
                 message: l10n.cloudSyncPromptMessage,
                 busy: state.busy,
@@ -174,7 +174,7 @@ class _CloudSyncPromptScreenState
                 onSkip: () => _nextPage(0),
               ),
               CloudSyncStepPage(
-                imageAsset: 'assets/images/sync-classtable.png',
+                imageAsset: 'assets/images/sync-classtable.webp',
                 title: l10n.timetableAutoSyncPromptTitle,
                 message: l10n.timetableAutoSyncPromptMessage,
                 busy: state.busy,
@@ -185,7 +185,7 @@ class _CloudSyncPromptScreenState
                 onSkip: () => _nextPage(1),
               ),
               CloudSyncStepPage(
-                imageAsset: 'assets/images/class-notify.png',
+                imageAsset: 'assets/images/class-notify.webp',
                 title: l10n.courseReminder,
                 message: l10n.courseReminderPromptMessage,
                 busy: state.busy,
@@ -220,7 +220,7 @@ class _CloudSyncPromptScreenState
                 onSkip: () => _nextPage(2),
               ),
               CloudSyncStepPage(
-                imageAsset: 'assets/images/homework-notify.png',
+                imageAsset: 'assets/images/homework-notify.webp',
                 title: l10n.homeworkReminderPromptTitle,
                 message: l10n.homeworkReminderPromptMessage,
                 busy: state.busy,
@@ -240,7 +240,7 @@ class _CloudSyncPromptScreenState
                 onSkip: () => _nextPage(3),
               ),
               CloudSyncStepPage(
-                imageAsset: 'assets/images/library-notify.png',
+                imageAsset: 'assets/images/library-notify.webp',
                 title: l10n.libraryReminderPromptTitle,
                 message: l10n.libraryReminderPromptMessage,
                 busy: state.busy,
@@ -260,7 +260,7 @@ class _CloudSyncPromptScreenState
                 onSkip: () => _nextPage(4),
               ),
               CloudSyncStepPage(
-                imageAsset: 'assets/images/sub-ics.png',
+                imageAsset: 'assets/images/sub-ics.webp',
                 title: l10n.timetableSubscriptionPromptTitle,
                 message: l10n.timetableSubscriptionPromptMessage,
                 busy: state.busy,
@@ -272,7 +272,7 @@ class _CloudSyncPromptScreenState
               ),
               if (kIsWeb)
                 CloudSyncStepPage(
-                  imageAsset: 'assets/images/smartphone_blank_woman.png',
+                  imageAsset: 'assets/images/smartphone_blank_woman.webp',
                   title: '安装为应用 (PWA)',
                   message: '将自在东湖安装到桌面或主屏幕，像原生 App 一样独立窗口打开、秒速直达。',
                   busy: state.busy,
@@ -283,7 +283,7 @@ class _CloudSyncPromptScreenState
                   onSkip: () => _nextPage(6),
                 ),
               CloudSyncStepPage(
-                imageAsset: 'assets/images/done.png',
+                imageAsset: 'assets/images/done.webp',
                 title: l10n.postLoginDoneTitle,
                 message: l10n.postLoginDoneMessage,
                 busy: state.busy,

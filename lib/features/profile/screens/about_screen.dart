@@ -44,8 +44,8 @@ class AboutScreen extends ConsumerWidget {
                   image: DecorationImage(
                     image: AssetImage(
                       isDark
-                          ? 'assets/images/logo_dark.png'
-                          : 'assets/images/logo.png',
+                          ? 'assets/images/logo_dark.webp'
+                          : 'assets/images/logo.webp',
                     ),
                     fit: BoxFit.cover,
                   ),
