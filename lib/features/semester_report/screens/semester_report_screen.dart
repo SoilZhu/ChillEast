@@ -246,10 +246,11 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
                   vertical: 12,
                 ),
                 child: Center(
-                  child: Container(
-                    decoration: BoxDecoration(
+                  child: Material(
+                    color: Colors.transparent,
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
+                      side: BorderSide(
                         color: Colors.white.withValues(alpha: 0.25),
                         width: 1,
                       ),
