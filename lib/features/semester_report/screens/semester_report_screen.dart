@@ -26,7 +26,7 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
   SemesterReportData? _data;
   bool _isLoading = true;
   bool _isExporting = false;
-  String _loadingStage = '正在整理你的学期足迹…';
+  String _loadingStage = '正在穿越回开学…';
   String? _errorMessage;
   int _currentPage = 0;
   String? _customDisplayName;
@@ -47,7 +47,7 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
-      _loadingStage = '正在整理你的学期足迹…';
+      _loadingStage = '正在穿越回开学…';
     });
 
     try {

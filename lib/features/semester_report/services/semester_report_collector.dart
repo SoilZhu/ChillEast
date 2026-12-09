@@ -68,7 +68,7 @@ class SemesterReportCollector {
     final currentTime = now ?? DateTime.now();
     final failedSections = <String>[];
 
-    onProgress?.call('正在翻阅你的课表足迹…');
+    onProgress?.call('正在穿越回开学…');
     var courses = <CourseModel>[];
     DateTime? firstWeekMonday;
 
@@ -104,7 +104,7 @@ class SemesterReportCollector {
           )
         : null;
 
-    onProgress?.call('正在汇总校园卡消费与生活记录…');
+    onProgress?.call('正在穿越回开学…');
 
     final transactionFuture = _fetchTransactions(
       startDate: startDate,
