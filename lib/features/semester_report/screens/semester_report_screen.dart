@@ -306,35 +306,11 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
   }
 
   Future<void> _showEditNameDialog(SemesterReportData data) async {
-    final current =
-        (_customDisplayName ?? data.studentName ?? '').trim();
-    final controller = TextEditingController(text: current);
+    final current = (_customDisplayName ?? data.studentName ?? '').trim();
     final result = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('修改展示名称'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 20,
-          decoration: const InputDecoration(
-            hintText: '留空或填“我”则显示“我的学期回顾”',
-          ),
-          onSubmitted: (val) => Navigator.of(ctx).pop(val),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: const Text('确定'),
-          ),
-        ],
-      ),
+      builder: (_) => _EditNameDialog(initialName: current),
     );
-    controller.dispose();
     if (result != null && mounted) {
       setState(() {
         _customDisplayName = result.trim();
@@ -574,6 +550,57 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _EditNameDialog extends StatefulWidget {
+  final String initialName;
+
+  const _EditNameDialog({required this.initialName});
+
+  @override
+  State<_EditNameDialog> createState() => _EditNameDialogState();
+}
+
+class _EditNameDialogState extends State<_EditNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('修改展示名称'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 20,
+        decoration: const InputDecoration(
+          hintText: '留空或填“我”则显示“我的学期回顾”',
+        ),
+        onSubmitted: (val) => Navigator.of(context).pop(val),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('确定'),
+        ),
+      ],
     );
   }
 }
