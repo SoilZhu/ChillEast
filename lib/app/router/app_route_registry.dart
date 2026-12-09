@@ -32,6 +32,7 @@ import '../../features/repairs/screens/repair_form_screen.dart';
 import '../../features/repairs/screens/repair_screen.dart';
 import '../../features/repairs/services/repair_service.dart';
 import '../../features/score/screens/score_screen.dart';
+import '../../features/semester_report/screens/semester_report_screen.dart';
 import '../../features/sunshine/screens/sunshine_form_screen.dart';
 import '../../features/sunshine/screens/sunshine_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
@@ -137,6 +138,8 @@ class AppRouteRegistry {
         return const TransactionHistoryScreen();
       case 'dormitory':
         return const DormitoryScreen();
+      case 'semester_report':
+        return const SemesterReportScreen();
       case 'bus':
         return const BusTrackingScreen();
       case 'campus_bus_route':

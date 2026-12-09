@@ -6482,6 +6482,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'借用详情'**
   String get borrowRecordDetail;
+
+  /// No description provided for @funcSemesterReport.
+  ///
+  /// In zh, this message translates to:
+  /// **'学期回顾'**
+  String get funcSemesterReport;
+
+  /// No description provided for @semesterReportLockedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'学期回顾将在第 14 周起开放（当前第 {week} 周）'**
+  String semesterReportLockedHint(int week);
 }
 
 class _AppLocalizationsDelegate

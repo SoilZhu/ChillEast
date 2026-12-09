@@ -22,6 +22,8 @@ extension ReserveStatusL10n on ReserveStatus {
         return context.l10n.libraryStatusPendingCheckIn;
       case ReserveStatus.inUse:
         return context.l10n.libraryStatusInUse;
+      case ReserveStatus.signedOut:
+        return context.l10n.libraryStatusFinished;
       case ReserveStatus.temporarilyAway:
         return context.l10n.libraryStatusAway;
       case ReserveStatus.flexibleSign:

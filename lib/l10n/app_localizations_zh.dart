@@ -3400,6 +3400,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get borrowRecordDetail => '借用详情';
+
+  @override
+  String get funcSemesterReport => '学期回顾';
+
+  @override
+  String semesterReportLockedHint(int week) {
+    return '学期回顾将在第 14 周起开放（当前第 $week 周）';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).

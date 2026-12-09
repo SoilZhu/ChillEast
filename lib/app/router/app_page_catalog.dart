@@ -125,6 +125,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: '我的宿舍',
     description: '学生宿舍楼栋、房号与床位信息',
   ),
+  'semester_report': AppNavPageInfo(
+    id: 'semester_report',
+    title: '学期回顾',
+    description: '第14周起开放的学期生活回顾与长截图生成',
+  ),
   'bus': AppNavPageInfo(
     id: 'bus',
     title: '实时校车',

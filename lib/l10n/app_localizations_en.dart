@@ -3512,4 +3512,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get borrowRecordDetail => 'Borrow Detail';
+
+  @override
+  String get funcSemesterReport => 'Semester Review';
+
+  @override
+  String semesterReportLockedHint(int week) {
+    return 'Semester Review unlocks from week 14 (currently week $week)';
+  }
 }

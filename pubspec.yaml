@@ -1,7 +1,7 @@
 name: ChillEast
 description: 自在东湖 - 校园服务 App
 publish_to: 'none'
-version: 1.2.1+18
+version: 1.2.2+19
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -14,10 +14,9 @@ dependencies:
   chilleast_core:
     git:
       url: https://github.com/SoilZhu/chilleast_core.git
-      ref: v0.2.0
+      ref: v0.2.1
   
   # UI & Icons
-  cupertino_icons: ^1.0.6
   flutter_svg: ^2.0.9
   
   # State Management
@@ -83,28 +82,28 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/app_icon_rounded.png"
-  image_path_android: "assets/images/app_icon_rounded.png"
-  image_path_ios: "assets/images/logo.png"
+  image_path: "assets/launcher/app_icon_rounded.png"
+  image_path_android: "assets/launcher/app_icon_rounded.png"
+  image_path_ios: "assets/launcher/app_icon.png"
   remove_alpha_ios: true
   min_sdk_android: 21
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/images/app_icon.png"
+  adaptive_icon_foreground: "assets/launcher/app_icon.png"
 
 flutter_native_splash:
   color: "#FFFFFF"
-  image: "assets/images/app_icon.png"
+  image: "assets/launcher/app_icon.png"
   android: true
   ios: true
 
   color_dark: "#191919"
-  image_dark: "assets/images/app_icon_dark.png"
+  image_dark: "assets/launcher/app_icon_dark.png"
   
   android_12:
     color: "#FFFFFF"
-    image: "assets/images/app_icon.png"
+    image: "assets/launcher/app_icon.png"
     color_dark: "#191919"
-    image_dark: "assets/images/app_icon_dark.png"
+    image_dark: "assets/launcher/app_icon_dark.png"
     icon_background_color: "#FFFFFF"
     icon_background_color_dark: "#191919"
 
@@ -114,7 +113,6 @@ flutter:
   
   assets:
     - assets/images/
-    - assets/images/app_icon.png
 
   
   # fonts:

@@ -1089,5 +1089,7 @@
   "borrowDate": "Date",
   "borrowNode": "Periods",
   "borrowStatus": "Status",
-  "borrowRecordDetail": "Borrow Detail"
+  "borrowRecordDetail": "Borrow Detail",
+  "funcSemesterReport": "Semester Review",
+  "semesterReportLockedHint": "Semester Review unlocks from week 14 (currently week {week})"
 }
