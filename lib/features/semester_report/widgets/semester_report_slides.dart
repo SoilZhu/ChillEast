@@ -345,12 +345,13 @@ class SemesterReportLongPoster extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       isZh
-                          ? '打开湘农专属 App 生成你的学期回顾'
-                          : 'Open ChillEast to generate your review',
+                          ? '浏览器打开「chilleast.soilzhu.su」\n下载湘农专属 App 查看你的学期回顾'
+                          : 'Visit chilleast.soilzhu.su\nto download ChillEast and view your review',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.75),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
+                        height: 1.45,
                       ),
                     ),
                   ],

@@ -219,7 +219,7 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
           body: ReportBigMetric(
             value: '${notice.totalCount}',
             unit: '条通知',
-            subtitle: '已读 ${notice.readCount} 条（${notice.readPercent}%）',
+            subtitle: '已读 ${notice.readCount} 条',
           ),
         ),
       );
