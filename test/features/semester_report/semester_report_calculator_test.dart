@@ -147,4 +147,62 @@ void main() {
       expect(stats.topCategory, '后勤报修');
     });
   });
+
+  group('SemesterReportCalculator.computeLibraryStats', () {
+    test('counts reservations in window and sums learnDurationMs in hours', () {
+      final records = [
+        LibraryReserveModel(
+          id: 1,
+          roomId: 10,
+          deptId: 1,
+          seatNum: '001',
+          startTime: DateTime(2026, 10, 10, 9, 0),
+          endTime: DateTime(2026, 10, 10, 12, 0),
+          status: 2,
+          firstLevelName: '图书馆',
+          secondLevelName: '5楼',
+          thirdLevelName: '自习室',
+          today: '2026-10-10',
+          learnDurationMs: 5400000, // 1.5h
+        ),
+        LibraryReserveModel(
+          id: 2,
+          roomId: 10,
+          deptId: 1,
+          seatNum: '002',
+          startTime: DateTime(2026, 10, 11, 9, 0),
+          endTime: DateTime(2026, 10, 11, 11, 0),
+          status: 7,
+          firstLevelName: '图书馆',
+          secondLevelName: '5楼',
+          thirdLevelName: '自习室',
+          today: '2026-10-11',
+          learnDurationMs: 0,
+        ),
+        LibraryReserveModel(
+          id: 3,
+          roomId: 10,
+          deptId: 1,
+          seatNum: '003',
+          startTime: DateTime(2026, 8, 15, 9, 0),
+          endTime: DateTime(2026, 8, 15, 11, 0),
+          status: 2,
+          firstLevelName: '图书馆',
+          secondLevelName: '5楼',
+          thirdLevelName: '自习室',
+          today: '2026-08-15',
+          learnDurationMs: 7200000, // outside window
+        ),
+      ];
+
+      final stats = SemesterReportCalculator.computeLibraryStats(
+        records,
+        startDate: DateTime(2026, 9, 1),
+        endDate: DateTime(2026, 12, 31),
+      );
+
+      expect(stats.reserveCount, 2);
+      expect(stats.totalHours, closeTo(1.5, 0.001));
+    });
+  });
 }

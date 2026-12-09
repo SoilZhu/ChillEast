@@ -118,6 +118,7 @@ class SemesterReportCollector {
     final libraryFuture = _fetchLibrary(
       startDate: startDate,
       endDate: endDate,
+      failedSections: failedSections,
     );
 
     final results = await Future.wait([
@@ -223,12 +224,23 @@ class SemesterReportCollector {
   Future<SemesterLibraryStats?> _fetchLibrary({
     required DateTime startDate,
     required DateTime endDate,
+    required List<String> failedSections,
   }) async {
-    if (libraryStatsLoader == null) return null;
     try {
-      return await libraryStatsLoader!(startDate, endDate)
+      if (libraryStatsLoader != null) {
+        return await libraryStatsLoader!(startDate, endDate)
+            .timeout(domainTimeout);
+      }
+      final records = await api.library
+          .fetchReserveHistory(since: startDate)
           .timeout(domainTimeout);
+      return SemesterReportCalculator.computeLibraryStats(
+        records,
+        startDate: startDate,
+        endDate: endDate,
+      );
     } catch (_) {
+      failedSections.add('library');
       return null;
     }
   }

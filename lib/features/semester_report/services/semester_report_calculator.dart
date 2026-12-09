@@ -240,6 +240,31 @@ class SemesterReportCalculator {
     );
   }
 
+  /// 统计时间窗口内的图书馆预约次数与实际学习时长（小时）。
+  static SemesterLibraryStats computeLibraryStats(
+    List<LibraryReserveModel> records, {
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+
+    var count = 0;
+    var totalLearnMs = 0;
+    for (final record in records) {
+      if (record.startTime.isBefore(start) || record.startTime.isAfter(end)) {
+        continue;
+      }
+      count += 1;
+      totalLearnMs += record.learnDurationMs;
+    }
+
+    return SemesterLibraryStats(
+      reserveCount: count,
+      totalHours: totalLearnMs / 3600000.0,
+    );
+  }
+
   /// 按自然月切分时间范围，避免校园卡流水单次查询跨度过大被截断或超时。
   static List<({String beginDate, String endDate})> splitMonthlyRanges(
     DateTime startDate,
