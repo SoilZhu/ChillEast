@@ -339,6 +339,24 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             ? _navigateToRoute('/dormitory', id: id)
             : _showLoginDialog();
         break;
+      case 'semester_report':
+        if (!isLoggedIn) {
+          _showLoginDialog();
+          break;
+        }
+        final currentWeek = await ref.read(currentAcademicWeekProvider)();
+        if (!mounted) return;
+        if (currentWeek != null && currentWeek < 14) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.l10n.semesterReportLockedHint(currentWeek)),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          break;
+        }
+        _navigateToRoute('/semester_report', id: id);
+        break;
       case 'gym':
         isLoggedIn
             ? _navigateToRoute(

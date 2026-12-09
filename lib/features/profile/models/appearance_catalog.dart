@@ -138,6 +138,11 @@ class AppearanceCatalog {
         label: '我的宿舍',
         icon: Icons.hotel_outlined,
         color: Color(0xFF5C6BC0)),
+    const FunctionItem(
+        id: 'semester_report',
+        label: '学期回顾',
+        icon: Icons.auto_awesome_outlined,
+        color: Color(0xFF303F9F)),
   ];
 
   static final List<FunctionItem> feedPool = [
@@ -235,6 +240,7 @@ class AppearanceCatalog {
       'questionnaire',
       'leave',
       'dormitory',
+      'semester_report',
       'gym',
       'physical_test',
       'borrowing_records',

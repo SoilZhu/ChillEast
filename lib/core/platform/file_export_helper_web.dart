@@ -53,3 +53,30 @@ Future<void> exportAndShareTextFile({
     _urlObj.callMethod<JSAny?>('revokeObjectURL'.toJS, url.toJS);
   }
 }
+
+/// Triggers a browser file download for binary [bytes] on Web.
+Future<void> exportAndShareBinaryFile({
+  required String fileName,
+  required Uint8List bytes,
+  String mimeType = 'application/octet-stream',
+  String? subject,
+  String? text,
+}) async {
+  final jsBytes = bytes.toJS;
+  final options = <String, Object?>{'type': mimeType}.jsify()! as JSObject;
+  final blob = _blobConstructor.callAsConstructor<JSObject>(
+    <JSAny>[jsBytes].toJS,
+    options,
+  );
+  final url = _urlObj.callMethod<JSString>('createObjectURL'.toJS, blob).toDart;
+
+  try {
+    final anchor =
+        _document.callMethod<JSObject>('createElement'.toJS, 'a'.toJS);
+    anchor.setProperty('href'.toJS, url.toJS);
+    anchor.setProperty('download'.toJS, fileName.toJS);
+    anchor.callMethod<JSAny?>('click'.toJS);
+  } finally {
+    _urlObj.callMethod<JSAny?>('revokeObjectURL'.toJS, url.toJS);
+  }
+}

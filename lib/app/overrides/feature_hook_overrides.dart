@@ -16,8 +16,11 @@ import '../../features/profile/providers/profile_hooks.dart';
 import '../../features/profile/providers/settings_provider.dart';
 import '../../features/profile/services/backup_provider_refresh.dart';
 import '../../features/questionnaire/services/questionnaire_service.dart';
+import '../../features/semester_report/providers/semester_report_provider.dart';
 import '../../features/timetable/models/timetable_agenda_item.dart';
 import '../../features/timetable/providers/timetable_settings_provider.dart';
+import '../../features/timetable/services/timetable_storage.dart';
+import '../../features/timetable/utils/date_calculator.dart';
 import '../../features/workspace/providers/workspace_functions_provider.dart';
 import '../router/app_route_registry.dart';
 import 'profile_overrides.dart';
@@ -170,6 +173,24 @@ List<Override> buildFeatureHookOverrides() {
     functionEmbeddedBuilderProvider.overrideWith(
       (ref) => (routeId, extra) =>
           AppRouteRegistry.createScreenWidget(routeId, extra),
+    ),
+    currentAcademicWeekProvider.overrideWith(
+      (ref) => () async {
+        final firstWeekMonday =
+            await TimetableStorage().resolveFirstWeekMonday();
+        return DateCalculator.getCurrentWeekNumber(
+          firstWeekMonday,
+          DateTime.now(),
+        );
+      },
+    ),
+    semesterReportLocalTimetableProvider.overrideWith(
+      (ref) => () async {
+        final storage = TimetableStorage();
+        final courses = await storage.readCourseList();
+        final firstWeekMonday = await storage.resolveFirstWeekMonday();
+        return (courses: courses, firstWeekMonday: firstWeekMonday);
+      },
     ),
   ];
 }

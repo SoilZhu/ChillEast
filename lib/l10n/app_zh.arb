@@ -2000,5 +2000,14 @@
   "borrowDate": "借用日期",
   "borrowNode": "借用节次",
   "borrowStatus": "审批状态",
-  "borrowRecordDetail": "借用详情"
+  "borrowRecordDetail": "借用详情",
+  "funcSemesterReport": "学期回顾",
+  "semesterReportLockedHint": "学期回顾将在第 14 周起开放（当前第 {week} 周）",
+  "@semesterReportLockedHint": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  }
 }
