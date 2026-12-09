@@ -26,6 +26,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
   String? _selectedFunctionId;
   Map<String, dynamic>? _selectedExtra;
   bool _isTransitioningToRoute = false;
+  int? _currentAcademicWeek;
 
   @override
   void initState() {
@@ -37,6 +38,14 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     Future(() async {
       try {
         await svc.fetchPaymentCode();
+      } catch (_) {}
+    });
+    Future(() async {
+      try {
+        final week = await ref.read(currentAcademicWeekProvider)();
+        if (mounted) {
+          setState(() => _currentAcademicWeek = week);
+        }
       } catch (_) {}
     });
   }
@@ -113,7 +122,10 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     };
     final visibleItems = config.functionItems
         .where((item) =>
-            item.isVisible && (!kIsWeb || !webHiddenIds.contains(item.id)))
+            item.isVisible &&
+            (!kIsWeb || !webHiddenIds.contains(item.id)) &&
+            (item.id != 'semester_report' ||
+                (_currentAcademicWeek != null && _currentAcademicWeek! >= 14)))
         .toList();
     final hiddenGroups = config.hiddenFunctionGroups.toSet();
     final groupOrder = config.functionGroupOrder;
