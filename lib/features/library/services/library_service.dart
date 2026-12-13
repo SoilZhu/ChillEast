@@ -114,4 +114,28 @@ class LibraryService {
 
   Future<bool> signBackSeat(LibraryReserveModel reserve, {String? objectId}) =>
       _gateway.signBackSeat(reserve, objectId: objectId);
+
+  Future<LibraryReserveHistoryPage> fetchReserveHistoryPage({
+    int indexId = 0,
+    int pageSize = 20,
+    int type = -1,
+  }) =>
+      _gateway.fetchReserveHistoryPage(
+        indexId: indexId,
+        pageSize: pageSize,
+        type: type,
+      );
+
+  Future<List<LibraryReserveModel>> fetchReserveHistory({
+    DateTime? since,
+    int pageSize = 20,
+    int type = -1,
+    int maxPages = 50,
+  }) =>
+      _gateway.fetchReserveHistory(
+        since: since,
+        pageSize: pageSize,
+        type: type,
+        maxPages: maxPages,
+      );
 }

@@ -13,7 +13,8 @@ export 'package:chilleast_core/chilleast_core.dart'
         LibrarySeatGridData,
         LibrarySeatConfig,
         LibraryIndexData,
-        LibraryMatchedSeatModel;
+        LibraryMatchedSeatModel,
+        LibraryReserveHistoryPage;
 
 extension ReserveStatusL10n on ReserveStatus {
   String getLocalizedLabel(BuildContext context) {
