@@ -1,6 +1,7 @@
 import 'dart:io' as io;
 
 import 'package:ChillEast/core/network/cookie_manager.dart';
+import 'package:ChillEast/core/services/analytics_service.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
 import 'package:ChillEast/core/state/session_lifecycle_registry.dart';
 import 'package:ChillEast/core/utils/secure_storage_helper.dart';
@@ -90,6 +91,7 @@ void main() {
   });
 
   tearDown(() {
+    SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
   });
 
@@ -191,5 +193,17 @@ void main() {
     expect(gateway.silentLoginCalls, 0);
     expect(container.read(authStateProvider).status, AuthStatus.authenticated);
     expect(container.read(authStateProvider).username, '20240002');
+    expect(await AnalyticsService.hasPrivacyConsent(), isTrue);
+  });
+
+  test('AuthNotifier checkAuthStatus does not grant privacy consent without credentials', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final notifier = container.read(authStateProvider.notifier);
+    await notifier.checkAuthStatus();
+
+    expect(container.read(authStateProvider).status, AuthStatus.unauthenticated);
+    expect(await AnalyticsService.hasPrivacyConsent(), isFalse);
   });
 }

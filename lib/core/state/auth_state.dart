@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../ai/services/ai_memory_storage.dart';
 import '../network/cookie_manager.dart';
+import '../services/analytics_service.dart';
 import '../services/home_widget_service.dart';
 import '../services/webview_cache_service.dart';
 import '../services/ydjwxt_auth_service.dart';
@@ -225,6 +226,9 @@ class AuthNotifier extends Notifier<AuthState> {
       ).copyWith(isInitialized: true, status: AuthStatus.authenticating);
       _logger.i('📱 Profile restored, marked as initialized');
       FlutterNativeSplash.remove();
+
+      // 老用户在旧版本已完成登录，默认视为已同意使用协议与隐私政策
+      await AnalyticsService.grantPrivacyConsent();
 
       // 启动只做轻量会话探测：持久化 Cookie 仍然有效就直接复用，
       // 跳过整套登录链；只有探测到失效才走完整静默登录（会先清旧 Cookie 再重登）。

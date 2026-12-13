@@ -323,6 +323,9 @@ class _DataSyncSettingsScreenState
             onChanged: (v) async {
               setState(() => _analyticsEnabled = v);
               await AnalyticsService.setEnabled(v);
+              if (v) {
+                await AnalyticsService.grantPrivacyConsent();
+              }
             },
           ),
           _buildSettingItem(
