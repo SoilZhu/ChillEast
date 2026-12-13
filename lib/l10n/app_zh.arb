@@ -1859,6 +1859,8 @@
   "timetableSubscriptionPromptTitle": "课表日历订阅",
   "timetableSubscriptionPromptMessage": "生成 Webcal 订阅，一键导入系统日历与 Google Calendar。",
   "timetableSubscriptionPromptBadge": "全平台日程同步",
+  "homeWidgetPromptTitle": "添加桌面小组件",
+  "homeWidgetPromptMessage": "返回手机桌面并长按空白处（或双指捏合），选择「小组件 / 窗口小工具」，找到「自在东湖」即可添加「今日日程」「本周课表」「快捷功能」或「日程 + 快捷」。",
   "useLiveActivityPrompt": "使用实时活动",
   "startGuide": "开始引导",
   "postLoginDoneTitle": "大功告成！",

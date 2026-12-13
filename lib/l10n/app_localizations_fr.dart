@@ -3317,6 +3317,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timetableSubscriptionPromptBadge => 'Synchronisation universelle';
 
   @override
+  String get homeWidgetPromptTitle => '添加桌面小组件';
+
+  @override
+  String get homeWidgetPromptMessage =>
+      '返回手机桌面并长按空白处（或双指捏合），选择「小组件 / 窗口小工具」，找到「自在东湖」即可添加「今日日程」「本周课表」「快捷功能」或「日程 + 快捷」。';
+
+  @override
   String get useLiveActivityPrompt => 'Activer les activités en direct';
 
   @override

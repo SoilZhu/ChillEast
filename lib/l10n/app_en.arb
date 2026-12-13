@@ -1014,6 +1014,8 @@
   "timetableSubscriptionPromptTitle": "Timetable Calendar Subscription",
   "timetableSubscriptionPromptMessage": "Generate a Webcal link to sync your classes with Apple Calendar, Google Calendar, and more.",
   "timetableSubscriptionPromptBadge": "Cross-Platform Sync",
+  "homeWidgetPromptTitle": "Add Home Widget",
+  "homeWidgetPromptMessage": "Return to your home screen, long-press an empty area (or pinch in), open Widgets, and find ChillEast to add Today's Agenda, Weekly Timetable, Quick Actions, or Agenda + Quick.",
   "useLiveActivityPrompt": "Use Live Activities",
   "startGuide": "Start Setup Guide",
   "postLoginDoneTitle": "All Set!",

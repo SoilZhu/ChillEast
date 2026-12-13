@@ -3262,6 +3262,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timetableSubscriptionPromptBadge => 'Cross-Platform Sync';
 
   @override
+  String get homeWidgetPromptTitle => 'Add Home Widget';
+
+  @override
+  String get homeWidgetPromptMessage =>
+      'Return to your home screen, long-press an empty area (or pinch in), open Widgets, and find ChillEast to add Today\'s Agenda, Weekly Timetable, Quick Actions, or Agenda + Quick.';
+
+  @override
   String get useLiveActivityPrompt => 'Use Live Activities';
 
   @override

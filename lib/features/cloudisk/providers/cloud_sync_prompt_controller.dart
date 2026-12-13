@@ -174,7 +174,7 @@ final cloudSyncPromptControllerProvider = NotifierProvider.autoDispose<
 
 class CloudSyncPromptController
     extends AutoDisposeNotifier<CloudSyncPromptState> {
-  static const int currentGuideVersion = 1;
+  static const int currentGuideVersion = 2;
   static const String lastSeenGuideVersionKey =
       'last_seen_onboarding_guide_version';
 

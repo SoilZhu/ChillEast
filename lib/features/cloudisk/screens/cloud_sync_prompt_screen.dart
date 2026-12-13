@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/platform/platform_info.dart';
 import '../../../core/platform/pwa_install_helper.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../providers/cloud_sync_prompt_controller.dart';
@@ -62,7 +63,11 @@ class CloudSyncPromptScreen extends ConsumerStatefulWidget {
 class _CloudSyncPromptScreenState
     extends ConsumerState<CloudSyncPromptScreen> {
   final PageController _pageController = PageController();
-  static const int _totalSteps = kIsWeb ? 8 : 7;
+
+  static bool get _showPwaStep => kIsWeb;
+  static bool get _showAndroidWidgetStep => AppPlatform.isAndroid;
+  static int get _totalSteps =>
+      7 + (_showPwaStep ? 1 : 0) + (_showAndroidWidgetStep ? 1 : 0);
 
   @override
   void dispose() {
@@ -270,7 +275,7 @@ class _CloudSyncPromptScreenState
                 ),
                 onSkip: () => _nextPage(5),
               ),
-              if (kIsWeb)
+              if (_showPwaStep)
                 CloudSyncStepPage(
                   imageAsset: 'assets/images/smartphone_blank_woman.webp',
                   title: '安装为应用 (PWA)',
@@ -281,6 +286,17 @@ class _CloudSyncPromptScreenState
                     () => triggerPwaInstallWithFeedback(context),
                   ),
                   onSkip: () => _nextPage(6),
+                ),
+              if (_showAndroidWidgetStep)
+                CloudSyncStepPage(
+                  imageAsset: 'assets/images/smartphone_blank_woman.webp',
+                  title: l10n.homeWidgetPromptTitle,
+                  message: l10n.homeWidgetPromptMessage,
+                  busy: state.busy,
+                  showSkipButton: false,
+                  enableButtonText: l10n.onboardingNext,
+                  onEnable: () => _nextPage(_totalSteps - 2),
+                  onSkip: () {},
                 ),
               CloudSyncStepPage(
                 imageAsset: 'assets/images/done.webp',

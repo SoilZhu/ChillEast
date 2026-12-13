@@ -11,7 +11,7 @@ import '../providers/home_hooks.dart';
 import '../widgets/quick_action_router.dart';
 
 const String _kLastSeenGuideVersionKey = 'last_seen_onboarding_guide_version';
-const int _kCurrentOnboardingGuideVersion = 1;
+const int _kCurrentOnboardingGuideVersion = 2;
 
 /// Coordinates side effects and app lifecycle events for [MainScaffold].
 ///
