@@ -425,6 +425,7 @@ class CloudBackupManager {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(toggleKey);
       await prefs.remove(promptDecidedKey);
+      await prefs.remove('last_seen_onboarding_guide_version');
       await prefs.remove(_activeSlotKey);
       await prefs.remove(_activeResidKey);
       await prefs.remove(_activeEncryptedIdKey);
