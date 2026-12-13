@@ -96,7 +96,7 @@ class FunctionGroup {
 const List<FunctionGroup> functionGroups = [
   FunctionGroup(
       titleKey: 'groupPayment',
-      ids: ['payment_code', 'recharge', 'ele_recharge']),
+      ids: ['payment_code', 'recharge', 'ele_recharge', 'hot_water']),
   FunctionGroup(
       titleKey: 'groupStudy',
       ids: ['library', 'empty_classroom', 'score', 'exam']),
@@ -188,6 +188,8 @@ extension FunctionItemLocalization on FunctionItem {
         return l10n.funcCampusCard;
       case 'ele_recharge':
         return l10n.funcEleRecharge;
+      case 'hot_water':
+        return l10n.funcHotWater;
       case 'bus':
         return l10n.funcBus;
       case 'cs_bus':

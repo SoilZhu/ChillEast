@@ -10,6 +10,7 @@ import '../../features/leave/screens/leave_apply_screen.dart';
 import '../../features/leave/screens/leave_list_screen.dart';
 import '../../features/library/screens/library_book_search_screen.dart';
 import '../../features/library/screens/library_borrowing_records_screen.dart';
+import '../../features/library/screens/library_reserve_history_screen.dart';
 import '../../features/library/screens/library_home_screen.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
 import '../../features/profile/screens/about_screen.dart';
@@ -41,6 +42,7 @@ import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/workspace/screens/campus_card_recharge_screen.dart';
 import '../../features/workspace/screens/classroom_inquiry_screen.dart';
 import '../../features/workspace/screens/electricity_recharge_screen.dart';
+import '../../features/workspace/screens/hot_water_screen.dart';
 import '../../features/workspace/screens/functions_screen.dart';
 import '../../features/workspace/screens/payment_code_screen.dart';
 import '../../features/workspace/screens/transaction_history_screen.dart';
@@ -136,6 +138,8 @@ class AppRouteRegistry {
       case 'electricity_recharge':
         final initialSlot = (params?['initialSlot'] as int?) ?? 0;
         return ElectricityRechargeScreen(initialSlot: initialSlot);
+      case 'hot_water':
+        return const HotWaterScreen();
       case 'transactions':
         return const TransactionHistoryScreen();
       case 'dormitory':
@@ -206,6 +210,8 @@ class AppRouteRegistry {
         );
       case 'borrowing_records':
         return const LibraryBorrowingRecordsScreen();
+      case 'library_reserve_history':
+        return const LibraryReserveHistoryScreen();
       case 'campus_card':
         final url = CampusCardService().getCampusCardHomeUrl();
         return WebViewDetailScreen(

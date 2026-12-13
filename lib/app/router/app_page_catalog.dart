@@ -115,6 +115,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: '电费充值',
     description: '学生宿舍电费查询与购电充值',
   ),
+  'hot_water': AppNavPageInfo(
+    id: 'hot_water',
+    title: '宿舍热水',
+    description: '宿舍热水开阀控制与消费记录查询',
+  ),
   'transactions': AppNavPageInfo(
     id: 'transactions',
     title: '校园卡账单流水',
@@ -184,6 +189,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     id: 'borrowing_records',
     title: '借阅记录',
     description: '图书馆个人借阅记录与状态查询',
+  ),
+  'library_reserve_history': AppNavPageInfo(
+    id: 'library_reserve_history',
+    title: '座位预约历史',
+    description: '图书馆座位预约、签到与退座历史记录',
   ),
   'campus_card': AppNavPageInfo(
     id: 'campus_card',

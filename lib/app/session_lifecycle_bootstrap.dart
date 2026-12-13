@@ -26,6 +26,7 @@ import '../features/workspace/providers/campus_card_cache_provider.dart';
 import '../features/workspace/providers/electricity_cache_provider.dart';
 import '../features/workspace/services/campus_card_service.dart';
 import '../features/workspace/services/electricity_service.dart';
+import '../features/workspace/services/hot_water_service.dart';
 
 class _AuthServiceGateway implements SessionAuthGateway {
   final AuthService _authService;
@@ -121,6 +122,10 @@ SessionLifecycleHooks buildSessionLifecycleHooks() {
           ref.read(electricityCacheProvider.notifier).clear();
           await ref.read(electricityServiceProvider).clearAllSavedRooms();
         },
+      ),
+      SessionCleanupTask(
+        name: 'Clear saved hot water poscode on logout',
+        run: (ref) => ref.read(hotWaterServiceProvider).clearSavedPoscode(),
       ),
       SessionCleanupTask(
         name: 'clear library reserves',
