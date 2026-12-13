@@ -1,6 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/services/analytics_service.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/secure_storage_helper.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -46,12 +49,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
+  late final TapGestureRecognizer _userAgreementRecognizer;
+  late final TapGestureRecognizer _privacyPolicyRecognizer;
   bool _obscurePassword = true;
-  
+  bool _agreedToTerms = false;
+
   @override
   void initState() {
     super.initState();
+    _userAgreementRecognizer = TapGestureRecognizer()
+      ..onTap = () => _openLegalRoute('/user_agreement');
+    _privacyPolicyRecognizer = TapGestureRecognizer()
+      ..onTap = () => _openLegalRoute('/privacy_policy');
     _loadStoredCredentials();
+  }
+
+  void _openLegalRoute(String route) {
+    if (!mounted) return;
+    GoRouter.maybeOf(context)?.push(route);
   }
 
   Future<void> _loadStoredCredentials() async {
@@ -75,6 +90,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();
+    _userAgreementRecognizer.dispose();
+    _privacyPolicyRecognizer.dispose();
     super.dispose();
   }
 
@@ -227,7 +244,67 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
               
-              const SizedBox(height: 40),
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Checkbox(
+                      key: const Key('login_agreement_checkbox'),
+                      value: _agreedToTerms,
+                      activeColor: theme.primaryColor,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      onChanged: isAuthenticating
+                          ? null
+                          : (value) => setState(() => _agreedToTerms = value ?? false),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: isAuthenticating
+                          ? null
+                          : () => setState(() => _agreedToTerms = !_agreedToTerms),
+                      child: Text.rich(
+                        TextSpan(
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            color: theme.brightness == Brightness.dark
+                                ? Colors.white70
+                                : const Color(0xFF5F6368),
+                          ),
+                          children: [
+                            TextSpan(text: context.l10n.loginAgreementPrefix),
+                            TextSpan(
+                              text: context.l10n.userAgreementLinkText,
+                              style: TextStyle(
+                                color: theme.primaryColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              recognizer: _userAgreementRecognizer,
+                            ),
+                            TextSpan(text: context.l10n.loginAgreementAnd),
+                            TextSpan(
+                              text: context.l10n.privacyPolicyLinkText,
+                              style: TextStyle(
+                                color: theme.primaryColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              recognizer: _privacyPolicyRecognizer,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 28),
               
               // 登录按钮 (缩小并右对齐)
               Align(
@@ -276,10 +353,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
+    if (!_agreedToTerms) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(context.l10n.loginAgreementRequired)),
+        );
+      return;
+    }
     
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
-    
+
+    await AnalyticsService.grantPrivacyConsent();
+
     try {
       await ref.read(authStateProvider.notifier).login(username, password);
       

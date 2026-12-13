@@ -3520,4 +3520,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String semesterReportLockedHint(int week) {
     return 'Semester Review unlocks from week 14 (currently week $week)';
   }
+
+  @override
+  String get userAgreement => 'User Agreement';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get userAgreementLinkText => 'User Agreement';
+
+  @override
+  String get privacyPolicyLinkText => 'Privacy Policy';
+
+  @override
+  String get loginAgreementPrefix => 'I have read and agree to the ';
+
+  @override
+  String get loginAgreementAnd => ' and ';
+
+  @override
+  String get loginAgreementRequired =>
+      'Please read and agree to the User Agreement and Privacy Policy first';
 }

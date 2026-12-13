@@ -6494,6 +6494,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'学期回顾将在第 14 周起开放（当前第 {week} 周）'**
   String semesterReportLockedHint(int week);
+
+  /// No description provided for @userAgreement.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户协议'**
+  String get userAgreement;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私政策'**
+  String get privacyPolicy;
+
+  /// No description provided for @userAgreementLinkText.
+  ///
+  /// In zh, this message translates to:
+  /// **'《用户协议》'**
+  String get userAgreementLinkText;
+
+  /// No description provided for @privacyPolicyLinkText.
+  ///
+  /// In zh, this message translates to:
+  /// **'《隐私政策》'**
+  String get privacyPolicyLinkText;
+
+  /// No description provided for @loginAgreementPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已阅读并同意'**
+  String get loginAgreementPrefix;
+
+  /// No description provided for @loginAgreementAnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'和'**
+  String get loginAgreementAnd;
+
+  /// No description provided for @loginAgreementRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先阅读并同意《用户协议》和《隐私政策》'**
+  String get loginAgreementRequired;
 }
 
 class _AppLocalizationsDelegate

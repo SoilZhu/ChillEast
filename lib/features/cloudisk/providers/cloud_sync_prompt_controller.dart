@@ -137,7 +137,7 @@ class CloudSyncPromptState {
     this.liveSupported = false,
     this.isFlyme = false,
     this.useLiveActivity = true,
-    this.analyticsEnabled = true,
+    this.analyticsEnabled = false,
   });
 
   CloudSyncPromptState copyWith({

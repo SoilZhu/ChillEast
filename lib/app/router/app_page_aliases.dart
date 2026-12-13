@@ -266,6 +266,16 @@ const Map<String, String> appNavAliases = {
   '开源声明': 'oss_licenses',
   '开源协议': 'oss_licenses',
 
+  'terms': 'user_agreement',
+  'agreement': 'user_agreement',
+  '用户协议': 'user_agreement',
+  '服务协议': 'user_agreement',
+
+  'privacy': 'privacy_policy',
+  '隐私': 'privacy_policy',
+  '隐私政策': 'privacy_policy',
+  '隐私协议': 'privacy_policy',
+
   'feedback': 'help_feedback',
   '帮助': 'help_feedback',
   '反馈': 'help_feedback',

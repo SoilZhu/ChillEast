@@ -1091,5 +1091,12 @@
   "borrowStatus": "Status",
   "borrowRecordDetail": "Borrow Detail",
   "funcSemesterReport": "Semester Review",
-  "semesterReportLockedHint": "Semester Review unlocks from week 14 (currently week {week})"
+  "semesterReportLockedHint": "Semester Review unlocks from week 14 (currently week {week})",
+  "userAgreement": "User Agreement",
+  "privacyPolicy": "Privacy Policy",
+  "userAgreementLinkText": "User Agreement",
+  "privacyPolicyLinkText": "Privacy Policy",
+  "loginAgreementPrefix": "I have read and agree to the ",
+  "loginAgreementAnd": " and ",
+  "loginAgreementRequired": "Please read and agree to the User Agreement and Privacy Policy first"
 }

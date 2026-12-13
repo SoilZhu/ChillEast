@@ -2009,5 +2009,12 @@
         "type": "int"
       }
     }
-  }
+  },
+  "userAgreement": "用户协议",
+  "privacyPolicy": "隐私政策",
+  "userAgreementLinkText": "《用户协议》",
+  "privacyPolicyLinkText": "《隐私政策》",
+  "loginAgreementPrefix": "我已阅读并同意",
+  "loginAgreementAnd": "和",
+  "loginAgreementRequired": "请先阅读并同意《用户协议》和《隐私政策》"
 }

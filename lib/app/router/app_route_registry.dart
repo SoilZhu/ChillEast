@@ -22,10 +22,12 @@ import '../../features/profile/screens/help_feedback_screen.dart';
 import '../../features/profile/screens/language_settings_screen.dart';
 import '../../features/profile/screens/notification_settings_screen.dart';
 import '../../features/profile/screens/oss_licenses_screen.dart';
+import '../../features/profile/screens/privacy_policy_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/profile/screens/settings_screen.dart';
 import '../../features/profile/screens/timetable_settings_screen.dart';
 import '../../features/profile/screens/timetable_subscription_screen.dart';
+import '../../features/profile/screens/user_agreement_screen.dart';
 import '../../features/questionnaire/screens/questionnaire_list_screen.dart';
 import '../../features/repairs/models/repair_models.dart';
 import '../../features/repairs/screens/repair_form_screen.dart';
@@ -246,6 +248,10 @@ class AppRouteRegistry {
         return const AboutScreen();
       case 'oss_licenses':
         return const OssLicensesScreen();
+      case 'user_agreement':
+        return const UserAgreementScreen();
+      case 'privacy_policy':
+        return const PrivacyPolicyScreen();
       case 'help_feedback':
         return const HelpFeedbackScreen();
       case 'profile':

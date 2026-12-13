@@ -122,6 +122,16 @@ class AboutScreen extends ConsumerWidget {
             ),
             _buildAboutItem(
               context,
+              title: context.l10n.userAgreement,
+              onTap: () => context.push('/user_agreement'),
+            ),
+            _buildAboutItem(
+              context,
+              title: context.l10n.privacyPolicy,
+              onTap: () => context.push('/privacy_policy'),
+            ),
+            _buildAboutItem(
+              context,
               title: context.l10n.openSourceLicenses,
               onTap: () => context.push('/oss_licenses'),
             ),

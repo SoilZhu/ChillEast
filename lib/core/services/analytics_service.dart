@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 匿名活跃度统计服务
 ///
 /// 隐私规范 (Zero-PII)：
-/// - 每次启动时仅在用户开启开关的前提下，向 analysis.soilzhu.su 发送一次匿名心跳。
+/// - 默认关闭，且仅在用户同意隐私政策并主动开启开关的前提下，向 analysis.soilzhu.su 发送一次匿名心跳。
 /// - 仅上报本地随机生成的 UUID、应用版本号与运行平台 (Android/iOS/等)，绝不收集任何个人信息与硬件标识。
 /// - 该配置及 UUID 仅保存在设备本地，不参与任何云端同步或备份导出。
 class AnalyticsService {
@@ -15,6 +15,7 @@ class AnalyticsService {
 
   static const String _pingUrl = 'https://analysis.soilzhu.su/api/v1/ping';
   static const String enabledKey = 'local_analytics_enabled';
+  static const String consentGrantedKey = 'legal_privacy_consent_granted';
   static const String uuidKey = 'local_anonymous_uuid';
 
   static final Dio _dio = Dio(
@@ -37,13 +38,31 @@ class AnalyticsService {
         '${hex.substring(20, 32)}';
   }
 
-  /// 检查是否开启了匿名统计（默认开启）
+  /// 检查是否已同意隐私政策
+  static Future<bool> hasPrivacyConsent() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(consentGrantedKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 记录用户已阅读并同意隐私政策
+  static Future<void> grantPrivacyConsent() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(consentGrantedKey, true);
+    } catch (_) {}
+  }
+
+  /// 检查是否开启了匿名统计（默认关闭，需用户主动开启）
   static Future<bool> isEnabled() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool(enabledKey) ?? true;
+      return prefs.getBool(enabledKey) ?? false;
     } catch (_) {
-      return true;
+      return false;
     }
   }
 
@@ -74,6 +93,9 @@ class AnalyticsService {
   /// 启动时“叮一下”发送匿名活跃心跳
   static Future<void> ping() async {
     try {
+      final hasConsent = await hasPrivacyConsent();
+      if (!hasConsent) return;
+
       final enabled = await isEnabled();
       if (!enabled) return;
 

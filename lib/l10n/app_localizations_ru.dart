@@ -3539,4 +3539,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String semesterReportLockedHint(int week) {
     return '学期回顾将在第 14 周起开放（当前第 $week 周）';
   }
+
+  @override
+  String get userAgreement => '用户协议';
+
+  @override
+  String get privacyPolicy => '隐私政策';
+
+  @override
+  String get userAgreementLinkText => '《用户协议》';
+
+  @override
+  String get privacyPolicyLinkText => '《隐私政策》';
+
+  @override
+  String get loginAgreementPrefix => '我已阅读并同意';
+
+  @override
+  String get loginAgreementAnd => '和';
+
+  @override
+  String get loginAgreementRequired => '请先阅读并同意《用户协议》和《隐私政策》';
 }

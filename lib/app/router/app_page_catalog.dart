@@ -262,6 +262,16 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: '开源声明',
     description: '第三方开源组件许可证声明',
   ),
+  'user_agreement': AppNavPageInfo(
+    id: 'user_agreement',
+    title: '用户协议',
+    description: '应用使用条款与免责声明',
+  ),
+  'privacy_policy': AppNavPageInfo(
+    id: 'privacy_policy',
+    title: '隐私政策',
+    description: '账号数据、本地存储与权限使用说明',
+  ),
   'help_feedback': AppNavPageInfo(
     id: 'help_feedback',
     title: '帮助与反馈',

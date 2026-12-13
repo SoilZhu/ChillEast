@@ -20,9 +20,16 @@ void main() {
       );
     });
 
-    test('isEnabled defaults to true', () async {
+    test('isEnabled defaults to false', () async {
       final enabled = await AnalyticsService.isEnabled();
-      expect(enabled, isTrue);
+      expect(enabled, isFalse);
+    });
+
+    test('hasPrivacyConsent defaults to false and grantPrivacyConsent persists',
+        () async {
+      expect(await AnalyticsService.hasPrivacyConsent(), isFalse);
+      await AnalyticsService.grantPrivacyConsent();
+      expect(await AnalyticsService.hasPrivacyConsent(), isTrue);
     });
 
     test('setEnabled persists preference locally', () async {
