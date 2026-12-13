@@ -283,4 +283,45 @@ void main() {
       expect((map['items'] as List).length, 4);
     });
   });
+
+  group('buildWeekMap', () {
+    test('按格式输出周课表标题、周次与课程字段', () {
+      final courses = [
+        course(
+          name: '数据结构',
+          dayOfWeek: 1,
+          weeks: '1-16(周)',
+          start: 1,
+          end: 2,
+          classroom: '教1-201',
+        ),
+        course(
+          name: '高数',
+          dayOfWeek: 3,
+          weeks: '1-16(周)',
+          start: 3,
+          end: 4,
+          classroom: ' ',
+        ),
+      ];
+      final map = HomeWidgetAgendaBuilder.buildWeekMap(
+        title: '课表',
+        weekBadge: '第8周',
+        todayWeekday: 1,
+        weekCourses: courses,
+      );
+      expect(map['title'], '课表');
+      expect(map['weekBadge'], '第8周');
+      expect(map['todayWeekday'], 1);
+      final list = map['courses'] as List;
+      expect(list.length, 2);
+      expect(list[0]['dayOfWeek'], 1);
+      expect(list[0]['startPeriod'], 1);
+      expect(list[0]['endPeriod'], 2);
+      expect(list[0]['name'], '数据结构');
+      expect(list[0]['room'], '教1-201');
+      expect(list[0]['color'], HomeWidgetAgendaBuilder.courseColorFor('数据结构'));
+      expect(list[1]['room'], '');
+    });
+  });
 }
