@@ -217,9 +217,10 @@ class _ClassroomInquiryScreenState
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         surfaceTintColor: Theme.of(context).scaffoldBackgroundColor,
         actions: [
-          TextButton(
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: context.l10n.borrowClassroomRecords,
             onPressed: _openBorrowRecords,
-            child: Text(context.l10n.borrowClassroomRecords),
           ),
         ],
       ),
