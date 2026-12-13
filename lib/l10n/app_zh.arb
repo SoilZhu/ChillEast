@@ -2017,5 +2017,34 @@
   "loginAgreementPrefix": "我已阅读并同意",
   "loginAgreementAnd": "和",
   "loginAgreementRequired": "请先阅读并同意《用户协议》和《隐私政策》",
-  "allow": "允许"
+  "allow": "允许",
+  "myAppeals": "我的工单",
+  "noMyAppeals": "暂无我的工单",
+  "loadMore": "加载更多",
+  "noMoreData": "没有更多了",
+  "seatReserveHistory": "座位预约历史",
+  "funcHotWater": "宿舍热水",
+  "hotWaterDeviceCode": "6位设备号",
+  "hotWaterPoscodeHint": "请输入6位设备号",
+  "hotWaterStart": "开始用水",
+  "hotWaterStop": "结束用水",
+  "hotWaterInUse": "正在用水中",
+  "hotWaterStarted": "已开阀：{posname}",
+  "@hotWaterStarted": {
+    "placeholders": {
+      "posname": {
+        "type": "String"
+      }
+    }
+  },
+  "hotWaterStopped": "已结束用水并结算",
+  "hotWaterBusy": "设备正在被他人使用，请稍后再试",
+  "hotWaterOffline": "设备当前离线或采集服务异常",
+  "hotWaterFailed": "开阀失败，请稍后重试",
+  "hotWaterAuthFailed": "校园卡授权失败，请重新登录后再试",
+  "hotWaterRecords": "用水记录",
+  "hotWaterNoRecords": "暂无热水消费记录",
+  "hotWaterDuration": "时长",
+  "viewMoreCompletedAppeals": "查看更多已办结诉求",
+  "hotWaterHistoryDevices": "历史设备"
 }

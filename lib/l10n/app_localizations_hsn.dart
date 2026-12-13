@@ -3432,4 +3432,72 @@ class AppLocalizationsHsn extends AppLocalizations {
 
   @override
   String get allow => '允许';
+
+  @override
+  String get myAppeals => '我的工单';
+
+  @override
+  String get noMyAppeals => '暂无我的工单';
+
+  @override
+  String get loadMore => '加载更多';
+
+  @override
+  String get noMoreData => '没有更多了';
+
+  @override
+  String get seatReserveHistory => '座位预约历史';
+
+  @override
+  String get funcHotWater => '宿舍热水';
+
+  @override
+  String get hotWaterDeviceCode => '6位设备号';
+
+  @override
+  String get hotWaterPoscodeHint => '请输入6位设备号';
+
+  @override
+  String get hotWaterStart => '开始用水';
+
+  @override
+  String get hotWaterStop => '结束用水';
+
+  @override
+  String get hotWaterInUse => '正在用水中';
+
+  @override
+  String hotWaterStarted(String posname) {
+    return '已开阀：$posname';
+  }
+
+  @override
+  String get hotWaterStopped => '已结束用水并结算';
+
+  @override
+  String get hotWaterBusy => '设备正在被他人使用，请稍后再试';
+
+  @override
+  String get hotWaterOffline => '设备当前离线或采集服务异常';
+
+  @override
+  String get hotWaterFailed => '开阀失败，请稍后重试';
+
+  @override
+  String get hotWaterAuthFailed => '校园卡授权失败，请重新登录后再试';
+
+  @override
+  String get hotWaterRecords => '用水记录';
+
+  @override
+  String get hotWaterNoRecords => '暂无热水消费记录';
+
+  @override
+  String get hotWaterDuration => '时长';
+
+  @override
+  String get viewMoreCompletedAppeals => '查看更多已办结诉求';
+
+  @override
+  String get hotWaterHistoryDevices => '历史设备';
 }

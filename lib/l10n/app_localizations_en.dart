@@ -3545,4 +3545,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allow => 'Allow';
+
+  @override
+  String get myAppeals => 'My Appeals';
+
+  @override
+  String get noMyAppeals => 'No appeals submitted';
+
+  @override
+  String get loadMore => 'Load More';
+
+  @override
+  String get noMoreData => 'No more records';
+
+  @override
+  String get seatReserveHistory => 'Seat Reservation History';
+
+  @override
+  String get funcHotWater => 'Dorm Hot Water';
+
+  @override
+  String get hotWaterDeviceCode => '6-Digit Device Code';
+
+  @override
+  String get hotWaterPoscodeHint => 'Enter 6-digit device code';
+
+  @override
+  String get hotWaterStart => 'Start Hot Water';
+
+  @override
+  String get hotWaterStop => 'Stop & Settle';
+
+  @override
+  String get hotWaterInUse => 'Water Valve Open';
+
+  @override
+  String hotWaterStarted(String posname) {
+    return 'Valve opened: $posname';
+  }
+
+  @override
+  String get hotWaterStopped => 'Water usage settled';
+
+  @override
+  String get hotWaterBusy => 'Device is currently busy, please try again later';
+
+  @override
+  String get hotWaterOffline => 'Device is offline or service unavailable';
+
+  @override
+  String get hotWaterFailed => 'Failed to open valve, please try again';
+
+  @override
+  String get hotWaterAuthFailed =>
+      'Campus card authorization failed, please log in again';
+
+  @override
+  String get hotWaterRecords => 'Usage Records';
+
+  @override
+  String get hotWaterNoRecords => 'No hot water usage records';
+
+  @override
+  String get hotWaterDuration => 'Duration';
+
+  @override
+  String get viewMoreCompletedAppeals => 'View More Resolved Appeals';
+
+  @override
+  String get hotWaterHistoryDevices => 'Recent Devices';
 }

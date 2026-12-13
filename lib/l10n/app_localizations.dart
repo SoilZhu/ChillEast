@@ -6542,6 +6542,138 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'允许'**
   String get allow;
+
+  /// No description provided for @myAppeals.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的工单'**
+  String get myAppeals;
+
+  /// No description provided for @noMyAppeals.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无我的工单'**
+  String get noMyAppeals;
+
+  /// No description provided for @loadMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get loadMore;
+
+  /// No description provided for @noMoreData.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有更多了'**
+  String get noMoreData;
+
+  /// No description provided for @seatReserveHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'座位预约历史'**
+  String get seatReserveHistory;
+
+  /// No description provided for @funcHotWater.
+  ///
+  /// In zh, this message translates to:
+  /// **'宿舍热水'**
+  String get funcHotWater;
+
+  /// No description provided for @hotWaterDeviceCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'6位设备号'**
+  String get hotWaterDeviceCode;
+
+  /// No description provided for @hotWaterPoscodeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入6位设备号'**
+  String get hotWaterPoscodeHint;
+
+  /// No description provided for @hotWaterStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始用水'**
+  String get hotWaterStart;
+
+  /// No description provided for @hotWaterStop.
+  ///
+  /// In zh, this message translates to:
+  /// **'结束用水'**
+  String get hotWaterStop;
+
+  /// No description provided for @hotWaterInUse.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在用水中'**
+  String get hotWaterInUse;
+
+  /// No description provided for @hotWaterStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开阀：{posname}'**
+  String hotWaterStarted(String posname);
+
+  /// No description provided for @hotWaterStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'已结束用水并结算'**
+  String get hotWaterStopped;
+
+  /// No description provided for @hotWaterBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备正在被他人使用，请稍后再试'**
+  String get hotWaterBusy;
+
+  /// No description provided for @hotWaterOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备当前离线或采集服务异常'**
+  String get hotWaterOffline;
+
+  /// No description provided for @hotWaterFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'开阀失败，请稍后重试'**
+  String get hotWaterFailed;
+
+  /// No description provided for @hotWaterAuthFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'校园卡授权失败，请重新登录后再试'**
+  String get hotWaterAuthFailed;
+
+  /// No description provided for @hotWaterRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'用水记录'**
+  String get hotWaterRecords;
+
+  /// No description provided for @hotWaterNoRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无热水消费记录'**
+  String get hotWaterNoRecords;
+
+  /// No description provided for @hotWaterDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长'**
+  String get hotWaterDuration;
+
+  /// No description provided for @viewMoreCompletedAppeals.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看更多已办结诉求'**
+  String get viewMoreCompletedAppeals;
+
+  /// No description provided for @hotWaterHistoryDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史设备'**
+  String get hotWaterHistoryDevices;
 }
 
 class _AppLocalizationsDelegate
