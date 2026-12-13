@@ -7,6 +7,7 @@ export 'package:chilleast_core/chilleast_core.dart'
     show
         SunshineStatistics,
         SunshineLetter,
+        SunshineLetterPage,
         SunshineTicketDetail,
         SunshineDepartment,
         SunshineIdentity,

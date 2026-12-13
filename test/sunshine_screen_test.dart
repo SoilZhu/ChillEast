@@ -27,6 +27,38 @@ class FakeSunshineService extends SunshineService {
     ];
   }
 
+  @override
+  Future<SunshineLetterPage> fetchCompletedLetters({
+    int pageIndex = 1,
+    int pageSize = 20,
+  }) async {
+    if (fail) throw const SunshineException('测试加载失败');
+    return SunshineLetterPage(
+      total: 1,
+      pageIndex: pageIndex,
+      pageSize: pageSize,
+      items: [
+        SunshineLetter.fromJson({'ID': '90001', 'Title': '测试建议', 'Status': '2'}),
+      ],
+    );
+  }
+
+  @override
+  Future<List<SunshineTicketDetail>> fetchMyTickets() async {
+    if (fail) throw const SunshineException('测试加载失败');
+    return [
+      const SunshineTicketDetail(
+        id: '90003',
+        title: '我的诉求测试',
+        submitter: '王',
+        handlingDepartment: '后勤保障中心',
+        wanTime: '2026-01-05',
+        status: '2',
+        type: '建议',
+      ),
+    ];
+  }
+
   SunshineTicketDetail? ticketDetailOverride;
 
   @override

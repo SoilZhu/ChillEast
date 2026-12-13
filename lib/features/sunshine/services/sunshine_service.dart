@@ -60,6 +60,18 @@ class SunshineService {
   Future<List<SunshineLetter>> fetchLetters() =>
       _wrap(() => _gateway.fetchLetters());
 
+  Future<SunshineLetterPage> fetchCompletedLetters({
+    int pageIndex = 1,
+    int pageSize = 20,
+  }) =>
+      _wrap(() => _gateway.fetchCompletedLetters(
+            pageIndex: pageIndex,
+            pageSize: pageSize,
+          ));
+
+  Future<List<SunshineTicketDetail>> fetchMyTickets() =>
+      _wrap(() => _gateway.fetchMyTickets());
+
   Future<SunshineTicketDetail> fetchTicketDetail(String id) =>
       _wrap(() => _gateway.fetchTicketDetail(id));
 

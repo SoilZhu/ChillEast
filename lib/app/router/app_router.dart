@@ -299,6 +299,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             child: SunshineDetailScreen(
               id: args['id'] as String,
               initialLetter: args['initialLetter'] as SunshineLetter?,
+              initialDetail: args['initialDetail'] as SunshineTicketDetail?,
             ),
           );
         },
