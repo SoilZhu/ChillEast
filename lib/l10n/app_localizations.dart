@@ -6536,6 +6536,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'请先阅读并同意《用户协议》和《隐私政策》'**
   String get loginAgreementRequired;
+
+  /// No description provided for @allow.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许'**
+  String get allow;
 }
 
 class _AppLocalizationsDelegate

@@ -287,16 +287,18 @@ class _CloudSyncPromptScreenState
                 title: l10n.postLoginDoneTitle,
                 message: l10n.postLoginDoneMessage,
                 busy: state.busy,
-                bottomLeadingWidget: CloudSyncAnalyticsSwitch(
-                  value: state.analyticsEnabled,
-                  busy: state.busy,
-                  onChanged: controller.setAnalyticsEnabled,
-                ),
-                showSkipButton: false,
+                bottomLeadingWidget: const CloudSyncAnalyticsNote(),
+                showSkipButton: true,
                 showArrowIcon: false,
-                enableButtonText: l10n.postLoginDoneButton,
-                onEnable: _dismiss,
-                onSkip: _dismiss,
+                enableButtonText: l10n.allow,
+                onEnable: () async {
+                  await controller.handleStepAnalytics(true);
+                  await _dismiss();
+                },
+                onSkip: () async {
+                  await controller.handleStepAnalytics(false);
+                  await _dismiss();
+                },
               ),
             ],
           ),

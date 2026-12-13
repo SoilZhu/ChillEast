@@ -3429,6 +3429,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get loginAgreementRequired => '请先阅读并同意《用户协议》和《隐私政策》';
+
+  @override
+  String get allow => '允许';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).

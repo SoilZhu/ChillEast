@@ -1098,5 +1098,6 @@
   "privacyPolicyLinkText": "Privacy Policy",
   "loginAgreementPrefix": "I have read and agree to the ",
   "loginAgreementAnd": " and ",
-  "loginAgreementRequired": "Please read and agree to the User Agreement and Privacy Policy first"
+  "loginAgreementRequired": "Please read and agree to the User Agreement and Privacy Policy first",
+  "allow": "Allow"
 }

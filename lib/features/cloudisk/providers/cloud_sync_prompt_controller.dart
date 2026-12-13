@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/platform/platform_info.dart';
 
 import 'package:flutter/foundation.dart';
@@ -258,6 +259,14 @@ class CloudSyncPromptController
   void setAnalyticsEnabled(bool enabled) {
     state = state.copyWith(analyticsEnabled: enabled);
     AnalyticsService.setEnabled(enabled);
+  }
+
+  Future<void> handleStepAnalytics(bool enabled) async {
+    state = state.copyWith(analyticsEnabled: enabled);
+    await AnalyticsService.setEnabled(enabled);
+    if (enabled) {
+      unawaited(AnalyticsService.ping());
+    }
   }
 
   Future<void> recordGuideSeen() async {

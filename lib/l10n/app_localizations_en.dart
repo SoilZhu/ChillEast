@@ -3542,4 +3542,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get loginAgreementRequired =>
       'Please read and agree to the User Agreement and Privacy Policy first';
+
+  @override
+  String get allow => 'Allow';
 }
