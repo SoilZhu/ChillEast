@@ -1123,5 +1123,7 @@
   "hotWaterNoRecords": "No hot water usage records",
   "hotWaterDuration": "Duration",
   "viewMoreCompletedAppeals": "View More Resolved Appeals",
-  "hotWaterHistoryDevices": "Recent Devices"
+  "hotWaterHistoryDevices": "Recent Devices",
+  "semesterReportBannerTitle": "Your Semester Review is Ready",
+  "semesterReportBannerSubtitle": "Tap to explore your study & campus highlights"
 }

@@ -3638,4 +3638,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get hotWaterHistoryDevices => '历史设备';
+
+  @override
+  String get semesterReportBannerTitle => '你的学期回顾已生成';
+
+  @override
+  String get semesterReportBannerSubtitle => '点击查看本学期的学习与校园足迹';
 }

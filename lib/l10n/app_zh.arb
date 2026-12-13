@@ -2048,5 +2048,7 @@
   "hotWaterNoRecords": "暂无热水消费记录",
   "hotWaterDuration": "时长",
   "viewMoreCompletedAppeals": "查看更多已办结诉求",
-  "hotWaterHistoryDevices": "历史设备"
+  "hotWaterHistoryDevices": "历史设备",
+  "semesterReportBannerTitle": "你的学期回顾已生成",
+  "semesterReportBannerSubtitle": "点击查看本学期的学习与校园足迹"
 }

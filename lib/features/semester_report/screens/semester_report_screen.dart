@@ -34,6 +34,11 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
   @override
   void initState() {
     super.initState();
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(semesterReportMarkViewedProvider)?.call();
+      }
+    });
     _loadReport();
   }
 

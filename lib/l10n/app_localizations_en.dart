@@ -3621,4 +3621,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hotWaterHistoryDevices => 'Recent Devices';
+
+  @override
+  String get semesterReportBannerTitle => 'Your Semester Review is Ready';
+
+  @override
+  String get semesterReportBannerSubtitle =>
+      'Tap to explore your study & campus highlights';
 }

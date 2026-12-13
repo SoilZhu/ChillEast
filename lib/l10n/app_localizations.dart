@@ -6686,6 +6686,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'历史设备'**
   String get hotWaterHistoryDevices;
+
+  /// No description provided for @semesterReportBannerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'你的学期回顾已生成'**
+  String get semesterReportBannerTitle;
+
+  /// No description provided for @semesterReportBannerSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击查看本学期的学习与校园足迹'**
+  String get semesterReportBannerSubtitle;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,7 @@ import '../widgets/home_library_seat_section.dart';
 import '../widgets/home_questionnaire_section.dart';
 import '../widgets/home_quick_actions_section.dart';
 import '../widgets/home_repair_section.dart';
+import '../widgets/home_semester_report_banner.dart';
 import '../widgets/home_timetable_preview_section.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -112,11 +113,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final orderedSectionIds = _resolveOrderedSectionIds();
     final builtWidgets = <Widget>[];
+    final showSemesterBanner = HomeSemesterReportBanner.hasContent(ref);
+    Widget buildSemesterBanner() => HomeSemesterReportBanner(
+          onNavigate: (routePath, {extra, id}) =>
+              _safeNavigate(context, routePath, extra: extra, id: id),
+        );
+
+    var bannerInserted = false;
     for (final sectionId in orderedSectionIds) {
       final section = _buildFeedSection(sectionId, context);
       if (section != null) {
         builtWidgets.add(section);
       }
+      if (showSemesterBanner && !bannerInserted && sectionId == 'feed_quick') {
+        builtWidgets.add(buildSemesterBanner());
+        bannerInserted = true;
+      }
+    }
+    if (showSemesterBanner && !bannerInserted) {
+      builtWidgets.insert(0, buildSemesterBanner());
     }
 
     return HomeResponsiveFeedLayout(
