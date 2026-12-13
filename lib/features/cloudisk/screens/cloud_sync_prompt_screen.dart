@@ -8,6 +8,7 @@ import '../../../core/platform/pwa_install_helper.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../providers/cloud_sync_prompt_controller.dart';
 import '../widgets/cloud_sync_step_page.dart';
+import '../widgets/home_widget_preview_showcase.dart';
 
 export '../providers/cloud_sync_prompt_controller.dart'
     show
@@ -289,7 +290,7 @@ class _CloudSyncPromptScreenState
                 ),
               if (_showAndroidWidgetStep)
                 CloudSyncStepPage(
-                  imageAsset: 'assets/images/smartphone_blank_woman.webp',
+                  headerWidget: const HomeWidgetPreviewShowcase(),
                   title: l10n.homeWidgetPromptTitle,
                   message: l10n.homeWidgetPromptMessage,
                   busy: state.busy,

@@ -6,6 +6,7 @@ import '../../../core/widgets/brand_switch.dart';
 /// 引导向导单步页面模板。
 class CloudSyncStepPage extends StatelessWidget {
   final String imageAsset;
+  final Widget? headerWidget;
   final String title;
   final String message;
   final Widget? extraWidget;
@@ -19,7 +20,8 @@ class CloudSyncStepPage extends StatelessWidget {
 
   const CloudSyncStepPage({
     super.key,
-    required this.imageAsset,
+    this.imageAsset = '',
+    this.headerWidget,
     required this.title,
     required this.message,
     this.extraWidget,
@@ -44,19 +46,20 @@ class CloudSyncStepPage extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: FractionallySizedBox(
-                widthFactor: 0.5,
-                heightFactor: 0.5,
-                alignment: Alignment.bottomLeft,
-                child: Image.asset(
-                  imageAsset,
-                  fit: BoxFit.contain,
+            child: headerWidget ??
+                Align(
                   alignment: Alignment.bottomLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.5,
+                    heightFactor: 0.5,
+                    alignment: Alignment.bottomLeft,
+                    child: Image.asset(
+                      imageAsset,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomLeft,
+                    ),
+                  ),
                 ),
-              ),
-            ),
           ),
         ),
         Padding(
