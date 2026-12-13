@@ -135,6 +135,9 @@ class AppLocalizationsGan extends AppLocalizations {
   String get sendEmail => '发出邮件';
 
   @override
+  String get qqGroup => 'QQ 群';
+
+  @override
   String get developer => '做软件个人';
 
   @override

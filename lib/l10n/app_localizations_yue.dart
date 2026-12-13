@@ -135,6 +135,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get sendEmail => '寄电邮';
 
   @override
+  String get qqGroup => 'QQ 群';
+
+  @override
   String get developer => '开发人员';
 
   @override

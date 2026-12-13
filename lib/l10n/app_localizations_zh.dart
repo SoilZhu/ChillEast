@@ -135,6 +135,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sendEmail => '发送邮件';
 
   @override
+  String get qqGroup => 'QQ 群';
+
+  @override
   String get developer => '开发者';
 
   @override

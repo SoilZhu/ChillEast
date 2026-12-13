@@ -371,6 +371,12 @@ abstract class AppLocalizations {
   /// **'发送邮件'**
   String get sendEmail;
 
+  /// No description provided for @qqGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'QQ 群'**
+  String get qqGroup;
+
   /// No description provided for @developer.
   ///
   /// In zh, this message translates to:

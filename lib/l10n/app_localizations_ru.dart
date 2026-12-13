@@ -137,6 +137,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sendEmail => 'Написать на почту';
 
   @override
+  String get qqGroup => 'QQ 群';
+
+  @override
   String get developer => 'Разработчик';
 
   @override

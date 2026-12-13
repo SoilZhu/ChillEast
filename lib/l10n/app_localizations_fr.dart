@@ -137,6 +137,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sendEmail => 'Envoyer un e-mail';
 
   @override
+  String get qqGroup => 'QQ 群';
+
+  @override
   String get developer => 'Développeur';
 
   @override

@@ -135,6 +135,9 @@ class AppLocalizationsHsn extends AppLocalizations {
   String get sendEmail => '发封邮件';
 
   @override
+  String get qqGroup => 'QQ 群';
+
+  @override
   String get developer => '搞软件的伢子';
 
   @override
