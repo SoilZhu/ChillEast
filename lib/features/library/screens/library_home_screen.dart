@@ -296,11 +296,6 @@ class LibraryHomeScreen extends ConsumerWidget {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: context.l10n.seatReserveHistory,
-            onPressed: () => context.push('/library_reserve_history'),
-          ),
-          IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: context.l10n.refresh,
             onPressed: () => ref.read(libraryIndexProvider.notifier).refresh(),
