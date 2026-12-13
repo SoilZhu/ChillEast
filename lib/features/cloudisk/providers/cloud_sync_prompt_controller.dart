@@ -265,6 +265,7 @@ class CloudSyncPromptController
     state = state.copyWith(analyticsEnabled: enabled);
     await AnalyticsService.setEnabled(enabled);
     if (enabled) {
+      await AnalyticsService.grantPrivacyConsent();
       unawaited(AnalyticsService.ping());
     }
   }
