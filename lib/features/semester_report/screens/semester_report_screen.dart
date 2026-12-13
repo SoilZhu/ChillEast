@@ -251,23 +251,31 @@ class _SemesterReportScreenState extends ConsumerState<SemesterReportScreen> {
                   vertical: 12,
                 ),
                 child: Center(
-                  child: Material(
-                    color: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.25),
-                        width: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: MediaQuery(
+                      data: MediaQuery.of(context).copyWith(
+                        textScaler: TextScaler.noScaling,
                       ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: RepaintBoundary(
-                      key: _posterKey,
-                      child: SemesterReportLongPoster(
-                        data: data,
-                        displayName: _customDisplayName,
-                        showEditButton: !_isExporting,
-                        onEditName: () => _showEditNameDialog(data),
+                      child: Material(
+                        color: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.25),
+                            width: 1,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: RepaintBoundary(
+                          key: _posterKey,
+                          child: SemesterReportLongPoster(
+                            data: data,
+                            displayName: _customDisplayName,
+                            showEditButton: !_isExporting,
+                            onEditName: () => _showEditNameDialog(data),
+                          ),
+                        ),
                       ),
                     ),
                   ),
