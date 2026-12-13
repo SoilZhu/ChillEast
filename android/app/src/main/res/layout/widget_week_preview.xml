@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- 顶栏：绿条 + 标题 + 周次 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="4dp"
+            android:layout_height="16dp"
+            android:background="#09C489" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/widget_week_label"
+            android:textColor="@color/widget_title"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/widget_preview_week_badge"
+            android:textColor="@color/widget_sub"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- 星期表头（高亮周一） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:orientation="horizontal">
+
+            <TextView android:layout_width="22dp" android:layout_height="wrap_content" android:text="" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="一" android:textColor="#09C489" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="二" android:textColor="@color/widget_sub" android:textSize="11sp" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="三" android:textColor="@color/widget_sub" android:textSize="11sp" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="四" android:textColor="@color/widget_sub" android:textSize="11sp" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="五" android:textColor="@color/widget_sub" android:textSize="11sp" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="六" android:textColor="@color/widget_sub" android:textSize="11sp" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="日" android:textColor="@color/widget_sub" android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- 第 1-2 节 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="1-2" android:textColor="@color/widget_sub" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#5C6BC0" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_1" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#26A69A" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_2" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#5C6BC0" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_1" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- 第 3-4 节 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="3-4" android:textColor="@color/widget_sub" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#26A69A" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_2" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#EC407A" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_3" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#42A5F5" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_4" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- 第 5-6 节 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="5-6" android:textColor="@color/widget_sub" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#42A5F5" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_4" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#FF7043" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_5" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#66BB6A" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_6" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- 第 7-8 节 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="7-8" android:textColor="@color/widget_sub" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#AB47BC" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_7" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#EC407A" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_3" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- 第 9-10 节 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="9-10" android:textColor="@color/widget_sub" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" android:background="#FFA000" android:ellipsize="end" android:gravity="top|start" android:maxLines="3" android:padding="2dp" android:text="@string/widget_preview_wc_8" android:textColor="#FFFFFF" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- 第 11-12 节 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:text="11-12" android:textColor="@color/widget_sub" android:textSize="9sp" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+            <TextView android:layout_width="0dp" android:layout_height="match_parent" android:layout_margin="1dp" android:layout_weight="1" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

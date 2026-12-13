@@ -41,6 +41,7 @@ object HomeWidgets {
         AgendaWidgetProvider.updateAll(context)
         QuickWidgetProvider.updateAll(context)
         ComboWidgetProvider.updateAll(context)
+        WeekWidgetProvider.updateAll(context)
     }
 
     fun idsFor(

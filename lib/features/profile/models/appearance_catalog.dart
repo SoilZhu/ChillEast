@@ -119,6 +119,11 @@ class AppearanceCatalog {
         icon: Icons.bolt_outlined,
         color: Colors.yellow),
     const FunctionItem(
+        id: 'hot_water',
+        label: '宿舍热水',
+        icon: Icons.water_drop_outlined,
+        color: Color(0xFF00BCD4)),
+    const FunctionItem(
         id: 'bus',
         label: '实时校车',
         icon: Icons.airport_shuttle_outlined,
@@ -233,6 +238,7 @@ class AppearanceCatalog {
       'payment_code',
       'recharge',
       'ele_recharge',
+      'hot_water',
       'library',
       'empty_classroom',
       'repairs',

@@ -96,7 +96,10 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       }
 
       if (!authState.hasAccount) {
-        if (location == '/onboarding' || location == '/login') {
+        if (location == '/onboarding' ||
+            location == '/login' ||
+            location == '/user_agreement' ||
+            location == '/privacy_policy') {
           return null;
         }
         return '/onboarding';
@@ -296,6 +299,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             child: SunshineDetailScreen(
               id: args['id'] as String,
               initialLetter: args['initialLetter'] as SunshineLetter?,
+              initialDetail: args['initialDetail'] as SunshineTicketDetail?,
             ),
           );
         },

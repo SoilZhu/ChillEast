@@ -371,6 +371,12 @@ abstract class AppLocalizations {
   /// **'发送邮件'**
   String get sendEmail;
 
+  /// No description provided for @qqGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'QQ 群'**
+  String get qqGroup;
+
   /// No description provided for @developer.
   ///
   /// In zh, this message translates to:
@@ -6027,6 +6033,18 @@ abstract class AppLocalizations {
   /// **'全平台日程同步'**
   String get timetableSubscriptionPromptBadge;
 
+  /// No description provided for @homeWidgetPromptTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加桌面小组件'**
+  String get homeWidgetPromptTitle;
+
+  /// No description provided for @homeWidgetPromptMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回手机桌面并长按空白处（或双指捏合），选择「小组件 / 窗口小工具」，找到「自在东湖」即可添加「今日日程」「本周课表」「快捷功能」或「日程 + 快捷」。'**
+  String get homeWidgetPromptMessage;
+
   /// No description provided for @useLiveActivityPrompt.
   ///
   /// In zh, this message translates to:
@@ -6494,6 +6512,198 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'学期回顾将在第 14 周起开放（当前第 {week} 周）'**
   String semesterReportLockedHint(int week);
+
+  /// No description provided for @userAgreement.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户协议'**
+  String get userAgreement;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐私政策'**
+  String get privacyPolicy;
+
+  /// No description provided for @userAgreementLinkText.
+  ///
+  /// In zh, this message translates to:
+  /// **'《用户协议》'**
+  String get userAgreementLinkText;
+
+  /// No description provided for @privacyPolicyLinkText.
+  ///
+  /// In zh, this message translates to:
+  /// **'《隐私政策》'**
+  String get privacyPolicyLinkText;
+
+  /// No description provided for @loginAgreementPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已阅读并同意'**
+  String get loginAgreementPrefix;
+
+  /// No description provided for @loginAgreementAnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'和'**
+  String get loginAgreementAnd;
+
+  /// No description provided for @loginAgreementRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先阅读并同意《用户协议》和《隐私政策》'**
+  String get loginAgreementRequired;
+
+  /// No description provided for @allow.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许'**
+  String get allow;
+
+  /// No description provided for @myAppeals.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的工单'**
+  String get myAppeals;
+
+  /// No description provided for @noMyAppeals.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无我的工单'**
+  String get noMyAppeals;
+
+  /// No description provided for @loadMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get loadMore;
+
+  /// No description provided for @noMoreData.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有更多了'**
+  String get noMoreData;
+
+  /// No description provided for @seatReserveHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'座位预约历史'**
+  String get seatReserveHistory;
+
+  /// No description provided for @funcHotWater.
+  ///
+  /// In zh, this message translates to:
+  /// **'宿舍热水'**
+  String get funcHotWater;
+
+  /// No description provided for @hotWaterDeviceCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'6位设备号'**
+  String get hotWaterDeviceCode;
+
+  /// No description provided for @hotWaterPoscodeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入6位设备号'**
+  String get hotWaterPoscodeHint;
+
+  /// No description provided for @hotWaterStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始用水'**
+  String get hotWaterStart;
+
+  /// No description provided for @hotWaterStop.
+  ///
+  /// In zh, this message translates to:
+  /// **'结束用水'**
+  String get hotWaterStop;
+
+  /// No description provided for @hotWaterInUse.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在用水中'**
+  String get hotWaterInUse;
+
+  /// No description provided for @hotWaterStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开阀：{posname}'**
+  String hotWaterStarted(String posname);
+
+  /// No description provided for @hotWaterStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'已结束用水并结算'**
+  String get hotWaterStopped;
+
+  /// No description provided for @hotWaterBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备正在被他人使用，请稍后再试'**
+  String get hotWaterBusy;
+
+  /// No description provided for @hotWaterOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备当前离线或采集服务异常'**
+  String get hotWaterOffline;
+
+  /// No description provided for @hotWaterFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'开阀失败，请稍后重试'**
+  String get hotWaterFailed;
+
+  /// No description provided for @hotWaterAuthFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'校园卡授权失败，请重新登录后再试'**
+  String get hotWaterAuthFailed;
+
+  /// No description provided for @hotWaterRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'用水记录'**
+  String get hotWaterRecords;
+
+  /// No description provided for @hotWaterNoRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无热水消费记录'**
+  String get hotWaterNoRecords;
+
+  /// No description provided for @hotWaterDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长'**
+  String get hotWaterDuration;
+
+  /// No description provided for @viewMoreCompletedAppeals.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看更多已办结诉求'**
+  String get viewMoreCompletedAppeals;
+
+  /// No description provided for @hotWaterHistoryDevices.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史设备'**
+  String get hotWaterHistoryDevices;
+
+  /// No description provided for @semesterReportBannerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'你的学期回顾已生成'**
+  String get semesterReportBannerTitle;
+
+  /// No description provided for @semesterReportBannerSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击查看本学期的学习与校园足迹'**
+  String get semesterReportBannerSubtitle;
 }
 
 class _AppLocalizationsDelegate

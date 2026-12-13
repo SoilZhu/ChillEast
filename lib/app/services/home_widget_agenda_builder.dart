@@ -201,8 +201,10 @@ class HomeWidgetAgendaBuilder {
     }
     final dayHomework = filterDayHomework(allHomework, target);
 
-    final singleDateLine =
-        '${target.month}月${target.day}日 ${HomeWidgetService.weekdayName(l10n, target.weekday)}';
+    final weekdayStr = HomeWidgetService.weekdayName(l10n, target.weekday);
+    final singleDateLine = currentWeek > 0
+        ? '${l10n.weekNumber(currentWeek)} $weekdayStr'
+        : '${target.month}月${target.day}日 $weekdayStr';
     final singleMap = buildAgendaMap(
       title: isTomorrow ? l10n.tomorrowAgenda : l10n.todayAgenda,
       dateLine: singleDateLine,
@@ -229,8 +231,10 @@ class HomeWidgetAgendaBuilder {
       }
       final coursesForDay = filterDayCourses(allCourses, dayDate.weekday, w);
       final homeworkForDay = filterDayHomework(allHomework, dayDate);
-      final dl =
-          '${dayDate.month}月${dayDate.day}日 ${HomeWidgetService.weekdayName(l10n, dayDate.weekday)}';
+      final wdStr = HomeWidgetService.weekdayName(l10n, dayDate.weekday);
+      final dl = w > 0
+          ? '${l10n.weekNumber(w)} $wdStr'
+          : '${dayDate.month}月${dayDate.day}日 $wdStr';
       final dateStr =
           '${dayDate.year}-${two(dayDate.month)}-${two(dayDate.day)}';
 
@@ -265,5 +269,75 @@ class HomeWidgetAgendaBuilder {
       'days': days,
       'alarms': alarms,
     };
+  }
+
+  /// 组装 4x4 周视图小组件的本周课表数据。
+  static Map<String, dynamic> buildWeekMap({
+    required String title,
+    required String weekBadge,
+    required int todayWeekday,
+    required List<CourseModel> weekCourses,
+  }) {
+    final courses = weekCourses
+        .map((c) => {
+              'dayOfWeek': c.dayOfWeek,
+              'startPeriod': c.startPeriod,
+              'endPeriod': c.endPeriod,
+              'name': c.name,
+              'room': c.classroom.trim(),
+              'color': courseColorFor(c.name),
+            })
+        .toList();
+    return {
+      'title': title,
+      'weekBadge': weekBadge,
+      'todayWeekday': todayWeekday,
+      'courses': courses,
+    };
+  }
+
+  /// 从 TimetableStorage 读取本周全部课程，供 4x4 周视图小组件展示。
+  static Future<Map<String, dynamic>> buildWeekData(
+      AppLocalizations l10n) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    List<CourseModel> allCourses = [];
+    DateTime? firstWeekMonday;
+    try {
+      final storage = TimetableStorage();
+      if (await storage.hasLocalTimetable()) {
+        final icsContent = await storage.readTimetable();
+        if (icsContent != null) {
+          allCourses = IcsParser.parse(icsContent);
+          try {
+            firstWeekMonday = await storage.resolveFirstWeekMonday();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+
+    await CourseColorUtils.init();
+    CourseColorUtils.syncCourses(allCourses.map((c) => c.name));
+
+    int currentWeek = 0;
+    if (firstWeekMonday != null) {
+      try {
+        currentWeek =
+            DateCalculator.getCurrentWeekNumber(firstWeekMonday, today);
+      } catch (_) {}
+    }
+
+    final weekCourses = <CourseModel>[];
+    for (int day = 1; day <= 7; day++) {
+      weekCourses.addAll(filterDayCourses(allCourses, day, currentWeek));
+    }
+
+    return buildWeekMap(
+      title: l10n.tabTimetable,
+      weekBadge: currentWeek > 0 ? l10n.weekNumber(currentWeek) : '',
+      todayWeekday: today.weekday,
+      weekCourses: weekCourses,
+    );
   }
 }

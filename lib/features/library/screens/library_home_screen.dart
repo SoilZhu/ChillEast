@@ -364,13 +364,29 @@ class LibraryHomeScreen extends ConsumerWidget {
             ],
           _buildActionGrid(context, isDark),
           const SizedBox(height: 24),
-          Text(
-            context.l10n.recentReservations,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : Colors.black87,
-            ),
+          Row(
+            children: [
+              Text(
+                context.l10n.recentReservations,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFF09C489),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => context.push('/library_reserve_history'),
+                child: Text(context.l10n.viewAll),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           if (data.nearReserves.isEmpty)

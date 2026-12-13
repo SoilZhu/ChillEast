@@ -11,6 +11,10 @@ final semesterReportLocalTimetableProvider =
 final semesterReportLibraryStatsProvider =
     Provider<LibraryStatsLoader?>((ref) => null);
 
+/// 可由 app 层覆写，在进入学期回顾时标记当前学期已查看。
+final semesterReportMarkViewedProvider =
+    Provider<Future<void> Function()?>((ref) => null);
+
 /// 学期回顾收集器 Provider。
 final semesterReportCollectorProvider = Provider<SemesterReportCollector>((ref) {
   return SemesterReportCollector(

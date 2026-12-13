@@ -29,7 +29,7 @@ class OnboardingScreen extends ConsumerWidget {
             // 背景图自适应剪切在设备上，始终左下角完整对齐屏幕左下角
             Positioned.fill(
               child: Image.asset(
-                'assets/images/welcome_bg.png',
+                'assets/images/welcome_bg.webp',
                 fit: BoxFit.cover,
                 alignment: Alignment.bottomLeft,
               ),

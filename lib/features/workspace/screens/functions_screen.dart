@@ -309,6 +309,11 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             ? _navigateToRoute('/electricity_recharge', id: id)
             : _showLoginDialog();
         break;
+      case 'hot_water':
+        isLoggedIn
+            ? _navigateToRoute('/hot_water', id: id)
+            : _showLoginDialog();
+        break;
       case 'library':
         isLoggedIn
             ? _navigateToRoute('/library', id: id)

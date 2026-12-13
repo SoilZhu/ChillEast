@@ -44,8 +44,8 @@ class AboutScreen extends ConsumerWidget {
                   image: DecorationImage(
                     image: AssetImage(
                       isDark
-                          ? 'assets/images/logo_dark.png'
-                          : 'assets/images/logo.png',
+                          ? 'assets/images/logo_dark.webp'
+                          : 'assets/images/logo.webp',
                     ),
                     fit: BoxFit.cover,
                   ),
@@ -119,6 +119,16 @@ class AboutScreen extends ConsumerWidget {
               onTap: () => ref
                   .read(updateServiceProvider)
                   .checkUpdate(context, showNoUpdate: true),
+            ),
+            _buildAboutItem(
+              context,
+              title: context.l10n.userAgreement,
+              onTap: () => context.push('/user_agreement'),
+            ),
+            _buildAboutItem(
+              context,
+              title: context.l10n.privacyPolicy,
+              onTap: () => context.push('/privacy_policy'),
             ),
             _buildAboutItem(
               context,

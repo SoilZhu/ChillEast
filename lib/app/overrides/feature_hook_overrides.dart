@@ -6,6 +6,8 @@ import '../../core/contracts/xgxt_session_contract.dart';
 import '../../features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/exam/providers/exam_provider.dart';
+import '../../features/home/providers/home_hooks.dart';
+import '../../features/home/providers/home_semester_report_banner_provider.dart';
 import '../../features/homework/models/homework_model.dart';
 import '../../features/homework/providers/homework_provider.dart';
 import '../../features/leave/services/leave_service.dart';
@@ -190,6 +192,30 @@ List<Override> buildFeatureHookOverrides() {
         final courses = await storage.readCourseList();
         final firstWeekMonday = await storage.resolveFirstWeekMonday();
         return (courses: courses, firstWeekMonday: firstWeekMonday);
+      },
+    ),
+    homeSemesterStatusProvider.overrideWith((ref) async {
+      ref.watch(homeTimetableStatusTickProvider);
+      final firstWeekMonday =
+          await TimetableStorage().resolveFirstWeekMonday();
+      final currentWeek = DateCalculator.getCurrentWeekNumber(
+        firstWeekMonday,
+        DateTime.now(),
+      );
+      return (
+        currentWeek: currentWeek,
+        semesterKey: formatHomeSemesterKey(firstWeekMonday),
+      );
+    }),
+    semesterReportMarkViewedProvider.overrideWith(
+      (ref) => () async {
+        final status = await ref.read(homeSemesterStatusProvider.future);
+        final key = status.semesterKey;
+        if (key != null) {
+          await ref
+              .read(homeSemesterReportViewedProvider.notifier)
+              .markViewed(key);
+        }
       },
     ),
   ];

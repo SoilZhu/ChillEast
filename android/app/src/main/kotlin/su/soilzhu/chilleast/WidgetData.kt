@@ -34,6 +34,22 @@ data class QuickData(
     val items: List<QuickItem>,
 )
 
+data class WeekCourse(
+    val dayOfWeek: Int,
+    val startPeriod: Int,
+    val endPeriod: Int,
+    val name: String,
+    val room: String,
+    val color: Int,
+)
+
+data class WeekData(
+    val title: String,
+    val weekBadge: String,
+    val todayWeekday: Int,
+    val courses: List<WeekCourse>,
+)
+
 /// 读取 Flutter 侧写入 SharedPreferences 的小组件 JSON。
 /// shared_preferences 插件约定：文件名为 FlutterSharedPreferences，
 /// key 带有 flutter. 前缀（同时兼容无前缀写入，便于调试）。
@@ -41,6 +57,7 @@ object WidgetData {
     private const val PREFS = "FlutterSharedPreferences"
     const val AGENDA_KEY = "widget_agenda_json"
     const val QUICK_KEY = "widget_quick_json"
+    const val WEEK_KEY = "widget_week_json"
 
     private fun raw(context: Context, key: String): String? {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -188,6 +205,40 @@ object WidgetData {
             QuickData(
                 title = json.optString("title", ""),
                 items = items,
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun readWeek(context: Context): WeekData? {
+        return try {
+            val text = raw(context, WEEK_KEY) ?: return null
+            val json = JSONObject(text)
+            val arr = json.optJSONArray("courses") ?: return null
+            val courses = mutableListOf<WeekCourse>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val day = o.optInt("dayOfWeek", 0)
+                val start = o.optInt("startPeriod", 0)
+                val end = o.optInt("endPeriod", 0)
+                if (day !in 1..7 || start <= 0 || end < start) continue
+                courses.add(
+                    WeekCourse(
+                        dayOfWeek = day,
+                        startPeriod = start,
+                        endPeriod = end,
+                        name = o.optString("name", ""),
+                        room = o.optString("room", ""),
+                        color = o.optInt("color", 0xFF09C489.toInt()),
+                    ),
+                )
+            }
+            WeekData(
+                title = json.optString("title", ""),
+                weekBadge = json.optString("weekBadge", ""),
+                todayWeekday = json.optInt("todayWeekday", 0),
+                courses = courses,
             )
         } catch (e: Exception) {
             null

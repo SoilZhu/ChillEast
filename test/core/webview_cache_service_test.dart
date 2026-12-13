@@ -111,14 +111,19 @@ void main() {
     expect(otherFile.existsSync(), isTrue);
   });
 
-  test('autoPruneCacheOnStartup only cleans disk cache and does not delete storage', () async {
+  test('autoPruneCacheOnStartup only cleans disk cache directories without initializing WebView', () async {
+    final webviewDir = io.Directory('${tempDir.path}/app_webview');
+    await webviewDir.create();
+    final cacheFile = io.File('${webviewDir.path}/startup_cache.bin');
+    await cacheFile.writeAsString('stale cache');
+
     fakePlatform.storageManager.deleteAllDataCalled = false;
     fakePlatform.controllerStatic.clearAllCacheCalled = false;
 
     await WebViewCacheService.autoPruneCacheOnStartup();
 
-    expect(fakePlatform.controllerStatic.clearAllCacheCalled, isTrue);
-    expect(fakePlatform.controllerStatic.lastIncludeDiskFiles, isTrue);
+    expect(webviewDir.existsSync(), isFalse);
+    expect(fakePlatform.controllerStatic.clearAllCacheCalled, isFalse);
     expect(fakePlatform.storageManager.deleteAllDataCalled, isFalse);
   });
 }

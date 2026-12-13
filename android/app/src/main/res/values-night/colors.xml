@@ -7,6 +7,9 @@
     <color name="widget_title">#F5F5F5</color>
     <color name="widget_sub">#B0B0B0</color>
     <color name="widget_hint">#9E9E9E</color>
+    <color name="widget_hw_bg">#3D3D29</color>
+    <color name="widget_hw_title">#FFFFFF</color>
+    <color name="widget_hw_sub">#B3B3B3</color>
 
     <!-- Flyme 实况通知卡片：深色模式 -->
     <color name="flyme_live_title">#F5F5F5</color>

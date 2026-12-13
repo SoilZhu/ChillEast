@@ -56,6 +56,7 @@ void bootstrapAppSettings() {
 
   LiveScheduler.windowCollector = collectLiveWindows;
   HomeWidgetService.agendaDataBuilder = HomeWidgetAgendaBuilder.buildAgendaData;
+  HomeWidgetService.weekDataBuilder = HomeWidgetAgendaBuilder.buildWeekData;
   AiAssistantNotifier.onImageAttached = (String path) {
     RepairSubmitTool.lastChatImagePath = path;
   };

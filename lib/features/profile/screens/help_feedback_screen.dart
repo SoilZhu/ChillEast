@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -26,6 +27,14 @@ class HelpFeedbackScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _copyText(BuildContext context, String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.copiedToClipboard)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -51,6 +60,14 @@ class HelpFeedbackScreen extends StatelessWidget {
               subtitle: 'soilzhu80@gmail.com',
               icon: Icons.mail_outline_rounded,
               onTap: () => _sendEmail(context),
+            ),
+
+            _buildFeedbackItem(
+              context,
+              title: context.l10n.qqGroup,
+              subtitle: '1106099478',
+              icon: Icons.group_outlined,
+              onTap: () => _copyText(context, '1106099478'),
             ),
             
             _buildFeedbackItem(

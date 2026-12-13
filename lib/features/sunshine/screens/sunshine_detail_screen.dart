@@ -7,11 +7,13 @@ import '../services/sunshine_service.dart';
 class SunshineDetailScreen extends ConsumerStatefulWidget {
   final String id;
   final SunshineLetter? initialLetter;
+  final SunshineTicketDetail? initialDetail;
 
   const SunshineDetailScreen({
     super.key,
     required this.id,
     this.initialLetter,
+    this.initialDetail,
   });
 
   @override
@@ -27,7 +29,12 @@ class _SunshineDetailScreenState extends ConsumerState<SunshineDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _detail = widget.initialDetail;
+    if (_detail != null) {
+      _loading = false;
+    } else {
+      _load();
+    }
   }
 
   String _getErrorMessage(dynamic e) {

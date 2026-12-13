@@ -17,8 +17,10 @@ import '../../l10n/app_localizations.dart';
 /// 写完数据后通过 `home_widget` MethodChannel 通知原生刷新。
 class HomeWidgetService {
   static Future<Map<String, dynamic>> Function(AppLocalizations l10n)? agendaDataBuilder;
+  static Future<Map<String, dynamic>> Function(AppLocalizations l10n)? weekDataBuilder;
 
   static const String agendaJsonKey = 'widget_agenda_json';
+  static const String weekJsonKey = 'widget_week_json';
   static const String quickIdsKey = 'widget_quick_ids';
   static const String quickJsonKey = 'widget_quick_json';
   static const String updatedAtKey = 'widget_updated_at';
@@ -442,6 +444,10 @@ class HomeWidgetService {
       final agenda = await buildAgendaData(l10n);
       alarms = (agenda['alarms'] as List<dynamic>?)?.cast<int>() ?? [];
       await sp.setString(agendaJsonKey, jsonEncode(agenda));
+
+      final week = await buildWeekData(l10n);
+      await sp.setString(weekJsonKey, jsonEncode(week));
+
       await sp.setInt(updatedAtKey, DateTime.now().millisecondsSinceEpoch);
     } catch (e) {
       debugPrint('⚠️ HomeWidget sync failed: $e');
@@ -460,6 +466,7 @@ class HomeWidgetService {
     try {
       final sp = await SharedPreferences.getInstance();
       await sp.remove(agendaJsonKey);
+      await sp.remove(weekJsonKey);
       await sp.remove(updatedAtKey);
       await _channel.invokeMethod('updateWidgets', {
         'alarms': <int>[],
@@ -472,6 +479,13 @@ class HomeWidgetService {
   /// 计算当前应展示的日程及未来 7 天日程（由应用层注入实现）。
   Future<Map<String, dynamic>> buildAgendaData(AppLocalizations l10n) async {
     final builder = agendaDataBuilder;
+    if (builder == null) return <String, dynamic>{};
+    return builder(l10n);
+  }
+
+  /// 计算本周课表数据（供 4x4 周视图小组件使用，由应用层注入实现）。
+  Future<Map<String, dynamic>> buildWeekData(AppLocalizations l10n) async {
+    final builder = weekDataBuilder;
     if (builder == null) return <String, dynamic>{};
     return builder(l10n);
   }

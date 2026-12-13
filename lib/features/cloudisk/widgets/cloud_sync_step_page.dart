@@ -6,6 +6,7 @@ import '../../../core/widgets/brand_switch.dart';
 /// 引导向导单步页面模板。
 class CloudSyncStepPage extends StatelessWidget {
   final String imageAsset;
+  final Widget? headerWidget;
   final String title;
   final String message;
   final Widget? extraWidget;
@@ -19,7 +20,8 @@ class CloudSyncStepPage extends StatelessWidget {
 
   const CloudSyncStepPage({
     super.key,
-    required this.imageAsset,
+    this.imageAsset = '',
+    this.headerWidget,
     required this.title,
     required this.message,
     this.extraWidget,
@@ -44,19 +46,20 @@ class CloudSyncStepPage extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: FractionallySizedBox(
-                widthFactor: 0.5,
-                heightFactor: 0.5,
-                alignment: Alignment.bottomLeft,
-                child: Image.asset(
-                  imageAsset,
-                  fit: BoxFit.contain,
+            child: headerWidget ??
+                Align(
                   alignment: Alignment.bottomLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.5,
+                    heightFactor: 0.5,
+                    alignment: Alignment.bottomLeft,
+                    child: Image.asset(
+                      imageAsset,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomLeft,
+                    ),
+                  ),
                 ),
-              ),
-            ),
           ),
         ),
         Padding(
@@ -324,71 +327,41 @@ class CloudSyncLiveActivityToggle extends StatelessWidget {
   }
 }
 
-/// 引导向导完成页的匿名统计开关。
-class CloudSyncAnalyticsSwitch extends StatelessWidget {
-  final bool value;
-  final bool busy;
-  final ValueChanged<bool> onChanged;
-
-  const CloudSyncAnalyticsSwitch({
-    super.key,
-    required this.value,
-    required this.busy,
-    required this.onChanged,
-  });
+/// 引导向导完成页的匿名统计说明（配合底部「跳过 / 允许」按钮使用）。
+class CloudSyncAnalyticsNote extends StatelessWidget {
+  const CloudSyncAnalyticsNote({super.key});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: busy ? null : () => onChanged(!value),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.analyticsPromptTitle,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : const Color(0xFF202124),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.analyticsPromptSubtitle,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color:
-                            isDark ? Colors.white60 : const Color(0xFF5F6368),
-                        height: 1.25,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              BrandSwitch(
-                value: value,
-                onChanged: busy ? null : onChanged,
-              ),
-              const SizedBox(width: 8),
-            ],
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l10n.analyticsPromptTitle,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white : const Color(0xFF202124),
+            ),
           ),
-        ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.analyticsPromptSubtitle,
+            style: TextStyle(
+              fontSize: 11,
+              color: isDark ? Colors.white60 : const Color(0xFF5F6368),
+              height: 1.25,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

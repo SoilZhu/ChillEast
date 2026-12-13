@@ -109,3 +109,11 @@ final homeLibraryCancelProvider =
     Provider<Future<bool> Function(int reserveId)?>(
   (ref) => null,
 );
+
+typedef HomeSemesterStatus = ({int? currentWeek, String? semesterKey});
+
+/// Resolves the current academic week and semester key (`yyyy-MM-dd` of
+/// `firstWeekMonday`) for the semester report banner.
+final homeSemesterStatusProvider = FutureProvider<HomeSemesterStatus>(
+  (ref) async => (currentWeek: null, semesterKey: null),
+);

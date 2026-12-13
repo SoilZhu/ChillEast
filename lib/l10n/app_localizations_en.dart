@@ -136,6 +136,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendEmail => 'Send Email';
 
   @override
+  String get qqGroup => 'QQ Group';
+
+  @override
   String get developer => 'Developer';
 
   @override
@@ -3262,6 +3265,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timetableSubscriptionPromptBadge => 'Cross-Platform Sync';
 
   @override
+  String get homeWidgetPromptTitle => 'Add Home Widget';
+
+  @override
+  String get homeWidgetPromptMessage =>
+      'Return to your home screen, long-press an empty area (or pinch in), open Widgets, and find ChillEast to add Today\'s Agenda, Weekly Timetable, Quick Actions, or Agenda + Quick.';
+
+  @override
   String get useLiveActivityPrompt => 'Use Live Activities';
 
   @override
@@ -3520,4 +3530,105 @@ class AppLocalizationsEn extends AppLocalizations {
   String semesterReportLockedHint(int week) {
     return 'Semester Review unlocks from week 14 (currently week $week)';
   }
+
+  @override
+  String get userAgreement => 'User Agreement';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get userAgreementLinkText => 'User Agreement';
+
+  @override
+  String get privacyPolicyLinkText => 'Privacy Policy';
+
+  @override
+  String get loginAgreementPrefix => 'I have read and agree to the ';
+
+  @override
+  String get loginAgreementAnd => ' and ';
+
+  @override
+  String get loginAgreementRequired =>
+      'Please read and agree to the User Agreement and Privacy Policy first';
+
+  @override
+  String get allow => 'Allow';
+
+  @override
+  String get myAppeals => 'My Appeals';
+
+  @override
+  String get noMyAppeals => 'No appeals submitted';
+
+  @override
+  String get loadMore => 'Load More';
+
+  @override
+  String get noMoreData => 'No more records';
+
+  @override
+  String get seatReserveHistory => 'Seat Reservation History';
+
+  @override
+  String get funcHotWater => 'Dorm Hot Water';
+
+  @override
+  String get hotWaterDeviceCode => '6-Digit Device Code';
+
+  @override
+  String get hotWaterPoscodeHint => 'Enter 6-digit device code';
+
+  @override
+  String get hotWaterStart => 'Start Hot Water';
+
+  @override
+  String get hotWaterStop => 'Stop & Settle';
+
+  @override
+  String get hotWaterInUse => 'Water Valve Open';
+
+  @override
+  String hotWaterStarted(String posname) {
+    return 'Valve opened: $posname';
+  }
+
+  @override
+  String get hotWaterStopped => 'Water usage settled';
+
+  @override
+  String get hotWaterBusy => 'Device is currently busy, please try again later';
+
+  @override
+  String get hotWaterOffline => 'Device is offline or service unavailable';
+
+  @override
+  String get hotWaterFailed => 'Failed to open valve, please try again';
+
+  @override
+  String get hotWaterAuthFailed =>
+      'Campus card authorization failed, please log in again';
+
+  @override
+  String get hotWaterRecords => 'Usage Records';
+
+  @override
+  String get hotWaterNoRecords => 'No hot water usage records';
+
+  @override
+  String get hotWaterDuration => 'Duration';
+
+  @override
+  String get viewMoreCompletedAppeals => 'View More Resolved Appeals';
+
+  @override
+  String get hotWaterHistoryDevices => 'Recent Devices';
+
+  @override
+  String get semesterReportBannerTitle => 'Your Semester Review is Ready';
+
+  @override
+  String get semesterReportBannerSubtitle =>
+      'Tap to explore your study & campus highlights';
 }

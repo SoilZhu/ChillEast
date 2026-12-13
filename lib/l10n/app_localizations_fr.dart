@@ -137,6 +137,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sendEmail => 'Envoyer un e-mail';
 
   @override
+  String get qqGroup => 'QQ 群';
+
+  @override
   String get developer => 'Développeur';
 
   @override
@@ -3317,6 +3320,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timetableSubscriptionPromptBadge => 'Synchronisation universelle';
 
   @override
+  String get homeWidgetPromptTitle => '添加桌面小组件';
+
+  @override
+  String get homeWidgetPromptMessage =>
+      '返回手机桌面并长按空白处（或双指捏合），选择「小组件 / 窗口小工具」，找到「自在东湖」即可添加「今日日程」「本周课表」「快捷功能」或「日程 + 快捷」。';
+
+  @override
   String get useLiveActivityPrompt => 'Activer les activités en direct';
 
   @override
@@ -3572,4 +3582,102 @@ class AppLocalizationsFr extends AppLocalizations {
   String semesterReportLockedHint(int week) {
     return '学期回顾将在第 14 周起开放（当前第 $week 周）';
   }
+
+  @override
+  String get userAgreement => '用户协议';
+
+  @override
+  String get privacyPolicy => '隐私政策';
+
+  @override
+  String get userAgreementLinkText => '《用户协议》';
+
+  @override
+  String get privacyPolicyLinkText => '《隐私政策》';
+
+  @override
+  String get loginAgreementPrefix => '我已阅读并同意';
+
+  @override
+  String get loginAgreementAnd => '和';
+
+  @override
+  String get loginAgreementRequired => '请先阅读并同意《用户协议》和《隐私政策》';
+
+  @override
+  String get allow => '允许';
+
+  @override
+  String get myAppeals => '我的工单';
+
+  @override
+  String get noMyAppeals => '暂无我的工单';
+
+  @override
+  String get loadMore => '加载更多';
+
+  @override
+  String get noMoreData => '没有更多了';
+
+  @override
+  String get seatReserveHistory => '座位预约历史';
+
+  @override
+  String get funcHotWater => '宿舍热水';
+
+  @override
+  String get hotWaterDeviceCode => '6位设备号';
+
+  @override
+  String get hotWaterPoscodeHint => '请输入6位设备号';
+
+  @override
+  String get hotWaterStart => '开始用水';
+
+  @override
+  String get hotWaterStop => '结束用水';
+
+  @override
+  String get hotWaterInUse => '正在用水中';
+
+  @override
+  String hotWaterStarted(String posname) {
+    return '已开阀：$posname';
+  }
+
+  @override
+  String get hotWaterStopped => '已结束用水并结算';
+
+  @override
+  String get hotWaterBusy => '设备正在被他人使用，请稍后再试';
+
+  @override
+  String get hotWaterOffline => '设备当前离线或采集服务异常';
+
+  @override
+  String get hotWaterFailed => '开阀失败，请稍后重试';
+
+  @override
+  String get hotWaterAuthFailed => '校园卡授权失败，请重新登录后再试';
+
+  @override
+  String get hotWaterRecords => '用水记录';
+
+  @override
+  String get hotWaterNoRecords => '暂无热水消费记录';
+
+  @override
+  String get hotWaterDuration => '时长';
+
+  @override
+  String get viewMoreCompletedAppeals => '查看更多已办结诉求';
+
+  @override
+  String get hotWaterHistoryDevices => '历史设备';
+
+  @override
+  String get semesterReportBannerTitle => '你的学期回顾已生成';
+
+  @override
+  String get semesterReportBannerSubtitle => '点击查看本学期的学习与校园足迹';
 }

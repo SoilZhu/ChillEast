@@ -45,6 +45,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
+        resourceConfigurations += listOf("zh", "en", "ja", "fr", "es", "pt", "ru")
     }
 
     buildTypes {
@@ -61,6 +62,12 @@ android {
 
             // 启用自定义混淆规则
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 }

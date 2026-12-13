@@ -89,11 +89,14 @@ class WebViewCacheService {
     return totalBytes;
   }
 
-  /// 冷启动自动维护：清理磁盘无用 WebView 缓存
+  /// 冷启动自动维护：仅清理磁盘无用 WebView 缓存目录。
+  ///
+  /// 注意：不要在冷启动时调用 `InAppWebViewController.clearAllCache`，
+  /// 否则 Android 侧会为了调用 `clearCache` 而提前 `new WebView(context)`，
+  /// 直接把整套 Chromium 内核常驻进主进程（额外占用约 60–100+ MB 运存）。
   static Future<void> autoPruneCacheOnStartup() async {
     try {
-      // 仅清理磁盘文件缓存，保留用户会话 LocalStorage
-      await clearCache(includeDiskFiles: true, clearStorage: false);
+      await _cleanWebViewCacheDirectories();
     } catch (_) {}
   }
 }

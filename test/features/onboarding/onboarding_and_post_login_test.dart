@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:ChillEast/core/utils/fallback_localizations_delegate.dart';
 import 'package:ChillEast/features/auth/screens/login_screen.dart';
 import 'package:ChillEast/features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import 'package:ChillEast/features/cloudisk/screens/cloud_sync_prompt_screen.dart';
+import 'package:ChillEast/features/cloudisk/widgets/home_widget_preview_showcase.dart';
 import 'package:ChillEast/features/home/providers/home_hooks.dart';
 import 'package:ChillEast/features/cloudisk/services/cloud_backup_manager.dart';
 import 'package:ChillEast/features/home/screens/main_scaffold.dart';
@@ -196,8 +198,8 @@ void main() {
     });
   });
 
-  group('CloudSyncPromptScreen 7-Step Wizard Tests', () {
-    testWidgets('Renders 7 steps with navigation, time dropdowns, skip/enable buttons, and completion page', (tester) async {
+  group('CloudSyncPromptScreen Wizard Tests', () {
+    testWidgets('Renders Android 8 steps with home widget step as second-to-last page', (tester) async {
       await tester.pumpWidget(
         _buildTestApp(
           child: const CloudSyncPromptScreen(),
@@ -283,19 +285,34 @@ void main() {
       expect(find.text('跳过'), findsOneWidget);
       expect(find.text('开启'), findsOneWidget);
 
-      // Advance to Step 7: 大功告成完成页
+      // Advance to Step 7 (second-to-last on Android): 添加桌面小组件
       await tester.tap(find.text('开启'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HomeWidgetPreviewShowcase), findsOneWidget);
+      expect(find.text('添加桌面小组件'), findsOneWidget);
+      expect(
+        find.text(
+          '返回手机桌面并长按空白处（或双指捏合），选择「小组件 / 窗口小工具」，找到「自在东湖」即可添加「今日日程」「本周课表」「快捷功能」或「日程 + 快捷」。',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('跳过'), findsNothing);
+      expect(find.text('下一步'), findsOneWidget);
+
+      // Tap 下一步 to advance to Step 8: 大功告成完成页
+      await tester.tap(find.text('下一步'));
       await tester.pumpAndSettle();
 
       expect(find.text('大功告成！'), findsOneWidget);
       expect(find.text('欢迎使用「自在东湖」，更多选项请访问「设置」。'), findsOneWidget);
       expect(find.text('允许匿名统计'), findsOneWidget);
       expect(find.text('仅使用绝对匿名方式，统计您的使用版本。'), findsOneWidget);
-      expect(find.text('完成'), findsOneWidget);
-      expect(find.text('跳过'), findsNothing);
+      expect(find.text('允许'), findsOneWidget);
+      expect(find.text('跳过'), findsOneWidget);
 
-      // Finish wizard on last step by tapping 完成
-      await tester.tap(find.text('完成'));
+      // Finish wizard on last step by tapping 允许
+      await tester.tap(find.text('允许'));
       await tester.pumpAndSettle();
 
       final prefs = await SharedPreferences.getInstance();
@@ -304,6 +321,29 @@ void main() {
         prefs.getInt(CloudSyncPromptScreen.kLastSeenGuideVersionKey),
         equals(CloudSyncPromptScreen.kCurrentOnboardingGuideVersion),
       );
+    });
+
+    testWidgets('Skips Android home widget step on non-Android platforms', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await tester.pumpWidget(
+          _buildTestApp(
+            child: const CloudSyncPromptScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Skip steps 1..6 to reach completion directly
+        for (var i = 0; i < 6; i++) {
+          await tester.tap(find.text('跳过'));
+          await tester.pumpAndSettle();
+        }
+
+        expect(find.text('添加桌面小组件'), findsNothing);
+        expect(find.text('大功告成！'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
 
     testWidgets('CloudSyncPromptScreen has no close button and cannot be swiped', (tester) async {

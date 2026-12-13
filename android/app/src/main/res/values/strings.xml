@@ -6,5 +6,31 @@
     <string name="widget_quick_desc">一键直达常用校园功能</string>
     <string name="widget_combo_label">日程 + 快捷</string>
     <string name="widget_combo_desc">左侧日程右侧快捷的组合组件</string>
+    <string name="widget_week_label">本周课表</string>
+    <string name="widget_week_desc">以周视图展示本周全部课程</string>
     <string name="widget_open_hint">打开 App 同步数据后显示</string>
+
+    <!-- 桌面小组件预览虚拟数据 -->
+    <string name="widget_preview_date">第8周 周一</string>
+    <string name="widget_preview_hw_title">实验报告三</string>
+    <string name="widget_preview_hw_sub">数据结构 · 截止 23:59</string>
+    <string name="widget_preview_course1_title">数据结构与算法</string>
+    <string name="widget_preview_course1_room">\@教1-201</string>
+    <string name="widget_preview_course1_sub">08:00-09:40, 张老师</string>
+    <string name="widget_preview_course2_title">高等数学 A</string>
+    <string name="widget_preview_course2_room">\@教2-105</string>
+    <string name="widget_preview_course2_sub">10:00-11:40, 李老师</string>
+    <string name="widget_preview_quick_0">付款码</string>
+    <string name="widget_preview_quick_1">图书馆</string>
+    <string name="widget_preview_quick_2">报修平台</string>
+    <string name="widget_preview_quick_3">空教室</string>
+    <string name="widget_preview_week_badge">第8周</string>
+    <string name="widget_preview_wc_1">数据结构\n\@教1-201</string>
+    <string name="widget_preview_wc_2">高数 A\n\@教2-105</string>
+    <string name="widget_preview_wc_3">大学英语\n\@外语楼</string>
+    <string name="widget_preview_wc_4">离散数学\n\@教1-302</string>
+    <string name="widget_preview_wc_5">体育\n\@东田径</string>
+    <string name="widget_preview_wc_6">计网\n\@信息楼</string>
+    <string name="widget_preview_wc_7">思政\n\@文渊楼</string>
+    <string name="widget_preview_wc_8">选修课\n\@教3-101</string>
 </resources>

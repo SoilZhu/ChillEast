@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/platform/platform_info.dart';
 
 import 'package:flutter/foundation.dart';
@@ -137,7 +138,7 @@ class CloudSyncPromptState {
     this.liveSupported = false,
     this.isFlyme = false,
     this.useLiveActivity = true,
-    this.analyticsEnabled = true,
+    this.analyticsEnabled = false,
   });
 
   CloudSyncPromptState copyWith({
@@ -173,7 +174,7 @@ final cloudSyncPromptControllerProvider = NotifierProvider.autoDispose<
 
 class CloudSyncPromptController
     extends AutoDisposeNotifier<CloudSyncPromptState> {
-  static const int currentGuideVersion = 1;
+  static const int currentGuideVersion = 2;
   static const String lastSeenGuideVersionKey =
       'last_seen_onboarding_guide_version';
 
@@ -258,6 +259,14 @@ class CloudSyncPromptController
   void setAnalyticsEnabled(bool enabled) {
     state = state.copyWith(analyticsEnabled: enabled);
     AnalyticsService.setEnabled(enabled);
+  }
+
+  Future<void> handleStepAnalytics(bool enabled) async {
+    state = state.copyWith(analyticsEnabled: enabled);
+    await AnalyticsService.setEnabled(enabled);
+    if (enabled) {
+      unawaited(AnalyticsService.ping());
+    }
   }
 
   Future<void> recordGuideSeen() async {
