@@ -211,7 +211,17 @@ class _SunshineScreenState extends ConsumerState<SunshineScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final List<SunshineLetter> letters;
     if (_filter == SunshineFilter.resolved) {
-      letters = _completedLetters;
+      final recentResolved =
+          _letters.where((letter) => _filter.matches(letter)).toList();
+      if (_completedLoaded && _completedLetters.isNotEmpty) {
+        final existingIds = recentResolved.map((e) => e.id).toSet();
+        letters = [
+          ...recentResolved,
+          ..._completedLetters.where((e) => !existingIds.contains(e.id)),
+        ];
+      } else {
+        letters = recentResolved;
+      }
     } else if (_filter == SunshineFilter.all) {
       if (_completedLoaded && _completedLetters.isNotEmpty) {
         final existingIds = _letters.map((e) => e.id).toSet();
