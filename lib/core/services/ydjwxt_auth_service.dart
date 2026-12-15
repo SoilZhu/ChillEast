@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:chilleast_core/chilleast_core.dart';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../adapters/host_ports_adapters.dart';
@@ -133,6 +135,14 @@ class YdjwxtAuthService implements YdjwxtTokenDelegate {
 
   /// 通过 HeadlessInAppWebView 完成超星 OAuth 认证并提取 Token
   Future<String?> _authenticate() async {
+    // flutter_inappwebview 目前没有 Linux 实现；Linux 应由
+    // CampusSessionManager 的纯 HTTP fetchYdjwxtToken 路径完成。
+    // 若 core 路径失败，这里返回 null，让上层给出明确错误，而不是调用不支持的 WebView。
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux) {
+      _logger.w('Linux 不支持 InAppWebView，跳过 YDJWXT WebView 兜底');
+      return null;
+    }
+
     final completer = Completer<String?>();
     HeadlessInAppWebView? webView;
     Timer? timeoutTimer;
