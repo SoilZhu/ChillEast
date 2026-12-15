@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_constants.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/campus_bus/screens/campus_bus_map_screen.dart';
+import '../../features/campus_notice/screens/campus_notice_screen.dart';
 import '../../features/dormitory/screens/dormitory_screen.dart';
 import '../../features/exam/screens/exam_screen.dart';
 import '../../features/campus_bus/screens/bus_tracking_screen.dart';
@@ -150,6 +151,8 @@ class AppRouteRegistry {
         return const BusTrackingScreen();
       case 'campus_bus_route':
         return const CampusBusMapScreen();
+      case 'campus_notice':
+        return const CampusNoticeScreen();
       case 'cs_bus':
         return const WebViewDetailScreen(
           title: '长沙实时公交',

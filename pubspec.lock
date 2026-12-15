@@ -283,7 +283,7 @@ packages:
     source: hosted
     version: "1.3.3"
   fast_gbk:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: fast_gbk
       sha256: "3f0dc0309986f615404ea8d1fccf00a535dc00ee90b88d71492866bd95586489"

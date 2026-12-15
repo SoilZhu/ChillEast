@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io' as io;
-import 'dart:typed_data';
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';

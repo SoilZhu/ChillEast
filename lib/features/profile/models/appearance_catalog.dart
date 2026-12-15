@@ -148,6 +148,11 @@ class AppearanceCatalog {
         label: '学期回顾',
         icon: Icons.history,
         color: Color(0xFF303F9F)),
+    const FunctionItem(
+        id: 'campus_notice',
+        label: '全校公告',
+        icon: Icons.campaign_outlined,
+        color: Color(0xFF00897B)),
   ];
 
   static final List<FunctionItem> feedPool = [
@@ -260,6 +265,7 @@ class AppearanceCatalog {
       'bus',
       'cs_bus',
       'campus_bus_route',
+      'campus_notice',
       'info_portal',
     ];
     final items = functionIds

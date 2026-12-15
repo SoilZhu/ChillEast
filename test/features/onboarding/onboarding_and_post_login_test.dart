@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
 import 'package:ChillEast/core/utils/fallback_localizations_delegate.dart';
 import 'package:ChillEast/features/auth/screens/login_screen.dart';
-import 'package:ChillEast/features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import 'package:ChillEast/features/cloudisk/screens/cloud_sync_prompt_screen.dart';
 import 'package:ChillEast/features/cloudisk/widgets/home_widget_preview_showcase.dart';
 import 'package:ChillEast/features/home/providers/home_hooks.dart';
