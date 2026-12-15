@@ -6,6 +6,7 @@ import '../adapters/host_ports_adapters.dart';
 import '../mcp/services/mcp_tool_registry.dart';
 import '../network/server_api_client.dart';
 import '../storage/local_key_value_store.dart';
+import 'services/ai_memory_prompt.dart';
 import 'services/ai_memory_storage.dart';
 
 /// AI Message model
@@ -199,7 +200,9 @@ class AiAssistantService {
   }
 
   /// 构建当前上下文系统提示词
-  Future<String> buildSystemPrompt() async {
+  ///
+  /// [userQuery] 用于对长期记忆做轻量相关性排序，只注入预算内的少量记忆。
+  Future<String> buildSystemPrompt({String? userQuery}) async {
     final now = DateTime.now();
     final weekdayNames = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
     final weekdayStr = weekdayNames[now.weekday];
@@ -223,17 +226,10 @@ class AiAssistantService {
       final storage = AiMemoryStorage();
       final memories = await storage.readMemories();
       if (memories.isNotEmpty) {
-        final formatted = memories
-            .map((m) => '- [${m.category ?? '记忆'}] ${m.content}')
-            .join('\n');
-        memorySection = '''
-
-【已沉淀的用户长期记忆（请极其主动地调用与结合这些记忆为用户服务）】：
-$formatted
-
-【记忆调用准则（必须更主动地调用记忆）】：
-- 你必须非常主动地参考和调用上述已有记忆！当用户的提问或诉求与上述记忆相关时（如涉及宿舍位置、作息偏好、常用校区、备考目标、个人习惯等），直接结合记忆回答或自动选用对应参数，无需用户再次重复输入。
-- 在回答中可以自然地体现你记得这些细节（例如“按照你之前提到的沁苑10栋502……”），让用户感受到个性化与贴心。''';
+        memorySection = AiMemoryPromptBuilder.buildPromptSection(
+          memories,
+          userQuery: userQuery,
+        );
       }
     } catch (_) {}
 
@@ -326,6 +322,7 @@ $weekInfo$memorySection
     required McpToolRegistry toolRegistry,
     String? apiUrl,
     String? model,
+    String? userQuery,
     void Function(String toolName, String statusMessage)? onToolExecuting,
   }) async {
     final effectiveApiKey = apiKey.trim().isNotEmpty
@@ -340,7 +337,7 @@ $weekInfo$memorySection
     final effectiveModel =
         (model != null && model.trim().isNotEmpty) ? model.trim() : defaultModel;
 
-    final systemPrompt = await buildSystemPrompt();
+    final systemPrompt = await buildSystemPrompt(userQuery: userQuery);
     final tools = _convertMcpTools(toolRegistry);
 
     // 组装完整的消息列表

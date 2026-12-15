@@ -372,6 +372,7 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
         apiKey: state.effectiveApiKey,
         apiUrl: state.resolvedApiUrl,
         model: state.resolvedModel,
+        userQuery: query,
         conversationHistory: newHistory,
         toolRegistry: toolRegistry,
         onToolExecuting: (toolName, statusMessage) {
