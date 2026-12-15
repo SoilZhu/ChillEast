@@ -31,8 +31,24 @@ class AtomicStorageHelper {
         try {
           final length = await file.length();
           if (length > 0) {
-            final bakFile = File('${file.path}.bak');
-            await file.copy(bakFile.path);
+            // 只备份有效 JSON。否则损坏的当前文件会覆盖最后一个可用备份。
+            var validJson = false;
+            try {
+              jsonDecode(await file.readAsString());
+              validJson = true;
+            } catch (_) {
+              validJson = false;
+            }
+            if (validJson) {
+              final bakFile = File('${file.path}.bak');
+              // Windows 上目标已存在时 File.copy 会抛 PathExistsException。
+              if (await bakFile.exists()) await bakFile.delete();
+              await file.copy(bakFile.path);
+            } else {
+              _logger.w(
+                'Skip .bak update: current file is not valid JSON: ${file.path}',
+              );
+            }
           }
         } catch (e) {
           _logger.w('Failed to create backup (.bak) for ${file.path}: $e');

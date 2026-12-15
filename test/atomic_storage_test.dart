@@ -89,5 +89,33 @@ void main() {
       expect(await tmpFile.exists(), isFalse);
       expect(await bakFile.exists(), isFalse);
     });
+
+    test('corrupt current file does not overwrite a good .bak', () async {
+      final file = File('${tempDir.path}/test.json');
+      final bakFile = File('${file.path}.bak');
+
+      await AtomicStorageHelper.atomicWriteString(file, '{"version": 1}');
+      await AtomicStorageHelper.atomicWriteString(file, '{"version": 2}');
+      expect(await bakFile.readAsString(), '{"version": 1}');
+
+      // Corrupt the current file, then write again. The good .bak must survive.
+      await file.writeAsString('{broken json');
+      await AtomicStorageHelper.atomicWriteString(file, '{"version": 3}');
+
+      expect(await bakFile.readAsString(), '{"version": 1}');
+      expect(await file.readAsString(), '{"version": 3}');
+    });
+
+    test('existing .bak is updated when current file is valid JSON', () async {
+      final file = File('${tempDir.path}/test.json');
+      final bakFile = File('${file.path}.bak');
+
+      await AtomicStorageHelper.atomicWriteString(file, '{"version": 1}');
+      await AtomicStorageHelper.atomicWriteString(file, '{"version": 2}');
+      await AtomicStorageHelper.atomicWriteString(file, '{"version": 3}');
+
+      expect(await bakFile.readAsString(), '{"version": 2}');
+      expect(await file.readAsString(), '{"version": 3}');
+    });
   });
 }
