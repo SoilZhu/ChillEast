@@ -1,0 +1,58 @@
+name: Bug Report
+description: Report a bug in ChillEast (UI, state, auth, timetable, etc.)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请提供结构化信息以便快速定位问题。**切勿粘贴真实学号、密码或 Cookie。**
+  - type: dropdown
+    id: module
+    attributes:
+      label: 所属模块
+      options:
+        - 课表 / Timetable
+        - 成绩 / 教务 / Semester Report
+        - 图书馆 / Library
+        - 电费 / 校园卡 / 报修 / Workspace
+        - 校车 / Campus Bus
+        - 作业 / 考试 / Homework & Exam
+        - 登录 / 认证 / Auth
+        - AI / MCP 工具
+        - 其他 / Other
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 运行平台
+      options:
+        - Android
+        - iOS
+        - Linux
+        - Windows
+        - macOS
+        - Web
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App 版本
+      placeholder: e.g. v1.x.x+build
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤与预期行为
+      description: 清晰描述触发路径、实际现象以及预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志 / 错误信息
+      description: 粘贴报错堆栈或日志（请先移除学号、密码、TGC=TGT- Cookie）
+      render: text

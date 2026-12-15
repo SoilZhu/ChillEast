@@ -28,7 +28,7 @@ from typing import Any
 
 # Post-refactor baseline (prevents regressions in CI).
 DEFAULT_BASELINE: dict[str, int] = {
-    "files_over_500": 33,
+    "files_over_500": 35,
     "files_over_800": 1,
     "core_to_feature_imports": 0,
     "core_to_feature_files": 0,

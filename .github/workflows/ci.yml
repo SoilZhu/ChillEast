@@ -30,6 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -59,6 +60,16 @@ jobs:
       - name: Static analysis
         run: flutter analyze --no-fatal-infos
 
+      - name: Architecture guardrail
+        run: python3 scripts/check_architecture.py --baseline
+
+      - name: Localization ARB verification
+        run: python3 scripts/verify_arb.py lib/l10n/app_en.arb
+
+      - name: Test integrity guardrail
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/check_test_integrity.py --base "origin/${{ github.base_ref }}"
+
       - name: Run tests
         run: flutter test
 
@@ -73,6 +84,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       - name: Set up Java 17
         uses: actions/setup-java@v4

@@ -1,0 +1,29 @@
+name: Feature Request
+description: Propose a new feature or improvement for ChillEast
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及端/模块
+      options:
+        - 主 App UI / 交互
+        - chilleast_core 协议与解析
+        - chilleast-cli 命令
+        - AI / MCP 工具
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 需求背景与痛点
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望方案与验收标准
+    validations:
+      required: true
