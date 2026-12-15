@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/repair_models.dart';
+import '../services/repair_area_query.dart';
 import '../services/repair_service.dart';
 import '../widgets/repair_form_field.dart';
 import '../widgets/repair_upload_field.dart';
@@ -179,8 +180,40 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
     }
   }
 
+  RepairField? _findAreaField() {
+    for (final field in _session?.fields ?? const <RepairField>[]) {
+      if (RepairAreaQuery.isAreaField(field)) return field;
+    }
+    return null;
+  }
+
+  bool _isBuildingField(RepairField field) =>
+      RepairAreaQuery.isBuildingField(field);
+
   Future<void> _choose(RepairField field) async {
     var choices = <RepairChoice>[];
+    final areaField = _findAreaField();
+    final areaChoice =
+        areaField == null ? null : _choices[areaField.name];
+    final isBuilding = _isBuildingField(field);
+
+    // 楼栋字段依赖“报修区域”；未选区域时不要请求，否则平台会返回
+    // 默认的教学楼列表，用户会选出一个与区域不匹配的楼栋。
+    if (isBuilding && areaField != null && areaChoice == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.repairsRequiredField(areaField.label)),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
+    final areaCode = isBuilding ? areaChoice?.id : null;
+    final areaLabel = isBuilding ? areaChoice?.label : null;
+
     try {
       if (field.editor == 'priority') {
         choices = await ref.read(repairServiceProvider).lookup(
@@ -201,10 +234,15 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
         choices = await ref.read(repairServiceProvider).lookup(
               field.referenceType!,
               notInNames: notInNames,
+              areaCode: areaCode,
+              areaLabel: areaLabel,
             );
       } else if (field.reference != null) {
-        choices =
-            await ref.read(repairServiceProvider).references(field.reference!);
+        choices = await ref.read(repairServiceProvider).references(
+              field.reference!,
+              areaCode: areaCode,
+              areaLabel: areaLabel,
+            );
       }
     } catch (e) {
       if (mounted) {
@@ -246,6 +284,16 @@ class _RepairFormScreenState extends ConsumerState<RepairFormScreen> {
       setState(() {
         _choices[field.name] = selected;
         _controllers[field.name]!.text = selected.label;
+
+        // 区域变化后，旧的楼栋选择不再有效，必须清空并重新获取。
+        if (RepairAreaQuery.isAreaField(field)) {
+          for (final dependent in _session?.fields ?? const <RepairField>[]) {
+            if (RepairAreaQuery.isBuildingField(dependent)) {
+              _choices.remove(dependent.name);
+              _controllers[dependent.name]?.text = '';
+            }
+          }
+        }
       });
     }
   }

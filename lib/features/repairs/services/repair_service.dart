@@ -8,6 +8,7 @@ import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/state/auth_state.dart';
+import 'repair_area_query.dart';
 
 final repairServiceProvider = Provider<RepairService>((ref) => RepairService(
       const AuthState.initial(),
@@ -113,17 +114,68 @@ class RepairService {
   Future<RepairFormSession> loadDraftForm(RepairOrder order) =>
       _wrap(() => _gateway.loadDraftForm(order));
 
-  Future<List<RepairChoice>> references(String type, {String query = ''}) =>
-      _wrap(() => _gateway.references(type, query: query));
+  Future<List<RepairChoice>> references(
+    String type, {
+    String query = '',
+    String? areaCode,
+    String? areaLabel,
+  }) {
+    final gateway = _gateway;
+    if (areaCode == null ||
+        areaCode.trim().isEmpty ||
+        gateway is! RepairGatewayImpl) {
+      return _wrap(() => gateway.references(type, query: query));
+    }
+    return _wrap(() async {
+      final params = RepairAreaQuery.referenceParams(
+        query: query,
+        areaCode: areaCode,
+      );
+      dynamic result;
+      try {
+        result = await gateway.rpc('/v2/cmdb/ci/page', [type, params]);
+      } catch (_) {
+        // 与核心 gateway 保持一致：ci/page 不可用时回退 ci/list。
+        result = await gateway.rpc('/v2/cmdb/ci/list', [type, params]);
+      }
+      return RepairAreaQuery.parseReferenceChoices(
+        result,
+        areaCode: areaCode,
+        areaLabel: areaLabel,
+      );
+    });
+  }
 
   Future<List<RepairChoice>> lookup(
     String lookupType, {
     List<String>? notInNames,
-  }) =>
-      _wrap(() => _gateway.lookup(
+    String? areaCode,
+    String? areaLabel,
+  }) {
+    final gateway = _gateway;
+    if (areaCode == null ||
+        areaCode.trim().isEmpty ||
+        gateway is! RepairGatewayImpl) {
+      return _wrap(() => gateway.lookup(
             lookupType,
             notInNames: notInNames,
           ));
+    }
+    return _wrap(() async {
+      final params = RepairAreaQuery.lookupParams(
+        lookupType: lookupType,
+        notInNames: notInNames,
+        areaCode: areaCode,
+      );
+      final result =
+          await gateway.rpc('/v2/cmdb/meta/lookup/page', [params]);
+      return RepairAreaQuery.parseLookupChoices(
+        result,
+        areaCode: areaCode,
+        areaLabel: areaLabel,
+      );
+    });
+  }
 
   Future<String> submit(
     RepairFormSession session,
