@@ -4,6 +4,7 @@ import 'package:ChillEast/features/homework/models/homework_model.dart';
 import 'package:ChillEast/features/timetable/models/course_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 CourseModel course({
   required String name,
@@ -281,6 +282,22 @@ void main() {
         labelOf: (id) => id,
       );
       expect((map['items'] as List).length, 4);
+    });
+  });
+
+  group('getWidgetQuickIds', () {
+    test('空列表或全为无效 id 时回退默认 4 项', () async {
+      SharedPreferences.setMockInitialValues({
+        HomeWidgetService.quickIdsKey: '[]',
+      });
+      final emptyResult = await HomeWidgetService().getWidgetQuickIds();
+      expect(emptyResult, HomeWidgetService.defaultQuickIds);
+
+      SharedPreferences.setMockInitialValues({
+        HomeWidgetService.quickIdsKey: '["legacy_removed_id"]',
+      });
+      final legacyResult = await HomeWidgetService().getWidgetQuickIds();
+      expect(legacyResult, HomeWidgetService.defaultQuickIds);
     });
   });
 

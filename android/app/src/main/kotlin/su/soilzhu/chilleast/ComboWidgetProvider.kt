@@ -122,7 +122,7 @@ class ComboWidgetProvider : AppWidgetProvider() {
                 0xFF9C27B0.toInt(),
             )
             for (i in cellIds.indices) {
-                if (quick == null) {
+                if (quick == null || quick.items.isEmpty()) {
                     val action = fallbackIds[i]
                     views.setViewVisibility(cellIds[i], View.VISIBLE)
                     views.setImageViewResource(iconIds[i], QuickWidgetProvider.iconResFor(action))

@@ -371,6 +371,7 @@ class HomeWidgetService {
           .map((e) => e.toString())
           .where(allFunctionIds.contains)
           .toList();
+      if (ids.isEmpty) return List<String>.from(defaultQuickIds);
       return ids;
     } catch (_) {
       return List<String>.from(defaultQuickIds);

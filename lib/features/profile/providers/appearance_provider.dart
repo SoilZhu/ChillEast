@@ -122,14 +122,8 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
       }
     }
 
-    // 确保小组件显示中的功能最多只有 4 个，多余的挤入隐藏列表
-    final widgetVisible = widgetItems.where((e) => e.isVisible).toList();
-    final widgetHidden = widgetItems.where((e) => !e.isVisible).toList();
-    while (widgetVisible.length > 4) {
-      final squeezed = widgetVisible.removeLast().copyWith(isVisible: false);
-      widgetHidden.insert(0, squeezed);
-    }
-    widgetItems = [...widgetVisible, ...widgetHidden];
+    // 确保小组件显示中的功能始终为 4 个（多余挤入隐藏，不足从隐藏补齐）
+    widgetItems = _normalizeWidgetItems(widgetItems);
 
     state = state.copyWith(
       homeItems: homeItems,
@@ -332,24 +326,27 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
       }).toList();
       updateFeedItems(newItems);
     } else if (listType == 'widget') {
+      final target = state.widgetItems.firstWhere(
+        (item) => item.id == itemId,
+        orElse: () => const FunctionItem(
+            id: '', label: '', icon: Icons.help_outline, color: Colors.grey),
+      );
+      if (target.id.isEmpty) return;
+      final currentVisibleCount =
+          state.widgetItems.where((e) => e.isVisible).length;
+      // 保持小组件显示区始终为 4 个：若当前 <= 4 个且试图隐藏已显示项，直接忽略
+      if (target.isVisible && currentVisibleCount <= 4) {
+        return;
+      }
       final newItems = state.widgetItems.map((item) {
         if (item.id == itemId) {
           return item.copyWith(isVisible: !item.isVisible);
         }
         return item;
       }).toList();
-      final visible = newItems.where((e) => e.isVisible).toList();
-      final hidden = newItems.where((e) => !e.isVisible).toList();
-      while (visible.length > 4) {
-        final int squeezeIndex =
-            (visible.last.id == itemId && visible.length > 1)
-                ? visible.length - 2
-                : visible.length - 1;
-        final squeezed =
-            visible.removeAt(squeezeIndex).copyWith(isVisible: false);
-        hidden.insert(0, squeezed);
-      }
-      updateWidgetItems([...visible, ...hidden]);
+      updateWidgetItems(
+        _normalizeWidgetItems(newItems, newestVisibleId: itemId),
+      );
     } else {
       final newItems = state.functionItems.map((item) {
         if (item.id == itemId) {
@@ -417,20 +414,10 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
 
     List<FunctionItem> finalItems = items;
     if (listType == 'widget') {
-      final visible = items.where((e) => e.isVisible).toList();
-      final hidden = items.where((e) => !e.isVisible).toList();
-      while (visible.length > 4) {
-        // 如果新拖入的项位于显示区末尾，则挤出原本末尾项；否则挤出当前的最后一个功能
-        final int squeezeIndex = (newVisibility &&
-                visible.last.id == updatedItem.id &&
-                visible.length > 1)
-            ? visible.length - 2
-            : visible.length - 1;
-        final squeezed =
-            visible.removeAt(squeezeIndex).copyWith(isVisible: false);
-        hidden.insert(0, squeezed);
-      }
-      finalItems = [...visible, ...hidden];
+      finalItems = _normalizeWidgetItems(
+        items,
+        newestVisibleId: newVisibility ? updatedItem.id : null,
+      );
     }
 
     if (listType == 'home') {
@@ -480,5 +467,29 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     final prefs = ref.read(localKeyValueStoreProvider);
     await prefs.setBool(_feedAutoSortKey, value);
     ref.read(profileCloudBackupMarkDirtyProvider)();
+  }
+
+  /// 保持小组件显示区始终为 4 个：多余挤入隐藏区顶部，不足从隐藏区顶部补齐。
+  List<FunctionItem> _normalizeWidgetItems(
+    List<FunctionItem> items, {
+    String? newestVisibleId,
+  }) {
+    final visible = items.where((e) => e.isVisible).toList();
+    final hidden = items.where((e) => !e.isVisible).toList();
+    while (visible.length > 4) {
+      final int squeezeIndex = (newestVisibleId != null &&
+              visible.last.id == newestVisibleId &&
+              visible.length > 1)
+          ? visible.length - 2
+          : visible.length - 1;
+      final squeezed =
+          visible.removeAt(squeezeIndex).copyWith(isVisible: false);
+      hidden.insert(0, squeezed);
+    }
+    while (visible.length < 4 && hidden.isNotEmpty) {
+      final promoted = hidden.removeAt(0).copyWith(isVisible: true);
+      visible.add(promoted);
+    }
+    return [...visible, ...hidden];
   }
 }
