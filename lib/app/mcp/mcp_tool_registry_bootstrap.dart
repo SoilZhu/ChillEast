@@ -4,12 +4,16 @@ import '../../core/mcp/services/mcp_tool_registry_core.dart';
 import '../../core/mcp/tools/memory_tool.dart';
 import '../../core/mcp/tools/open_page_tool.dart';
 import '../../core/mcp/tools/settings_tool.dart';
+import 'tools/campus_bus_tool.dart';
 import 'tools/campus_card_tool.dart';
+import 'tools/campus_notice_tool.dart';
 import 'tools/classroom_tool.dart';
 import 'tools/course_reminder_tool.dart';
+import 'tools/dormitory_tool.dart';
 import 'tools/electricity_tool.dart';
 import 'tools/exam_tool.dart';
 import 'tools/homework_tools.dart';
+import 'tools/hot_water_tool.dart';
 import 'tools/leave_tool.dart';
 import 'tools/library_tool.dart';
 import 'tools/notice_tool.dart';
@@ -22,6 +26,9 @@ import 'tools/timetable_tool.dart';
 import 'tools/transaction_tool.dart';
 import '../../core/services/app_settings_service.dart';
 import '../../core/utils/secure_storage_helper.dart';
+import '../../features/campus_bus/providers/campus_bus_provider.dart';
+import '../../features/campus_notice/services/campus_notice_service.dart';
+import '../../features/dormitory/services/dormitory_service.dart';
 import '../../features/exam/providers/exam_provider.dart';
 import '../../features/homework/providers/homework_provider.dart';
 import '../../features/leave/services/leave_service.dart';
@@ -38,6 +45,7 @@ import '../../features/timetable/services/timetable_service.dart';
 import '../../features/workspace/services/campus_card_service.dart';
 import '../../features/workspace/services/classroom_service.dart';
 import '../../features/workspace/services/electricity_service.dart';
+import '../../features/workspace/services/hot_water_service.dart';
 import '../../features/workspace/services/transaction_service.dart';
 
 /// Builds and populates the application's [McpToolRegistry] with all
@@ -63,6 +71,10 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   final classroomService = ref.watch(classroomServiceProvider);
   final scoreService = ref.watch(scoreServiceProvider);
   final noticeService = ref.watch(noticeServiceProvider);
+  final campusNoticeService = ref.watch(campusNoticeServiceProvider);
+  final campusBusGateway = ref.watch(campusBusGatewayProvider);
+  final dormitoryService = ref.watch(dormitoryServiceProvider);
+  final hotWaterService = ref.watch(hotWaterServiceProvider);
   final settingsService = ref.watch(appSettingsServiceProvider);
 
   final registry = McpToolRegistry();
@@ -238,6 +250,25 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   registry.register(SettingsTool.create(service: settingsService));
   registry.registerAlias('configure_settings', 'manage_settings');
   registry.registerAlias('query_settings', 'manage_settings');
+
+  // 32. 校园官网公告与学术活动查询
+  registry.register(CampusNoticeTool.create(service: campusNoticeService));
+
+  // 33. 校车实时追踪与站点查询
+  registry.register(CampusBusTool.create(gateway: campusBusGateway));
+
+  // 34. 宿舍信息查询
+  registry.register(DormitoryTool.create(service: dormitoryService));
+
+  // 35. 宿舍热水记录查询与阀门控制
+  registry.register(HotWaterTool.create(service: hotWaterService));
+
+  // 36. 借教室规则、审核人、记录查询与申请/撤销
+  registry.register(ClassroomBorrowInfoTool.create(service: classroomService));
+  registry
+      .register(ClassroomBorrowSubmitTool.create(service: classroomService));
+  registry
+      .register(ClassroomBorrowRevokeTool.create(service: classroomService));
 
   return registry;
 }

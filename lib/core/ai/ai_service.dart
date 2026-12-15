@@ -738,6 +738,20 @@ $weekInfo$memorySection
       case 'query_settings':
       case 'modify_settings':
         return '应用设置';
+      case 'query_campus_notices':
+        return '校园公告与活动';
+      case 'query_campus_bus':
+        return '校车实时追踪';
+      case 'query_dormitory_info':
+        return '宿舍信息查询';
+      case 'manage_hot_water':
+        return '宿舍热水';
+      case 'query_classroom_borrow_info':
+        return '借教室信息';
+      case 'submit_classroom_borrow':
+        return '提交借教室申请';
+      case 'revoke_classroom_borrow':
+        return '撤销借教室申请';
       default:
         return name;
     }
