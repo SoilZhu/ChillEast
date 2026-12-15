@@ -147,7 +147,7 @@ const Map<String, AppNavPageInfo> appNavPages = {
   ),
   'campus_notice': AppNavPageInfo(
     id: 'campus_notice',
-    title: '全校公告',
+    title: '公告与活动',
     description: '湖南农业大学各学院与部门通知公告及学术活动聚合',
   ),
   'cs_bus': AppNavPageInfo(

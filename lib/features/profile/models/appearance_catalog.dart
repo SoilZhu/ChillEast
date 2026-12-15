@@ -150,7 +150,7 @@ class AppearanceCatalog {
         color: Color(0xFF303F9F)),
     const FunctionItem(
         id: 'campus_notice',
-        label: '全校公告',
+        label: '公告与活动',
         icon: Icons.campaign_outlined,
         color: Color(0xFF00897B)),
   ];

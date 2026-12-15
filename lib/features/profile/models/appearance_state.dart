@@ -99,7 +99,7 @@ const List<FunctionGroup> functionGroups = [
       ids: ['payment_code', 'recharge', 'ele_recharge', 'hot_water']),
   FunctionGroup(
       titleKey: 'groupStudy',
-      ids: ['library', 'empty_classroom', 'score', 'exam', 'campus_notice']),
+      ids: ['library', 'empty_classroom', 'score', 'exam']),
   FunctionGroup(
       titleKey: 'groupLife',
       ids: [
@@ -109,6 +109,7 @@ const List<FunctionGroup> functionGroups = [
         'sunshine',
         'dormitory',
         'semester_report',
+        'campus_notice',
       ]),
   FunctionGroup(
       titleKey: 'groupTravel', ids: ['bus', 'cs_bus', 'campus_bus_route']),
