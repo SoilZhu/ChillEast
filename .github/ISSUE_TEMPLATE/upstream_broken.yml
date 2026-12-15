@@ -1,0 +1,35 @@
+name: Upstream System Broken
+description: Report a campus system HTML/API change (CAS, Academic, Library, Dorm, etc.)
+title: "[Upstream]: "
+labels: ["upstream-broken", "agent-fix-upstream"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        校园子系统改版报告。**提交前请务必脱敏学号、姓名、密码与 `TGC=TGT-` Cookie！**
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: 异常子系统
+      options:
+        - CAS 统一身份认证
+        - 教务系统 (课表 / 成绩 / 考试 / 选课)
+        - 图书馆 (座位 / 借阅 / 检索)
+        - 后勤 / 电费 / 报修 / 热水
+        - 校车 / 公告 / 阳光服务
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: error_detail
+    attributes:
+      label: 异常现象与报错
+      description: 例如 UpstreamChangedException 提示或具体解析失败字段
+    validations:
+      required: true
+  - type: textarea
+    id: sanitized_sample
+    attributes:
+      label: 脱敏响应样本 (HTML / JSON)
+      description: 仅粘贴关键脱敏片段
+      render: html

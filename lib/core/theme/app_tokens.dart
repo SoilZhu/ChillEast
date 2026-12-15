@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+
+/// Standard spacing scale for ChillEast UI.
+abstract final class AppSpacing {
+  static const double xs = 4.0;
+  static const double sm = 8.0;
+  static const double md = 12.0;
+  static const double lg = 16.0;
+  static const double xl = 24.0;
+  static const double xxl = 32.0;
+}
+
+/// Standard corner radius tokens matching [AppTheme].
+abstract final class AppRadius {
+  static const double sm = 4.0;
+  static const double md = 6.0;
+  static const double lg = 12.0;
+
+  static const BorderRadius card = BorderRadius.all(Radius.circular(md));
+  static const BorderRadius button = BorderRadius.all(Radius.circular(md));
+  static const BorderRadius sheet = BorderRadius.vertical(
+    top: Radius.circular(md),
+  );
+}
+
+/// Semantic color tokens exposed via [ThemeExtension] for light and dark themes.
+@immutable
+class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
+  final Color brandPrimary;
+  final Color success;
+  final Color warning;
+  final Color danger;
+  final Color info;
+  final Color surfaceElevated;
+  final Color surfaceSubtle;
+  final Color textMuted;
+  final Color borderSubtle;
+
+  const AppSemanticColors({
+    required this.brandPrimary,
+    required this.success,
+    required this.warning,
+    required this.danger,
+    required this.info,
+    required this.surfaceElevated,
+    required this.surfaceSubtle,
+    required this.textMuted,
+    required this.borderSubtle,
+  });
+
+  static const light = AppSemanticColors(
+    brandPrimary: Color(0xFF09C489),
+    success: Color(0xFF16A34A),
+    warning: Color(0xFFD97706),
+    danger: Color(0xFFDC2626),
+    info: Color(0xFF2563EB),
+    surfaceElevated: Color(0xFFFFFFFF),
+    surfaceSubtle: Color(0xFFF5F7F9),
+    textMuted: Color(0xFF6B7280),
+    borderSubtle: Color(0xFFE5E7EB),
+  );
+
+  static const dark = AppSemanticColors(
+    brandPrimary: Color(0xFF09C489),
+    success: Color(0xFF22C55E),
+    warning: Color(0xFFF59E0B),
+    danger: Color(0xFFEF4444),
+    info: Color(0xFF60A5FA),
+    surfaceElevated: Color(0xFF1E1E1E),
+    surfaceSubtle: Color(0xFF181818),
+    textMuted: Color(0xFF9CA3AF),
+    borderSubtle: Color(0xFF2E2E2E),
+  );
+
+  @override
+  AppSemanticColors copyWith({
+    Color? brandPrimary,
+    Color? success,
+    Color? warning,
+    Color? danger,
+    Color? info,
+    Color? surfaceElevated,
+    Color? surfaceSubtle,
+    Color? textMuted,
+    Color? borderSubtle,
+  }) {
+    return AppSemanticColors(
+      brandPrimary: brandPrimary ?? this.brandPrimary,
+      success: success ?? this.success,
+      warning: warning ?? this.warning,
+      danger: danger ?? this.danger,
+      info: info ?? this.info,
+      surfaceElevated: surfaceElevated ?? this.surfaceElevated,
+      surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
+      textMuted: textMuted ?? this.textMuted,
+      borderSubtle: borderSubtle ?? this.borderSubtle,
+    );
+  }
+
+  @override
+  AppSemanticColors lerp(
+    covariant ThemeExtension<AppSemanticColors>? other,
+    double t,
+  ) {
+    if (other is! AppSemanticColors) return this;
+    return AppSemanticColors(
+      brandPrimary: Color.lerp(brandPrimary, other.brandPrimary, t)!,
+      success: Color.lerp(success, other.success, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      info: Color.lerp(info, other.info, t)!,
+      surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
+      surfaceSubtle: Color.lerp(surfaceSubtle, other.surfaceSubtle, t)!,
+      textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+      borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
+    );
+  }
+}
+
+/// Convenience accessor for [AppSemanticColors] from [BuildContext].
+extension AppThemeTokensX on BuildContext {
+  AppSemanticColors get appColors {
+    final theme = Theme.of(this);
+    return theme.extension<AppSemanticColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppSemanticColors.dark
+            : AppSemanticColors.light);
+  }
+}

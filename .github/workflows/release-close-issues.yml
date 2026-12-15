@@ -1,0 +1,34 @@
+name: Close Linked Issues on Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  close-issues:
+    name: Comment & Close Linked Issues
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Comment on issues referenced in release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          BODY: ${{ github.event.release.body }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+          body = os.environ.get("BODY", "")
+          tag = os.environ["TAG_NAME"]
+          repo = os.environ["REPO"]
+          nums = sorted(set(re.findall(r"(?:Closes|Fixes|Resolves)\s+#(\d+)", body, re.IGNORECASE)))
+          for num in nums:
+              msg = f"已在 `{tag}` 中修复/上线。"
+              subprocess.run(["gh", "issue", "comment", num, "-R", repo, "--body", msg], check=False)
+              subprocess.run(["gh", "issue", "close", num, "-R", repo], check=False)
+          print(f"Processed issues: {nums}")
+          PY

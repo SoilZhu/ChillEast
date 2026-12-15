@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_tokens.dart';
 
 /// 应用主题：Material 3，亮色 / 暗色两套配色。
 ///
@@ -100,6 +101,7 @@ class AppTheme {
             ),
           ),
         ),
+        extensions: const [AppSemanticColors.light],
       );
 
   /// 暗色主题。
@@ -198,5 +200,6 @@ class AppTheme {
             ),
           ),
         ),
+        extensions: const [AppSemanticColors.dark],
       );
 }

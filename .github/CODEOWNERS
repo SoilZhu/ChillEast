@@ -1,0 +1,9 @@
+# Protect CI, architecture/style guardrails, dependencies, and test baselines.
+/.github/ @SoilZhu
+/scripts/ @SoilZhu
+/analysis_options.yaml @SoilZhu
+/AGENTS.md @SoilZhu
+/pubspec.yaml @SoilZhu
+/pubspec.lock @SoilZhu
+/test/fixtures/ @SoilZhu
+/test/goldens/ @SoilZhu
