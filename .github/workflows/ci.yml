@@ -66,6 +66,12 @@ jobs:
       - name: UI style guardrail
         run: python3 scripts/check_ui_style.py --baseline
 
+      - name: UI style diff guardrail
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+          python3 scripts/check_ui_style.py --diff --base "origin/${{ github.base_ref }}"
+
       - name: Localization ARB verification
         run: python3 scripts/verify_arb.py lib/l10n/app_en.arb
 
@@ -87,6 +93,9 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - name: Check out source
@@ -117,9 +126,47 @@ jobs:
         if: steps.ui_filter.outputs.changed == 'true'
         run: flutter pub get --enforce-lockfile
 
-      - name: Run Golden anchor tests
+      - name: Run UI style & mock traversal checks
+        id: ui_checks
         if: steps.ui_filter.outputs.changed == 'true'
-        run: flutter test --tags golden
+        run: |
+          set +e
+          python3 scripts/check_ui_style.py --baseline > style_report.txt 2>&1
+          STYLE_BASE_RC=$?
+          python3 scripts/check_ui_style.py --diff --base "origin/${{ github.base_ref }}" > style_diff.txt 2>&1
+          STYLE_DIFF_RC=$?
+          flutter test test/mock_ui_traversal_test.dart > mock_traversal.txt 2>&1
+          MOCK_RC=$?
+          flutter test --tags golden > golden_out.txt 2>&1
+          GOLDEN_RC=$?
+          set -e
+
+          {
+            echo "## 🎨 ChillEast UI 体检报告"
+            echo ""
+            echo "| 检查项 | 状态 |"
+            echo "| :--- | :--- |"
+            echo "| UI 风格基线 (\`--baseline\`) | $([ $STYLE_BASE_RC -eq 0 ] && echo '✅ PASS' || echo '❌ FAIL') |"
+            echo "| PR 新增/修改行风格 (\`--diff\`) | $([ $STYLE_DIFF_RC -eq 0 ] && echo '✅ PASS' || echo '❌ FAIL') |"
+            echo "| Headless Mock 路由遍历 (亮/暗 × 窄/宽) | $([ $MOCK_RC -eq 0 ] && echo '✅ PASS' || echo '❌ FAIL') |"
+            echo "| Golden 像素锚点 (\`--tags golden\`) | $([ $GOLDEN_RC -eq 0 ] && echo '✅ PASS' || echo '❌ FAIL') |"
+            echo ""
+            echo "<details><summary>UI 风格计数详情</summary>"
+            echo ""
+            echo '```'
+            cat style_report.txt
+            echo '```'
+            echo "</details>"
+            if [ $GOLDEN_RC -ne 0 ]; then
+              echo ""
+              echo "> ⚠️ **Golden 像素存在差异**：请在 [本次 Workflow Run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) 底部下载 \`golden-failures-${{ github.sha }}\` Artifact 查看 \`*_diff.png\`。"
+            fi
+          } > ui_report.md
+
+          if [ $STYLE_BASE_RC -ne 0 ] || [ $STYLE_DIFF_RC -ne 0 ] || [ $MOCK_RC -ne 0 ] || [ $GOLDEN_RC -ne 0 ]; then
+            cat style_diff.txt mock_traversal.txt golden_out.txt
+            exit 1
+          fi
 
       - name: Upload Golden diff artifacts on failure
         if: failure() && steps.ui_filter.outputs.changed == 'true'
@@ -129,6 +176,13 @@ jobs:
           path: test/goldens/failures/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Sticky UI report comment on PR
+        if: always() && steps.ui_filter.outputs.changed == 'true'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: chilleast-ui-report
+          path: ui_report.md
 
   android:
     name: Android Debug Build
