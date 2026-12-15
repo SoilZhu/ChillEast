@@ -2,6 +2,9 @@ import 'package:ChillEast/app/mock/mock_mode.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
 import 'package:ChillEast/core/widgets/app_state_views.dart';
 import 'package:ChillEast/core/widgets/design_gallery_page.dart';
+import 'package:ChillEast/features/home/screens/home_screen.dart';
+import 'package:ChillEast/features/score/screens/score_screen.dart';
+import 'package:ChillEast/features/timetable/screens/timetable_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +62,35 @@ void main() {
               } finally {
                 semanticsHandle.dispose();
               }
+            },
+          );
+        }
+      }
+    }
+
+    final coreScreens = <String, Widget Function()>{
+      'HomeScreen': () => const HomeScreen(),
+      'TimetableScreen': () => const TimetableScreen(),
+      'ScoreScreen': () => const ScoreScreen(),
+    };
+
+    for (final entry in coreScreens.entries) {
+      for (final brightness in brightnesses) {
+        for (final viewport in viewports) {
+          testWidgets(
+            '${entry.key} renders cleanly ($brightness, ${viewport.width.toInt()}x${viewport.height.toInt()})',
+            (tester) async {
+              await pumpMockScreen(
+                tester,
+                child: entry.value(),
+                brightness: brightness,
+                viewport: viewport,
+                locale: const Locale('en'),
+                overrides: buildMockProviderOverrides(),
+                settle: false,
+              );
+              await tester.pump(const Duration(milliseconds: 300));
+              expect(find.byType(ErrorWidget), findsNothing);
             },
           );
         }

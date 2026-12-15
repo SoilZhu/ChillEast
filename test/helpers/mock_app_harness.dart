@@ -3,6 +3,7 @@ import 'package:ChillEast/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Deterministic headless harness for UI traversal and overflow assertions.
 Future<void> pumpMockScreen(
@@ -14,6 +15,7 @@ Future<void> pumpMockScreen(
   List<Override> overrides = const [],
   bool settle = true,
 }) async {
+  SharedPreferences.setMockInitialValues({});
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = viewport;
   addTearDown(() {
