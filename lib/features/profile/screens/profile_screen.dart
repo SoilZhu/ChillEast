@@ -1,6 +1,9 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import '../../../core/platform/local_file_image.dart';
+import '../../../core/services/avatar_service.dart';
+import '../../../core/widgets/avatar_initial.dart';
 import '../../../core/platform/pwa_install_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -98,35 +101,51 @@ class ProfileScreen extends ConsumerWidget {
     AuthState authState,
   ) {
     final isUnauthenticated = authState.status == AuthStatus.unauthenticated;
-    
+
+    String? customAvatarPath;
+    if (!isUnauthenticated && authState.uid != null) {
+      customAvatarPath = ref
+          .watch(customAvatarPathProvider(authState.uid!))
+          .asData
+          ?.value;
+    }
+
     ImageProvider? avatarImage;
-    if (!isUnauthenticated && authState.avatarUrl != null) {
-      if (authState.avatarUrl!.startsWith('http') ||
-          authState.avatarUrl!.startsWith('data:')) {
-        avatarImage = NetworkImage(authState.avatarUrl!);
-      } else {
-        avatarImage = localFileImageProvider(authState.avatarUrl!);
+    if (!isUnauthenticated) {
+      if (customAvatarPath != null && customAvatarPath.isNotEmpty) {
+        avatarImage = localFileImageProvider(customAvatarPath);
+      } else if (authState.avatarUrl != null) {
+        if (authState.avatarUrl!.startsWith('http') ||
+            authState.avatarUrl!.startsWith('data:')) {
+          avatarImage = NetworkImage(authState.avatarUrl!);
+        } else {
+          avatarImage = localFileImageProvider(authState.avatarUrl!);
+        }
       }
     }
 
     return InkWell(
-      onTap: isUnauthenticated ? () => _showLoginDialog(context, ref) : null,
+      onTap: isUnauthenticated
+          ? () => _showLoginDialog(context, ref)
+          : () => _showAvatarSheet(context, ref, authState),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         width: double.infinity,
         child: Row(
           children: [
             // 头像
-            CircleAvatar(
-              radius: 36,
-              backgroundColor: const Color(0xFFF5F5F5),
-              backgroundImage: avatarImage,
-              child: avatarImage == null ? const Icon(
-                Icons.person_rounded,
-                size: 36,
-                color: Color(0xFFBDBDBD),
-              ) : null,
-            ),
+            avatarImage == null
+                ? AvatarInitial(
+                    name: authState.realName ??
+                        authState.username ??
+                        (isUnauthenticated ? '?' : context.l10n.defaultStudentName),
+                    radius: 36,
+                  )
+                : CircleAvatar(
+                    radius: 36,
+                    backgroundColor: const Color(0xFFF5F5F5),
+                    backgroundImage: avatarImage,
+                  ),
             const SizedBox(width: 20),
             // 姓名与学号
             Expanded(
@@ -190,6 +209,74 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  void _showAvatarSheet(
+    BuildContext context,
+    WidgetRef ref,
+    AuthState authState,
+  ) {
+    final uid = authState.uid;
+    if (uid == null || uid.trim().isEmpty) return;
+
+    Future<void> pick(Future<String?> Function() action) async {
+      final path = await action();
+      if (!context.mounted || path == null) return;
+      ref.invalidate(customAvatarPathProvider(uid));
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) {
+        final isMobile =
+            !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(context.l10n.chooseFromGallery),
+                onTap: () async {
+                  Navigator.of(sheetContext).pop();
+                  await pick(
+                    () => ref
+                        .read(avatarServiceProvider)
+                        .pickFromGallery(uid),
+                  );
+                },
+              ),
+              if (isMobile)
+                ListTile(
+                  leading: const Icon(Icons.photo_camera_outlined),
+                  title: Text(context.l10n.takePhoto),
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    await pick(
+                      () => ref.read(avatarServiceProvider).pickFromCamera(uid),
+                    );
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded),
+                title: Text(context.l10n.removeImage),
+                onTap: () async {
+                  Navigator.of(sheetContext).pop();
+                  await ref
+                      .read(avatarServiceProvider)
+                      .removeCustomAvatar(uid);
+                  if (context.mounted) {
+                    ref.invalidate(customAvatarPathProvider(uid));
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

@@ -1,10 +1,13 @@
 import '../../../core/platform/local_file_image.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/services/avatar_service.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/widgets/avatar_initial.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// Mobile global top bar showing hitokoto on the home tab, AI entry, and avatar.
@@ -336,7 +339,7 @@ class MainLeftRail extends StatelessWidget {
 }
 
 /// 头像（含登录状态圆环），plain 顶栏与侧边栏共用
-class MainUserAvatar extends StatelessWidget {
+class MainUserAvatar extends ConsumerWidget {
   const MainUserAvatar({
     super.key,
     required this.authState,
@@ -347,14 +350,18 @@ class MainUserAvatar extends StatelessWidget {
   final bool isDark;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final statusText = authState.status == AuthStatus.authenticated
         ? context.l10n.loginStatusLoggedIn
         : (authState.status == AuthStatus.authenticating
             ? context.l10n.loginStatusLoggingIn
             : context.l10n.notLoggedIn);
 
-    final avatarImage = _getAvatarImage(authState);
+    final uid = authState.uid;
+    final customAvatarPath = uid == null
+        ? null
+        : ref.watch(customAvatarPathProvider(uid)).asData?.value;
+    final avatarImage = _getAvatarImage(authState, customAvatarPath);
 
     return Semantics(
       button: true,
@@ -395,15 +402,19 @@ class MainUserAvatar extends StatelessWidget {
                         ),
                       ),
                     ),
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor:
-                        isDark ? Colors.white10 : const Color(0xFFEEEEEE),
-                    backgroundImage: avatarImage,
-                    child: avatarImage == null
-                        ? const Icon(Icons.person, size: 20, color: Colors.grey)
-                        : null,
-                  ),
+                  avatarImage == null
+                      ? AvatarInitial(
+                          name: authState.realName ??
+                              authState.username ??
+                              '?',
+                          radius: 16,
+                        )
+                      : CircleAvatar(
+                          radius: 16,
+                          backgroundColor:
+                              isDark ? Colors.white10 : const Color(0xFFEEEEEE),
+                          backgroundImage: avatarImage,
+                        ),
                   // 登录失败/身份过期显示感叹号
                   if (authState.status == AuthStatus.unauthenticated &&
                       authState.hasAccount)
@@ -432,7 +443,10 @@ class MainUserAvatar extends StatelessWidget {
     );
   }
 
-  ImageProvider? _getAvatarImage(AuthState authState) {
+  ImageProvider? _getAvatarImage(AuthState authState, String? customAvatarPath) {
+    if (customAvatarPath != null && customAvatarPath.isNotEmpty) {
+      return localFileImageProvider(customAvatarPath);
+    }
     if (authState.avatarUrl == null) {
       return null;
     }
