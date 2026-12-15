@@ -74,11 +74,58 @@ jobs:
         run: python3 scripts/check_test_integrity.py --base "origin/${{ github.base_ref }}"
 
       - name: Run tests
-        run: flutter test ${{ github.event_name == 'pull_request' && '--coverage' || '' }}
+        run: flutter test --exclude-tags golden ${{ github.event_name == 'pull_request' && '--coverage' || '' }}
 
       - name: Core non-UI diff coverage guardrail
         if: github.event_name == 'pull_request'
         run: python3 scripts/check_diff_coverage.py --base "origin/${{ github.base_ref }}" --min-coverage 80
+
+  ui-golden:
+    name: UI Golden Anchor
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check UI file changes
+        id: ui_filter
+        run: |
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^lib/(core/theme|core/widgets|features)/|^test/goldens/'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Flutter
+        if: steps.ui_filter.outputs.changed == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install locked dependencies
+        if: steps.ui_filter.outputs.changed == 'true'
+        run: flutter pub get --enforce-lockfile
+
+      - name: Run Golden anchor tests
+        if: steps.ui_filter.outputs.changed == 'true'
+        run: flutter test --tags golden
+
+      - name: Upload Golden diff artifacts on failure
+        if: failure() && steps.ui_filter.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures-${{ github.sha }}
+          path: test/goldens/failures/
+          if-no-files-found: ignore
+          retention-days: 7
 
   android:
     name: Android Debug Build

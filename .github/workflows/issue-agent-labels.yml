@@ -1,0 +1,48 @@
+name: Issue Agent Label Trigger
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  acknowledge-agent-label:
+    name: Acknowledge Agent Label
+    if: >-
+      github.event.label.name == 'agent-fix' ||
+      github.event.label.name == 'agent-fix-upstream' ||
+      github.event.label.name == 'agent-plan'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Post structured agent handoff comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          LABEL_NAME: ${{ github.event.label.name }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          label = os.environ["LABEL_NAME"]
+          num = os.environ["ISSUE_NUM"]
+          repo = os.environ["REPO"]
+          if label == "agent-plan":
+              msg = (
+                  "已标记 `agent-plan`：请 Agent 先在评论区输出 **《影响范围 + 实现方案》**，"
+                  "等待 `@SoilZhu` 回复确认后再改标 `agent-fix` 动手编码。"
+              )
+          elif label == "agent-fix-upstream":
+              msg = (
+                  "已标记 `agent-fix-upstream`：请先在 `chilleast_core` 按 "
+                  "`.agents/skills/upstream-fix/SKILL.md` 脱敏样本并修复解析器，再提 PR。"
+              )
+          else:
+              msg = (
+                  "已标记 `agent-fix`：请 Agent 拉取新分支修复并跑通 CI 门禁后提 PR"
+                  "（关联 `Closes #" + num + "`），等待 `@SoilZhu` 终审合并。"
+              )
+          subprocess.run(["gh", "issue", "comment", num, "-R", repo, "--body", msg], check=True)
+          PY
