@@ -624,7 +624,7 @@ class _CampusBusRouteDiagramState extends State<CampusBusRouteDiagram> {
                     : null,
               ),
             ),
-            SizedBox(height: 68 - topPad - circleSize),
+            SizedBox(height: 74 - topPad - circleSize),
             Text(
               stop.name.split('').join('\n'),
               textAlign: TextAlign.center,
@@ -685,7 +685,7 @@ class _CampusBusRouteDiagramState extends State<CampusBusRouteDiagram> {
 
     return Positioned(
       left: left,
-      top: isOuter ? 45.0 : 2.0,
+      top: isOuter ? 49.0 : 4.0,
       child: GestureDetector(
         onTap: () => widget.onTapVehicle(bus),
         child: Container(
