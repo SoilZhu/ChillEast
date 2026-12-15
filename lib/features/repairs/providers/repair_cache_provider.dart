@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../../../core/state/auth_state.dart';
-import '../models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../services/repair_service.dart';
 import '../services/repair_cache_storage.dart';
 

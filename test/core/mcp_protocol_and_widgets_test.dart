@@ -8,7 +8,7 @@ import 'package:ChillEast/core/widgets/login_required_placeholder.dart';
 import 'package:ChillEast/core/widgets/triangle_painter.dart';
 import 'package:ChillEast/features/campus_bus/models/campus_bus_data.dart';
 import 'package:ChillEast/features/repairs/services/repair_cache_storage.dart';
-import 'package:ChillEast/features/score/models/score_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';
 
 Widget _buildLocalizedApp(Widget child) {

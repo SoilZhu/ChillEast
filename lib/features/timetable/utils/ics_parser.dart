@@ -1,4 +1,4 @@
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:logger/logger.dart';
 
 /// ICS 文件解析器

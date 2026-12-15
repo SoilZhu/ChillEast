@@ -1,24 +1,18 @@
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 
-import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/dio_client.dart';
-
 /// 图书馆藏书检索服务（委托给 `chilleast_core` 的 [LibraryBookGateway]）。
 class LibraryBookService {
   static const String baseUrl = LibraryBookGatewayImpl.defaultBaseUrl;
-  final DioClient _dioClient;
-  LibraryBookGateway? _gatewayCache;
+  final LibraryBookGateway? _gatewayCache;
 
-  LibraryBookService({DioClient? dioClient, LibraryBookGateway? gateway})
-      : _dioClient = dioClient ?? DioClient(),
-        _gatewayCache = gateway;
+  LibraryBookService({LibraryBookGateway? gateway}) : _gatewayCache = gateway;
 
   LibraryBookGateway get _gateway =>
-      _gatewayCache ??= LibraryBookGatewayImpl(
-        dio: _dioClient.dio,
-        logger: appCampusLogger,
-      );
+      _gatewayCache ??
+      (throw StateError(
+        'LibraryBookService requires an injected LibraryBookGateway',
+      ));
 
   List<LibraryBook> parseBooksFromDocument(dynamic doc) =>
       LibraryBookParser.parseBooksFromDocument(doc);

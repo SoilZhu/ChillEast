@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:html/parser.dart' as html_parser;
-import 'package:ChillEast/features/library/models/library_book_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/library/services/library_book_service.dart';
 
 void main() {

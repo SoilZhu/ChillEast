@@ -2,10 +2,9 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/adapters/host_ports_adapters.dart';
-import '../../../../core/network/dio_client.dart';
 import 'campus_card_service.dart';
 
-export '../models/transaction_model.dart';
+export 'package:chilleast_core/chilleast_core.dart' show TransactionRecord;
 
 final transactionServiceProvider = Provider((ref) => TransactionService(
       ref,
@@ -15,23 +14,18 @@ final transactionServiceProvider = Provider((ref) => TransactionService(
 /// 校园卡流水查询服务（委托给 `chilleast_core` 的 [TransactionGateway]）。
 class TransactionService {
   final Ref _ref;
-  final DioClient _dioClient;
-  TransactionGateway? _gatewayCache;
+  final TransactionGateway? _gateway;
 
   TransactionService(
     this._ref, {
-    DioClient? dioClient,
     TransactionGateway? gateway,
-  })  : _dioClient = dioClient ?? DioClient(),
-        _gatewayCache = gateway;
+  }) : _gateway = gateway;
 
-  TransactionGateway get _gateway =>
-      _gatewayCache ??= TransactionGatewayImpl(
-        dio: _dioClient.dio,
-        sessionDelegate:
-            _ref.read(campusCardServiceProvider).gateway as ElectricitySessionDelegate,
-        logger: appCampusLogger,
-      );
+  TransactionGateway get _resolvedGateway =>
+      _gateway ??
+      (throw StateError(
+        'TransactionService requires an injected TransactionGateway',
+      ));
 
   Future<List<TransactionRecord>> queryTransactions({
     required String beginDate,
@@ -44,7 +38,7 @@ class TransactionService {
           .read(campusCardServiceProvider)
           .ensureCardPayAuthenticated(force: true);
     }
-    return _gateway.queryTransactions(
+    return _resolvedGateway.queryTransactions(
       beginDate: beginDate,
       endDate: endDate,
       tradeType: tradeType,

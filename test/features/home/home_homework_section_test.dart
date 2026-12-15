@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/features/home/models/home_feed_models.dart';
 import 'package:ChillEast/features/home/providers/home_hooks.dart';
 import 'package:ChillEast/features/home/screens/home_screen.dart';
-import 'package:ChillEast/features/homework/models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/homework/providers/homework_provider.dart';
 import 'package:ChillEast/features/homework/services/homework_storage.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';

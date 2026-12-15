@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ChillEast/features/exam/models/exam_schedule_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/exam/providers/exam_provider.dart';
 import 'package:ChillEast/features/exam/services/exam_storage.dart';
 import 'package:ChillEast/features/exam/screens/exam_screen.dart';

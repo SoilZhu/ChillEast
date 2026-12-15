@@ -1,10 +1,8 @@
 import 'package:chilleast_core/chilleast_core.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/dio_client.dart';
 import '../../../core/platform/local_file_image.dart';
 
 /// Overridable hook for XGXT CAS re-login, wired at app startup so
@@ -25,30 +23,13 @@ class LeaveException implements Exception {
 
 /// 请假申请服务（委托给 `chilleast_core` 的 [LeaveGateway]）。
 class LeaveService {
-  final Dio? _client;
-  final DioClient? _dioClient;
-  final Future<void> Function()? _reauthenticate;
-  final Future<void> Function()? _xgxtRelogin;
-  LeaveGateway? _gatewayCache;
+  final LeaveGateway? _gatewayCache;
 
-  LeaveService({
-    Dio? dio,
-    DioClient? dioClient,
-    Future<void> Function()? reauthenticate,
-    Future<void> Function()? xgxtRelogin,
-    LeaveGateway? gateway,
-  })  : _client = dio,
-        _dioClient =
-            (gateway != null || dio != null) ? null : (dioClient ?? DioClient()),
-        _reauthenticate = reauthenticate,
-        _xgxtRelogin = xgxtRelogin,
-        _gatewayCache = gateway;
+  LeaveService({LeaveGateway? gateway}) : _gatewayCache = gateway;
 
-  LeaveGateway get _gateway => _gatewayCache ??= LeaveGatewayImpl(
-        dio: _client ?? _dioClient!.dio,
-        reauthenticate: _reauthenticate,
-        xgxtRelogin: _xgxtRelogin,
-      );
+  LeaveGateway get _gateway =>
+      _gatewayCache ??
+      (throw StateError('LeaveService requires an injected LeaveGateway'));
 
   Future<T> _wrap<T>(Future<T> Function() fn) async {
     try {

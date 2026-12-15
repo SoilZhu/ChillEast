@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/l10n_extension.dart';
-import '../models/library_book_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../providers/library_provider.dart';
 
 /// 原生图书馆借阅记录页面（数据由 `chilleast_core` 的 [LibraryBookGateway] 拉取解析）。

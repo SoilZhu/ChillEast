@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/electricity_service.dart';
 import '../services/campus_card_service.dart';
-import '../models/electricity_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../providers/electricity_cache_provider.dart';
 import '../widgets/electricity_dormitory_card.dart';
 import '../widgets/electricity_amount_and_pay_section.dart';

@@ -12,7 +12,7 @@ import '../../../core/utils/secure_storage_helper.dart';
 import '../../../core/exceptions/app_exceptions.dart';
 import '../../../core/utils/app_logger.dart';
 import '../services/http_login_service.dart';
-import '../services/portal_identity.dart';
+import 'package:chilleast_core/chilleast_core.dart' show PortalIdentity;
 
 final authServiceProvider = Provider((ref) => AuthService(
       dioClient: ref.watch(dioClientProvider),

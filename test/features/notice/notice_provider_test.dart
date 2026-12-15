@@ -1,5 +1,5 @@
 import 'package:ChillEast/core/state/session_lifecycle_registry.dart';
-import 'package:ChillEast/features/notice/models/message_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/notice/providers/notice_provider.dart';
 import 'package:ChillEast/features/notice/services/notice_service.dart';
 import 'package:ChillEast/features/notice/services/notice_storage.dart';

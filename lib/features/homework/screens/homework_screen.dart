@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/homework_provider.dart';
-import '../models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import 'package:intl/intl.dart';

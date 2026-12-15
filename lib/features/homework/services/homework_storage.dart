@@ -1,6 +1,6 @@
 import 'dart:convert';
 import '../../../core/platform/text_file_store.dart';
-import '../models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 class HomeworkStorage {
   static const String _fileName = 'homework_list.json';

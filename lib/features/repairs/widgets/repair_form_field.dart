@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 /// 报修表单通用输入装饰
 InputDecoration repairFormInputDecoration({

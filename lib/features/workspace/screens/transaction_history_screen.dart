@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/transaction_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../services/transaction_service.dart';
 
 extension TransactionTypeL10n on TransactionType {

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import '../models/timetable_rule_model.dart';
 import '../services/timetable_rule_service.dart';
 import '../utils/week_parser.dart';

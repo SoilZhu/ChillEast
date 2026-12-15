@@ -1,4 +1,4 @@
-import 'package:ChillEast/features/auth/services/portal_identity.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

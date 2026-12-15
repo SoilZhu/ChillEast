@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ChillEast/features/timetable/parsers/ydjwxt_json_parser.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/timetable/utils/ics_generator.dart';
 
 void main() {

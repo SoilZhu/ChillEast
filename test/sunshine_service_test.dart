@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/sunshine/models/sunshine_models.dart';
 import 'package:ChillEast/features/sunshine/services/sunshine_service.dart';
 import 'package:dio/dio.dart';
@@ -17,7 +18,7 @@ void main() {
   setUp(() {
     requests = [];
     dio = Dio();
-    service = SunshineService(dio: dio);
+    service = SunshineService(gateway: SunshineGatewayImpl(dio: dio));
     dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
       requests.add(options);
       final result = respond(options);
@@ -203,11 +204,13 @@ void main() {
     var reauthenticated = false;
     var reauthenticateCalls = 0;
     service = SunshineService(
-      dio: dio,
-      reauthenticate: () async {
-        reauthenticateCalls++;
-        reauthenticated = true;
-      },
+      gateway: SunshineGatewayImpl(
+        dio: dio,
+        reauthenticate: () async {
+          reauthenticateCalls++;
+          reauthenticated = true;
+        },
+      ),
     );
     respond = (r) {
       if (r.path.endsWith('/form.aspx')) {
@@ -229,8 +232,10 @@ void main() {
 
   test('failed saved login reports an actionable session error', () async {
     service = SunshineService(
-      dio: dio,
-      reauthenticate: () async => throw Exception('expired credentials'),
+      gateway: SunshineGatewayImpl(
+        dio: dio,
+        reauthenticate: () async => throw Exception('expired credentials'),
+      ),
     );
     respond = (_) => '<html>登录</html>';
 

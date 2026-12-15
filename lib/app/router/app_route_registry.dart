@@ -30,7 +30,7 @@ import '../../features/profile/screens/timetable_settings_screen.dart';
 import '../../features/profile/screens/timetable_subscription_screen.dart';
 import '../../features/profile/screens/user_agreement_screen.dart';
 import '../../features/questionnaire/screens/questionnaire_list_screen.dart';
-import '../../features/repairs/models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../features/repairs/screens/repair_form_screen.dart';
 import '../../features/repairs/screens/repair_screen.dart';
 import '../../features/repairs/services/repair_service.dart';
@@ -213,14 +213,13 @@ class AppRouteRegistry {
       case 'library_reserve_history':
         return const LibraryReserveHistoryScreen();
       case 'campus_card':
-        final url = CampusCardService().getCampusCardHomeUrl();
-        return WebViewDetailScreen(
+        return const WebViewDetailScreen(
           title: '一校通',
-          url: url,
+          url: CampusCardService.defaultHomeUrl,
           userAgent: AppConstants.campusCardUA,
           showWebBack: false,
           showAppBar: false,
-          appBarColor: const Color(0xFF008268),
+          appBarColor: Color(0xFF008268),
         );
       case 'settings':
         return const SettingsScreen();

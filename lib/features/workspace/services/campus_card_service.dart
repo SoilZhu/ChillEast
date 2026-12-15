@@ -1,12 +1,7 @@
 import 'package:chilleast_core/chilleast_core.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/adapters/host_ports_adapters.dart';
-import '../../../../core/network/cookie_manager.dart';
-import '../../../../core/network/dio_client.dart';
-import '../../../../core/storage/local_key_value_store.dart';
-import 'campus_card_auth_helper.dart';
 
 export 'package:chilleast_core/chilleast_core.dart'
     show
@@ -17,61 +12,38 @@ export 'package:chilleast_core/chilleast_core.dart'
 
 final campusCardServiceProvider = Provider((ref) => CampusCardService(
       gateway: ref.watch(campusApiProvider).campusCard,
-      keyValueStore: ref.watch(keyValueStoreProvider),
     ));
 
-/// 校园卡服务（委托给 `chilleast_core` 的 [CampusCardGatewayImpl]）。
+/// 校园卡服务（委托给 `chilleast_core` 的 [CampusCardGateway]）。
 class CampusCardService {
-  final DioClient _dioClient;
-  final AppCookieManager _cookieManager;
-  final KeyValueStore _keyValueStore;
-  CampusCardGateway? _gatewayCache;
-  CampusCardGateway? _storageGatewayCache;
+  static const String defaultHomeUrl =
+      'https://fin-serv.hunau.edu.cn/homeCX/openHomePage';
+
+  final CampusCardGateway? _gatewayCache;
 
   static const Duration _paymentCodeTtl = Duration(seconds: 55);
   Map<String, dynamic>? _cachedPaymentCode;
   DateTime? _paymentCodeFetchedAt;
 
-  CampusCardService({
-    DioClient? dioClient,
-    AppCookieManager? cookieManager,
-    KeyValueStore? keyValueStore,
-    CampusCardGateway? gateway,
-  })  : _dioClient = dioClient ?? DioClient(),
-        _cookieManager = cookieManager ?? AppCookieManager(),
-        _keyValueStore = keyValueStore ??
-            const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
-        _gatewayCache = gateway;
-
-  CampusCardGateway _buildGateway(Dio dio) => CampusCardGatewayImpl(
-        dio: dio,
-        keyValueStore: _keyValueStore,
-        logger: appCampusLogger,
-        clearDomainCookies: () => CampusCardAuthHelper(
-          dioProvider: () => _dioClient.dio,
-          cookieManager: _cookieManager,
-        ).clearDomainCookies(),
-      );
+  CampusCardService({CampusCardGateway? gateway}) : _gatewayCache = gateway;
 
   CampusCardGateway get gateway =>
-      _gatewayCache ??= _buildGateway(_dioClient.dio);
-
-  // Persistence-only callers (e.g. CampusCardCacheNotifier, logout cleanup,
-  // widget tests) must not fail when DioClient has not been initialized.
-  CampusCardGateway get _storageGateway =>
-      _gatewayCache ?? (_storageGatewayCache ??= _buildGateway(Dio()));
+      _gatewayCache ??
+      (throw StateError(
+        'CampusCardService requires an injected CampusCardGateway',
+      ));
 
   String? get openid => _gatewayCache?.openid;
 
   CampusCardInfo? get cachedInfo => _gatewayCache?.cachedInfo;
 
   Future<CampusCardInfo?> getStoredCardInfo() =>
-      _storageGateway.getStoredCardInfo();
+      _gatewayCache?.getStoredCardInfo() ?? Future.value(null);
 
   Future<void> clearSession() {
     _cachedPaymentCode = null;
     _paymentCodeFetchedAt = null;
-    return _storageGateway.clearSession();
+    return _gatewayCache?.clearSession() ?? Future.value();
   }
 
   Map<String, dynamic>? getCachedPaymentCode() {

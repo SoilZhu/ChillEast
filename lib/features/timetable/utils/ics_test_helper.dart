@@ -1,4 +1,4 @@
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'ics_generator.dart';
 import 'ics_parser.dart';
 import 'package:logger/logger.dart';

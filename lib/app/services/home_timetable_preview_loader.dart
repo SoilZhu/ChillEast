@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/home/models/home_feed_models.dart';
-import '../../features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../features/timetable/services/timetable_storage.dart';
 import '../../features/timetable/utils/course_color_utils.dart';
 import '../../features/timetable/utils/date_calculator.dart';

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ChillEast/core/utils/dkyw_crypto.dart';
-import 'package:ChillEast/features/workspace/models/electricity_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 void main() {
   test('decrypt real datajson from server', () {

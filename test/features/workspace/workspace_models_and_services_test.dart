@@ -8,9 +8,6 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/core/network/cookie_manager.dart';
 import 'package:ChillEast/core/network/dio_client.dart';
-import 'package:ChillEast/features/workspace/models/classroom_model.dart';
-import 'package:ChillEast/features/workspace/models/electricity_model.dart';
-import 'package:ChillEast/features/workspace/models/transaction_model.dart';
 import 'package:ChillEast/features/workspace/services/classroom_service.dart';
 
 class _FakeBrowserPlatform extends webview.InAppWebViewPlatform {
@@ -176,8 +173,10 @@ void main() {
   group('ClassroomService Tests', () {
     test('fetchOptions parses YDJWXT JSON payloads properly', () async {
       final service = ClassroomService(
-        dioClient: dioClient,
-        tokenDelegate: _MockYdjwxtTokenDelegate(),
+        gateway: ClassroomGatewayImpl(
+          dio: dioClient.dio,
+          tokenDelegate: _MockYdjwxtTokenDelegate(),
+        ),
       );
       dioClient.dio.interceptors.clear();
       adapter.statusCode = 200;
@@ -197,8 +196,10 @@ void main() {
       adapter.responseData = 'Error';
 
       final service = ClassroomService(
-        dioClient: dioClient,
-        tokenDelegate: _MockYdjwxtTokenDelegate(),
+        gateway: ClassroomGatewayImpl(
+          dio: dioClient.dio,
+          tokenDelegate: _MockYdjwxtTokenDelegate(),
+        ),
       );
       expect(() => service.fetchOptions(), throwsA(isA<Exception>()));
     });
@@ -220,8 +221,10 @@ void main() {
       };
 
       final service = ClassroomService(
-        dioClient: dioClient,
-        tokenDelegate: _MockYdjwxtTokenDelegate(),
+        gateway: ClassroomGatewayImpl(
+          dio: dioClient.dio,
+          tokenDelegate: _MockYdjwxtTokenDelegate(),
+        ),
       );
       final list = await service.queryClassrooms(
         date: '2026-12-07',
@@ -247,8 +250,10 @@ void main() {
       adapter.responseData = 'Server error';
 
       final service = ClassroomService(
-        dioClient: dioClient,
-        tokenDelegate: _MockYdjwxtTokenDelegate(),
+        gateway: ClassroomGatewayImpl(
+          dio: dioClient.dio,
+          tokenDelegate: _MockYdjwxtTokenDelegate(),
+        ),
       );
       expect(
         () => service.queryClassrooms(

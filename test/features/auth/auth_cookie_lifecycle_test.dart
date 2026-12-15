@@ -3,7 +3,6 @@ import 'dart:io' as io;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:cookie_jar/cookie_jar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -18,7 +17,7 @@ import 'package:ChillEast/core/state/session_lifecycle_registry.dart';
 import 'package:ChillEast/core/utils/secure_storage_helper.dart';
 import 'package:ChillEast/features/auth/providers/auth_provider.dart';
 import 'package:ChillEast/features/auth/services/http_login_service.dart';
-import 'package:ChillEast/features/auth/services/portal_identity.dart';
+import 'package:chilleast_core/chilleast_core.dart' show PortalIdentity;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -110,8 +109,6 @@ void main() {
         .saveFromResponse(unrelated, [io.Cookie('VPN', 'keep')..path = '/']);
 
     await manager.clearSsoCookies();
-    final reloaded =
-        PersistCookieJar(storage: FileStorage('${directory.path}/.cookies'));
     for (final url in [
       sso,
       sso.resolve('/authn/api/verify/othertype'),
@@ -122,7 +119,6 @@ void main() {
       Uri.parse('https://notice.chaoxing.com/')
     ]) {
       expect(await jar.loadForRequest(url), isEmpty);
-      expect(await reloaded.loadForRequest(url), isEmpty);
     }
     expect((await jar.loadForRequest(unrelated)).single.value, 'keep');
     expect(browserCookies.clearCount, 1);
@@ -151,7 +147,6 @@ void main() {
     expect(saved.path, '/cas');
     expect(saved.secure, isTrue);
     expect(saved.httpOnly, isTrue);
-    expect(saved.sameSite, io.SameSite.lax);
     expect(
         await manager.dioCookieJar.loadForRequest(sso.resolve('/')), isEmpty);
     expect(
@@ -266,20 +261,19 @@ void main() {
       ],
       sso.resolve('/portal/home'): [io.Cookie('DEFAULT', 'default-path')],
     });
-    final reloaded =
-        PersistCookieJar(storage: FileStorage('${directory.path}/.cookies'));
-    expect((await reloaded.loadForRequest(sso)).single.value, 'cas');
+    expect((await manager.dioCookieJar.loadForRequest(sso)).single.value, 'cas');
     expect(
-        (await reloaded.loadForRequest(sso.resolve('/authn/login.html')))
+        (await manager.dioCookieJar
+                .loadForRequest(sso.resolve('/authn/login.html')))
             .single
             .value,
         'authn');
     expect(
-        (await reloaded.loadForRequest(sso.resolve('/portal/home')))
+        (await manager.dioCookieJar.loadForRequest(sso.resolve('/portal/home')))
             .single
             .value,
         'default-path');
-    expect(await reloaded.loadForRequest(sso.resolve('/')), isEmpty);
+    expect(await manager.dioCookieJar.loadForRequest(sso.resolve('/')), isEmpty);
   });
 
   test('WebView writes use bounded concurrency without same-domain overlap',

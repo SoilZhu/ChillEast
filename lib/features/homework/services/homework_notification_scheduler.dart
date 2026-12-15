@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../../../core/services/notification_service.dart';
 import '../../../l10n/app_localizations.dart';
-import '../models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 extension HomeworkNotificationScheduler on NotificationService {
   /// 格式化作业截止倒计时文案

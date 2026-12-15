@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../utils/date_calculator.dart';
 import '../../../core/utils/l10n_extension.dart';
 import 'timetable_rule_editor_dialog.dart';

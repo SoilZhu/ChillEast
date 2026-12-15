@@ -6,7 +6,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/core/network/cookie_manager.dart';
 import 'package:ChillEast/core/network/dio_client.dart';
-import 'package:ChillEast/features/homework/models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/homework/services/homework_service.dart';
 
 class _FakeBrowserPlatform extends webview.InAppWebViewPlatform {
@@ -132,7 +132,9 @@ void main() {
     setUp(() {
       adapter = _MockDioAdapter();
       dioClient.dio.httpClientAdapter = adapter;
-      service = HomeworkService(dioClient: dioClient);
+      service = HomeworkService(
+        gateway: HomeworkGatewayImpl(dio: dioClient.dio),
+      );
     });
 
     test('fetchHomeworkList parses pending, completed, and archived items', () async {

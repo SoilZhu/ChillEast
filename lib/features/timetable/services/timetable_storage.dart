@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/platform/text_file_store.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import '../models/timetable_rule_model.dart';
 
 final timetableStorageProvider = Provider<TimetableStorage>(

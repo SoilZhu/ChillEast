@@ -1,7 +1,6 @@
 import 'package:ChillEast/app/services/home_widget_agenda_builder.dart';
 import 'package:ChillEast/core/services/home_widget_service.dart';
-import 'package:ChillEast/features/homework/models/homework_model.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

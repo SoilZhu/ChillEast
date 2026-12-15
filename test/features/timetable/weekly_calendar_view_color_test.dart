@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/timetable/utils/course_color_utils.dart';
 import 'package:ChillEast/features/timetable/widgets/weekly_calendar_view.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';

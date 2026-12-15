@@ -1,9 +1,7 @@
 import 'package:chilleast_core/chilleast_core.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/dio_client.dart';
 
 /// Overridable hook for XGXT CAS re-login, wired at app startup so
 /// `features/questionnaire` never imports `features/xgxt`.
@@ -23,31 +21,16 @@ class QuestionnaireException implements Exception {
 
 /// 学工问卷服务（委托给 `chilleast_core` 的 [QuestionnaireGateway]）。
 class QuestionnaireService {
-  final Dio? _client;
-  final DioClient? _dioClient;
-  final Future<void> Function()? _reauthenticate;
-  final Future<void> Function()? _xgxtRelogin;
-  QuestionnaireGateway? _gatewayCache;
+  final QuestionnaireGateway? _gatewayCache;
 
-  QuestionnaireService({
-    Dio? dio,
-    DioClient? dioClient,
-    Future<void> Function()? reauthenticate,
-    Future<void> Function()? xgxtRelogin,
-    QuestionnaireGateway? gateway,
-  })  : _client = dio,
-        _dioClient =
-            (gateway != null || dio != null) ? null : (dioClient ?? DioClient()),
-        _reauthenticate = reauthenticate,
-        _xgxtRelogin = xgxtRelogin,
-        _gatewayCache = gateway;
+  QuestionnaireService({QuestionnaireGateway? gateway})
+      : _gatewayCache = gateway;
 
   QuestionnaireGateway get _gateway =>
-      _gatewayCache ??= QuestionnaireGatewayImpl(
-        dio: _client ?? _dioClient!.dio,
-        reauthenticate: _reauthenticate,
-        xgxtRelogin: _xgxtRelogin,
-      );
+      _gatewayCache ??
+      (throw StateError(
+        'QuestionnaireService requires an injected QuestionnaireGateway',
+      ));
 
   Future<T> _wrap<T>(Future<T> Function() fn) async {
     try {

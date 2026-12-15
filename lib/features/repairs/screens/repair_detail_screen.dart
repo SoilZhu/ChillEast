@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../services/repair_service.dart';
 import '../utils/repair_log_parse.dart';
 import '../widgets/authenticated_bxpt_image.dart';

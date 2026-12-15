@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:html/parser.dart' as html_parser;
-import 'package:ChillEast/features/exam/models/exam_schedule_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/exam/services/exam_service.dart';
 
 void main() {
@@ -178,9 +178,9 @@ void main() {
         ),
       );
 
-      final result = await examService.fetchExamDetailContent(
+      final serviceWithDio = ExamService(gateway: ExamGatewayImpl(dio: dio));
+      final result = await serviceWithDio.fetchExamDetailContent(
         'https://mooc1-api.chaoxing.com/exam-ans/exam/phone/task-exam?taskrefId=10762596&courseId=260840114&classId=152563140&from=examlist&ut=s',
-        dioClient: dio,
       );
 
       expect(result, isNotNull);
@@ -350,7 +350,8 @@ void main() {
         ),
       );
 
-      final results = await examService.fetchExams(dioClient: dio);
+      final serviceWithDio = ExamService(gateway: ExamGatewayImpl(dio: dio));
+      final results = await serviceWithDio.fetchExams();
 
       // 仅纳入 4 门未完成/待开始的考试（222 未交, 333 进行中, 444 未开始, 555 未开始），已完成(111)被完全排除
       expect(results.length, equals(4));
@@ -449,7 +450,8 @@ void main() {
         ),
       );
 
-      final results = await examService.fetchExams(dioClient: dio);
+      final serviceWithDio = ExamService(gateway: ExamGatewayImpl(dio: dio));
+      final results = await serviceWithDio.fetchExams();
 
       // 两门考试均应出现在列表中，valid1 包含具体时间，invalid2 的 time 为 null（直接显示在安排里，不需要有时间）
       expect(results.length, equals(2));

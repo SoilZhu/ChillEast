@@ -1,68 +1,29 @@
 import 'package:chilleast_core/chilleast_core.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/adapters/host_ports_adapters.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/contracts/backup_contracts.dart';
-import '../../../../core/network/dio_client.dart';
-import 'campus_card_service.dart';
 
 final electricityServiceProvider = Provider((ref) => ElectricityService(
       ref,
       gateway: ref.watch(campusApiProvider).electricity,
     ));
 
-class _CampusCardSessionDelegate implements ElectricitySessionDelegate {
-  _CampusCardSessionDelegate(this._ref);
-
-  final Ref _ref;
-
-  CampusCardService get _cardService => _ref.read(campusCardServiceProvider);
-
-  @override
-  String? get openid => _cardService.openid;
-
-  @override
-  String? get idserial => _cardService.cachedInfo?.idserial;
-
-  @override
-  Future<String?> ensureAuthenticated({bool force = false}) async {
-    if (force ||
-        _cardService.openid == null ||
-        _cardService.cachedInfo == null) {
-      await _cardService.ensureCardPayAuthenticated(force: force);
-    }
-    return _cardService.openid;
-  }
-}
-
 class ElectricityService {
+  // ignore: unused_field
   final Ref _ref;
-
-  ElectricityGateway? _networkGateway;
-  ElectricityGateway? _storageGateway;
+  final ElectricityGateway? _networkGateway;
 
   ElectricityService(this._ref, {ElectricityGateway? gateway})
       : _networkGateway = gateway;
 
-  ElectricityGateway _buildGateway(Dio dio) => ElectricityGatewayImpl(
-        dio: dio,
-        sessionDelegate: _CampusCardSessionDelegate(_ref),
-        keyValueStore: _ref.read(keyValueStoreProvider),
-        logger: appCampusLogger,
-        onPersistedStateChanged: () =>
-            _ref.read(backupDirtyNotifierProvider).markDirty(),
-        userAgent: AppConstants.campusCardUA,
-      );
-
-  // Lazily resolves DioClient.dio so persistence-only callers and unit tests
-  // do not fail when DioClient has not been initialized.
   ElectricityGateway get _gateway =>
-      _networkGateway ??= _buildGateway(_ref.read(dioClientProvider).dio);
+      _networkGateway ??
+      (throw StateError(
+        'ElectricityService requires an injected ElectricityGateway',
+      ));
 
-  ElectricityGateway get _slotGateway =>
-      _networkGateway ?? (_storageGateway ??= _buildGateway(Dio()));
+  ElectricityGateway get _slotGateway => _gateway;
 
   /// 获取校区列表
   Future<List<ElectricityArea>> getAreas() => _gateway.getAreas();

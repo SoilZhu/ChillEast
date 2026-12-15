@@ -4,7 +4,7 @@ import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
 
 import '../../../core/exceptions/app_exceptions.dart';
-import 'portal_identity.dart';
+import 'package:chilleast_core/chilleast_core.dart' show PortalIdentity;
 
 class HttpLoginResult {
   const HttpLoginResult({

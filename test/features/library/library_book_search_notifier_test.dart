@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
-import 'package:ChillEast/features/library/models/library_book_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/library/providers/library_provider.dart';
 import 'package:ChillEast/features/library/services/library_book_service.dart';
 

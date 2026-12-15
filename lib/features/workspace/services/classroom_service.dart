@@ -2,7 +2,6 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/dio_client.dart';
 
 final classroomServiceProvider = Provider<ClassroomService>((ref) {
   return ClassroomService(gateway: ref.watch(campusApiProvider).classrooms);
@@ -10,24 +9,15 @@ final classroomServiceProvider = Provider<ClassroomService>((ref) {
 
 /// 空教室查询服务（委托给 `chilleast_core` 的 [ClassroomGateway]）。
 class ClassroomService {
-  final DioClient _dioClient;
-  final YdjwxtTokenDelegate? _tokenDelegate;
-  ClassroomGateway? _gatewayCache;
+  final ClassroomGateway? _gatewayCache;
 
-  ClassroomService({
-    DioClient? dioClient,
-    YdjwxtTokenDelegate? tokenDelegate,
-    ClassroomGateway? gateway,
-  })  : _dioClient = dioClient ?? DioClient(),
-        _tokenDelegate = tokenDelegate,
-        _gatewayCache = gateway;
+  ClassroomService({ClassroomGateway? gateway}) : _gatewayCache = gateway;
 
   ClassroomGateway get _gateway =>
-      _gatewayCache ??= ClassroomGatewayImpl(
-        dio: _dioClient.dio,
-        tokenDelegate: _tokenDelegate ?? const _UnconfiguredTokenDelegate(),
-        logger: appCampusLogger,
-      );
+      _gatewayCache ??
+      (throw StateError(
+        'ClassroomService requires an injected ClassroomGateway',
+      ));
 
   /// 获取空教室筛选条件（教学周历、节次、校区、教学楼、教室类型）。
   Future<ClassroomInquiryOptions> fetchOptions({String campusId = ''}) =>
@@ -83,13 +73,4 @@ class ClassroomService {
     required String jyid,
   }) =>
       _gateway.revokeBorrowApplication(shid: shid, jyid: jyid);
-}
-
-class _UnconfiguredTokenDelegate implements YdjwxtTokenDelegate {
-  const _UnconfiguredTokenDelegate();
-
-  @override
-  Future<String> getToken({bool forceRefresh = false}) async {
-    throw StateError('YdjwxtTokenDelegate is required for ClassroomService');
-  }
 }

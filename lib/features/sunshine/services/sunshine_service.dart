@@ -1,9 +1,7 @@
 import 'package:chilleast_core/chilleast_core.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/dio_client.dart';
 
 final sunshineServiceProvider = Provider((ref) => SunshineService(
       gateway: ref.watch(campusApiProvider).sunshine,
@@ -22,26 +20,15 @@ class SunshineService {
   static const String authorizationUrl =
       SunshineGatewayImpl.defaultAuthorizationUrl;
 
-  final Dio? _client;
-  final DioClient? _dioClient;
-  final Future<void> Function()? _reauthenticate;
-  SunshineGateway? _gatewayCache;
+  final SunshineGateway? _gatewayCache;
 
-  SunshineService({
-    Dio? dio,
-    DioClient? dioClient,
-    Future<void> Function()? reauthenticate,
-    SunshineGateway? gateway,
-  })  : _client = dio,
-        _dioClient =
-            (gateway != null || dio != null) ? null : (dioClient ?? DioClient()),
-        _reauthenticate = reauthenticate,
-        _gatewayCache = gateway;
+  SunshineService({SunshineGateway? gateway}) : _gatewayCache = gateway;
 
-  SunshineGateway get _gateway => _gatewayCache ??= SunshineGatewayImpl(
-        dio: _client ?? _dioClient!.dio,
-        reauthenticate: _reauthenticate,
-      );
+  SunshineGateway get _gateway =>
+      _gatewayCache ??
+      (throw StateError(
+        'SunshineService requires an injected SunshineGateway',
+      ));
 
   static String encodeGbkForm(Map<String, String> fields) =>
       SunshineParser.encodeGbkForm(fields);

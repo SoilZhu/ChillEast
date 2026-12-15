@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/features/timetable/utils/course_color_utils.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 void main() {
   group('Timetable A11y Tests', () {

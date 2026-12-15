@@ -1,4 +1,4 @@
-import '../../../features/workspace/models/transaction_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/workspace/services/transaction_service.dart';
 import '../../../core/mcp/models/mcp_tool.dart';
 

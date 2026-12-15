@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/score_provider.dart';
-import '../models/score_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 class ScoreScreen extends ConsumerWidget {

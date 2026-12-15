@@ -8,7 +8,7 @@ import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/exam/providers/exam_provider.dart';
 import '../../features/home/providers/home_hooks.dart';
 import '../../features/home/providers/home_semester_report_banner_provider.dart';
-import '../../features/homework/models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../features/homework/providers/homework_provider.dart';
 import '../../features/leave/services/leave_service.dart';
 import '../../features/library/providers/library_provider.dart';

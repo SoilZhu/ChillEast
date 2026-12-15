@@ -1,15 +1,35 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ChillEast/core/adapters/host_ports_adapters.dart';
+import 'package:ChillEast/core/storage/local_key_value_store.dart';
 import 'package:ChillEast/features/workspace/screens/electricity_recharge_screen.dart';
 import 'package:ChillEast/features/workspace/services/electricity_service.dart';
 import 'package:ChillEast/features/workspace/services/campus_card_service.dart';
-import 'package:ChillEast/features/workspace/models/electricity_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';
 
+class _NoopElectricitySessionDelegate implements ElectricitySessionDelegate {
+  @override
+  String? get idserial => null;
+  @override
+  String? get openid => null;
+  @override
+  Future<String?> ensureAuthenticated({bool force = false}) async => null;
+}
+
 class MockElectricityService extends ElectricityService {
-  MockElectricityService(super.ref);
+  MockElectricityService(super.ref)
+      : super(
+          gateway: ElectricityGatewayImpl(
+            dio: Dio(),
+            sessionDelegate: _NoopElectricitySessionDelegate(),
+            keyValueStore:
+                const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+          ),
+        );
 
   @override
   Future<List<ElectricityArea>> getAreas() async {

@@ -1,12 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:chilleast_core/chilleast_core.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/cookie_manager.dart';
-import '../../../core/network/dio_client.dart';
 import '../../../core/state/auth_state.dart';
 
 final repairServiceProvider = Provider<RepairService>((ref) => RepairService(
@@ -33,33 +30,20 @@ class RepairException implements Exception {
   String toString() => message;
 }
 
-/// 报修服务（委托给 `chilleast_core` 的 [RepairGatewayImpl]）。
+/// 报修服务（委托给 `chilleast_core` 的 [RepairGateway]）。
 class RepairService {
   static const baseUrl = RepairGatewayImpl.defaultBaseUrl;
   static const catalogs = RepairCatalogs.catalogs;
 
   final AuthState Function()? _authGetter;
   final AuthState _fallbackAuth;
-  final Dio? _dioOverride;
-  final DioClient? _dioClient;
-  final AppCookieManager _cookieManager;
-  final Future<void> Function()? _reauthenticate;
-  RepairGateway? _gatewayCache;
+  final RepairGateway? _gatewayCache;
 
   RepairService(
     this._fallbackAuth, {
     AuthState Function()? authGetter,
-    Dio? dio,
-    DioClient? dioClient,
-    AppCookieManager? cookieManager,
-    Future<void> Function()? reauthenticate,
     RepairGateway? gateway,
   })  : _authGetter = authGetter,
-        _dioOverride = dio,
-        _dioClient =
-            (gateway != null || dio != null) ? null : (dioClient ?? DioClient()),
-        _cookieManager = cookieManager ?? AppCookieManager(),
-        _reauthenticate = reauthenticate,
         _gatewayCache = gateway;
 
   AuthState get auth => _authGetter?.call() ?? _fallbackAuth;
@@ -74,14 +58,9 @@ class RepairService {
 
   void invalidateSession() => _gateway.invalidateSession();
 
-  RepairGateway get _gateway => _gatewayCache ??= RepairGatewayImpl(
-        dio: _dioOverride ?? _dioClient!.dio,
-        getUid: () => auth.uid,
-        getRealName: () => auth.realName,
-        getUsername: () => auth.username,
-        reauthenticate: _reauthenticate,
-        clearDomainCookies: () => _cookieManager.clearDomainCookies(baseUrl),
-      );
+  RepairGateway get _gateway =>
+      _gatewayCache ??
+      (throw StateError('RepairService requires an injected RepairGateway'));
 
   Future<T> _wrap<T>(Future<T> Function() fn) async {
     try {
