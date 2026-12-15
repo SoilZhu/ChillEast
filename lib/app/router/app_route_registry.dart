@@ -4,7 +4,7 @@ import '../../features/auth/screens/login_screen.dart';
 import '../../features/campus_bus/screens/campus_bus_map_screen.dart';
 import '../../features/dormitory/screens/dormitory_screen.dart';
 import '../../features/exam/screens/exam_screen.dart';
-import '../../features/home/screens/bus_tracking_screen.dart';
+import '../../features/campus_bus/screens/bus_tracking_screen.dart';
 import '../../features/homework/screens/homework_screen.dart';
 import '../../features/leave/screens/leave_apply_screen.dart';
 import '../../features/leave/screens/leave_list_screen.dart';
