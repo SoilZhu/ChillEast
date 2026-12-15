@@ -71,7 +71,9 @@ jobs:
 
       - name: Test integrity guardrail
         if: github.event_name == 'pull_request'
-        run: python3 scripts/check_test_integrity.py --base "origin/${{ github.base_ref }}"
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+          python3 scripts/check_test_integrity.py --base "origin/${{ github.base_ref }}"
 
       - name: Run tests
         run: flutter test --exclude-tags golden ${{ github.event_name == 'pull_request' && '--coverage' || '' }}
@@ -96,6 +98,7 @@ jobs:
       - name: Check UI file changes
         id: ui_filter
         run: |
+          git fetch --no-tags origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
           if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^lib/(core/theme|core/widgets|features)/|^test/goldens/'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
