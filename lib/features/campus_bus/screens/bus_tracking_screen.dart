@@ -141,8 +141,10 @@ class _BusTrackingScreenState extends ConsumerState<BusTrackingScreen> {
               DraggableScrollableSheet(
                 controller: _sheetController,
                 initialChildSize: 0.37,
-                minChildSize: 0.33,
+                minChildSize: 0.37,
                 maxChildSize: 0.90,
+                snap: true,
+                snapSizes: const [0.37, 0.65, 0.90],
                 builder: (context, scrollController) {
                   return Container(
                     decoration: BoxDecoration(
