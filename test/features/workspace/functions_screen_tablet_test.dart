@@ -8,7 +8,7 @@ import 'package:ChillEast/features/workspace/screens/functions_screen.dart';
 import 'package:ChillEast/features/workspace/screens/campus_card_recharge_screen.dart';
 import 'package:ChillEast/features/workspace/screens/electricity_recharge_screen.dart';
 import 'package:ChillEast/features/workspace/screens/payment_code_screen.dart';
-import 'package:ChillEast/features/workspace/models/electricity_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/workspace/services/campus_card_service.dart';
 import 'package:ChillEast/features/workspace/services/electricity_service.dart';
 import 'package:ChillEast/core/widgets/embedded_detail_pane.dart';

@@ -2,7 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../../../core/services/notification_service.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../models/course_reminder_rule.dart';
 import '../utils/date_calculator.dart';
 import '../utils/week_parser.dart';

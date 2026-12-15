@@ -1,4 +1,4 @@
-import 'package:ChillEast/features/dormitory/models/dormitory_info.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/dormitory/screens/dormitory_screen.dart';
 import 'package:ChillEast/features/dormitory/services/dormitory_service.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';

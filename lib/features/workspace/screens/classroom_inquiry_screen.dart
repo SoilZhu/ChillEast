@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/classroom_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../services/classroom_service.dart';
 import 'classroom_borrow_records_screen.dart';
 import 'classroom_borrow_screen.dart';

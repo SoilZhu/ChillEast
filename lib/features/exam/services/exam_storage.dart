@@ -1,6 +1,6 @@
 import 'dart:convert';
 import '../../../core/platform/text_file_store.dart';
-import '../models/exam_schedule_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 class ExamStorage {
   static const String _fileName = 'exam_schedule_list.json';

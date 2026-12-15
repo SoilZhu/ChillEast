@@ -127,7 +127,7 @@ class AppearanceBackupContributor extends BackupContributor {
       );
       await prefs.setString('widget_function_items', jsonEncode(merged));
 
-      final quickIds = merged
+      var quickIds = merged
           .where((item) => item['isVisible'] == true)
           .map((item) => item['id']?.toString())
           .where((id) =>
@@ -135,6 +135,15 @@ class AppearanceBackupContributor extends BackupContributor {
           .take(4)
           .cast<String>()
           .toList();
+      if (quickIds.isEmpty) {
+        quickIds = List<String>.from(HomeWidgetService.defaultQuickIds);
+        for (final item in merged) {
+          if (quickIds.contains(item['id']?.toString())) {
+            item['isVisible'] = true;
+          }
+        }
+        await prefs.setString('widget_function_items', jsonEncode(merged));
+      }
       await prefs.setString(
           HomeWidgetService.quickIdsKey, jsonEncode(quickIds));
     }

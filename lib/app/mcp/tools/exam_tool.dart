@@ -1,5 +1,5 @@
 import 'package:intl/intl.dart';
-import '../../../features/exam/models/exam_schedule_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/exam/services/exam_service.dart';
 import '../../../features/exam/services/exam_storage.dart';
 import '../../../core/mcp/models/mcp_tool.dart';

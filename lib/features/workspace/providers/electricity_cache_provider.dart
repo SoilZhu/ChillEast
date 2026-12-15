@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/state/auth_state.dart';
 import '../../../../core/utils/app_logger.dart';
-import '../models/electricity_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../services/electricity_service.dart';
 
 class DormitoryElectricityState {

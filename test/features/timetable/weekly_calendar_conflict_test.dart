@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/timetable/widgets/weekly_calendar_view.dart';
 
 void main() {

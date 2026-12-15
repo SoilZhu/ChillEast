@@ -1,4 +1,4 @@
-import '../../../features/notice/models/message_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/notice/services/notice_service.dart';
 import '../../../core/mcp/models/mcp_tool.dart';
 

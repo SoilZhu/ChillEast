@@ -1,6 +1,6 @@
 import '../../../core/platform/local_file_image.dart';
 import '../../../core/state/auth_state.dart';
-import '../../../features/repairs/models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/repairs/services/repair_service.dart';
 import '../../../core/mcp/models/mcp_tool.dart';
 

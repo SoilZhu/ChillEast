@@ -13,7 +13,7 @@ import '../../core/state/session_lifecycle_registry.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/cloudisk/services/cloud_backup_manager.dart';
 import '../../features/exam/providers/exam_provider.dart';
-import '../../features/homework/models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../features/homework/providers/homework_provider.dart';
 import '../../features/profile/providers/settings_provider.dart';
 import '../../features/xgxt/services/xgxt_login_service.dart';

@@ -2,8 +2,6 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/cookie_manager.dart';
-import '../../../core/network/dio_client.dart';
 
 final noticeServiceProvider = Provider<NoticeService>((ref) => NoticeService(
       gateway: ref.watch(campusApiProvider).notices,
@@ -11,28 +9,17 @@ final noticeServiceProvider = Provider<NoticeService>((ref) => NoticeService(
 
 /// 通知公告服务（委托给 `chilleast_core` 的 [NoticeGateway]）。
 class NoticeService {
-  final DioClient _dioClient;
-  // Kept for constructor compatibility with callers/tests.
-  // ignore: unused_field
-  final AppCookieManager _cookieManager;
-  NoticeGateway? _gatewayCache;
+  final NoticeGateway? _gateway;
 
-  NoticeService({
-    DioClient? dioClient,
-    AppCookieManager? cookieManager,
-    NoticeGateway? gateway,
-  })  : _dioClient = dioClient ?? DioClient(),
-        _cookieManager = cookieManager ?? AppCookieManager(),
-        _gatewayCache = gateway;
+  NoticeService({NoticeGateway? gateway}) : _gateway = gateway;
 
-  NoticeGateway get _gateway => _gatewayCache ??= NoticeGatewayImpl(
-        dio: _dioClient.dio,
-        logger: appCampusLogger,
-      );
+  NoticeGateway get _resolvedGateway =>
+      _gateway ??
+      (throw StateError('NoticeService requires an injected NoticeGateway'));
 
   /// 获取通知列表 (超星原生方案 - 稳定版)
   Future<NoticeResult> fetchMessageList({String? lastValue}) =>
-      _gateway.fetchMessageList(lastValue: lastValue);
+      _resolvedGateway.fetchMessageList(lastValue: lastValue);
 
   /// 计算未读通知数量
   Future<int> getUnreadCount(List<MessageModel> messages) async {
@@ -41,9 +28,9 @@ class NoticeService {
 
   /// 获取通知详情
   Future<Map<String, dynamic>> fetchNoticeDetail(String uuid) =>
-      _gateway.fetchNoticeDetail(uuid);
+      _resolvedGateway.fetchNoticeDetail(uuid);
 
   /// 标记通知已读
   Future<void> setNoticeRead(String noticeId) =>
-      _gateway.setNoticeRead(noticeId);
+      _resolvedGateway.setNoticeRead(noticeId);
 }

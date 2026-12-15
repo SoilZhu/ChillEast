@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_constants.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/campus_bus/screens/campus_bus_map_screen.dart';
+import '../../features/campus_notice/screens/campus_notice_screen.dart';
 import '../../features/dormitory/screens/dormitory_screen.dart';
 import '../../features/exam/screens/exam_screen.dart';
-import '../../features/home/screens/bus_tracking_screen.dart';
+import '../../features/campus_bus/screens/bus_tracking_screen.dart';
 import '../../features/homework/screens/homework_screen.dart';
 import '../../features/leave/screens/leave_apply_screen.dart';
 import '../../features/leave/screens/leave_list_screen.dart';
@@ -30,7 +31,7 @@ import '../../features/profile/screens/timetable_settings_screen.dart';
 import '../../features/profile/screens/timetable_subscription_screen.dart';
 import '../../features/profile/screens/user_agreement_screen.dart';
 import '../../features/questionnaire/screens/questionnaire_list_screen.dart';
-import '../../features/repairs/models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../features/repairs/screens/repair_form_screen.dart';
 import '../../features/repairs/screens/repair_screen.dart';
 import '../../features/repairs/services/repair_service.dart';
@@ -150,6 +151,8 @@ class AppRouteRegistry {
         return const BusTrackingScreen();
       case 'campus_bus_route':
         return const CampusBusMapScreen();
+      case 'campus_notice':
+        return const CampusNoticeScreen();
       case 'cs_bus':
         return const WebViewDetailScreen(
           title: '长沙实时公交',
@@ -213,14 +216,13 @@ class AppRouteRegistry {
       case 'library_reserve_history':
         return const LibraryReserveHistoryScreen();
       case 'campus_card':
-        final url = CampusCardService().getCampusCardHomeUrl();
-        return WebViewDetailScreen(
+        return const WebViewDetailScreen(
           title: '一校通',
-          url: url,
+          url: CampusCardService.defaultHomeUrl,
           userAgent: AppConstants.campusCardUA,
           showWebBack: false,
           showAppBar: false,
-          appBarColor: const Color(0xFF008268),
+          appBarColor: Color(0xFF008268),
         );
       case 'settings':
         return const SettingsScreen();

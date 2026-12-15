@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import 'package:ChillEast/features/timetable/models/timetable_rule_model.dart';
 import 'package:ChillEast/features/timetable/utils/date_calculator.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';

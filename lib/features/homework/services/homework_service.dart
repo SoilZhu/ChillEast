@@ -2,7 +2,6 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/dio_client.dart';
 
 final homeworkServiceProvider = Provider<HomeworkService>((ref) {
   return HomeworkService(gateway: ref.watch(campusApiProvider).homework);
@@ -10,19 +9,17 @@ final homeworkServiceProvider = Provider<HomeworkService>((ref) {
 
 /// 作业查询服务（委托给 `chilleast_core` 的 [HomeworkGateway]）。
 class HomeworkService {
-  HomeworkService({DioClient? dioClient, HomeworkGateway? gateway})
-      : _dioClient = dioClient ?? DioClient(),
-        _gatewayCache = gateway;
+  HomeworkService({HomeworkGateway? gateway}) : _gateway = gateway;
 
-  final DioClient _dioClient;
-  HomeworkGateway? _gatewayCache;
+  final HomeworkGateway? _gateway;
 
-  HomeworkGateway get _gateway => _gatewayCache ??= HomeworkGatewayImpl(
-        dio: _dioClient.dio,
-        logger: appCampusLogger,
-      );
+  HomeworkGateway get _resolvedGateway =>
+      _gateway ??
+      (throw StateError(
+        'HomeworkService requires an injected HomeworkGateway',
+      ));
 
   /// 抓取并同步最新的作业
   Future<List<HomeworkModel>> fetchHomeworkList(String studentId) =>
-      _gateway.fetchHomeworkList(studentId: studentId);
+      _resolvedGateway.fetchHomeworkList(studentId: studentId);
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/l10n_extension.dart';
-import '../models/dormitory_info.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../services/dormitory_service.dart';
 
 /// 我的宿舍页面（MD2 风格）

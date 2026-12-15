@@ -2,7 +2,6 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
-import '../../../core/network/dio_client.dart';
 
 export 'package:chilleast_core/chilleast_core.dart'
     show CloudiskSession, CloudiskListResult;
@@ -32,17 +31,15 @@ class CloudiskService {
   static const String uploadPageUrl =
       '$host/pcuserpan/upload?bigFile=0&yunpanFidEnc=&barrierFree=false&isSuperstarfirefly=';
 
-  final DioClient _dioClient;
-  CloudiskGateway? _gatewayCache;
+  final CloudiskGateway? _gatewayCache;
 
-  CloudiskService({DioClient? dioClient, CloudiskGateway? gateway})
-      : _dioClient = dioClient ?? DioClient(),
-        _gatewayCache = gateway;
+  CloudiskService({CloudiskGateway? gateway}) : _gatewayCache = gateway;
 
-  CloudiskGateway get _gateway => _gatewayCache ??= CloudiskGatewayImpl(
-        dio: _dioClient.dio,
-        logger: appCampusLogger,
-      );
+  CloudiskGateway get _gateway =>
+      _gatewayCache ??
+      (throw StateError(
+        'CloudiskService requires an injected CloudiskGateway',
+      ));
 
   static CloudiskSession parseSession(String html) {
     try {
@@ -54,9 +51,7 @@ class CloudiskService {
     }
   }
 
-  void invalidateSession() {
-    _gatewayCache = null;
-  }
+  void invalidateSession() {}
 
   Future<T> _wrap<T>(Future<T> Function() fn) async {
     try {

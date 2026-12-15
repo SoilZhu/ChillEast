@@ -2,7 +2,7 @@ import 'dart:io' as io;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import 'package:ChillEast/features/timetable/models/timetable_rule_model.dart';
 import 'package:ChillEast/features/timetable/services/timetable_rule_service.dart';
 import 'package:ChillEast/features/timetable/services/timetable_storage.dart';

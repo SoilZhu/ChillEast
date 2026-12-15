@@ -109,6 +109,7 @@ const List<FunctionGroup> functionGroups = [
         'sunshine',
         'dormitory',
         'semester_report',
+        'campus_notice',
       ]),
   FunctionGroup(
       titleKey: 'groupTravel', ids: ['bus', 'cs_bus', 'campus_bus_route']),

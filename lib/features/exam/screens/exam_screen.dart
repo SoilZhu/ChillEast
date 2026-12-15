@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/exam_schedule_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../providers/exam_provider.dart';
 
 class ExamScreen extends ConsumerStatefulWidget {

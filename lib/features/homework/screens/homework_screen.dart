@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/homework_provider.dart';
-import '../models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import 'package:intl/intl.dart';
@@ -474,6 +474,7 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) => Container(
@@ -481,7 +482,7 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
             color: Theme.of(context).scaffoldBackgroundColor,
             borderRadius: const BorderRadius.only(topLeft: Radius.circular(6), topRight: Radius.circular(6)),
           ),
-          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -490,10 +491,10 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
                 child: TextField(
                   autofocus: true,
                   decoration: InputDecoration(
-                    hintText: context.l10n.homeworkTitleHint, 
-                    border: InputBorder.none, 
+                    hintText: context.l10n.homeworkTitleHint,
+                    border: InputBorder.none,
                     hintStyle: const TextStyle(fontSize: 18),
-                    fillColor: Colors.white,
+                    filled: false,
                   ),
                   style: const TextStyle(fontSize: 18),
                   onChanged: (v) => title = v,
@@ -581,6 +582,7 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
     String val = '';
     return showDialog<String>(
       context: context,
+      useRootNavigator: true,
       builder: (context) => AlertDialog(
         title: Text(title),
         content: TextField(autofocus: true, decoration: InputDecoration(hintText: hint), onChanged: (v) => val = v),

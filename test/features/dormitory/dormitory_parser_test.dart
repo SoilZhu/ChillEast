@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:ChillEast/features/dormitory/models/dormitory_info.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

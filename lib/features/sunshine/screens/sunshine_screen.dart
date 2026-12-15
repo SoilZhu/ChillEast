@@ -4,7 +4,7 @@ import '../../../app/router/app_navigator.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/sunshine_models.dart';
 import '../services/sunshine_service.dart';
-import 'sunshine_detail_screen.dart';
+import '../widgets/sunshine_cards.dart';
 import 'sunshine_form_screen.dart';
 
 enum SunshineTab {
@@ -346,7 +346,12 @@ class _SunshineScreenState extends ConsumerState<SunshineScreen> {
                       ),
 
                     // 3. 诉求列表卡片（无阴影，细灰色描边）
-                    ...letters.map((letter) => _buildLetterCard(letter, isDark)),
+                    ...letters.map(
+                      (letter) => SunshineLetterCard(
+                        letter: letter,
+                        isDark: isDark,
+                      ),
+                    ),
 
                     if ((_filter == SunshineFilter.resolved ||
                             (_filter == SunshineFilter.all &&
@@ -368,7 +373,12 @@ class _SunshineScreenState extends ConsumerState<SunshineScreen> {
                         ),
                       ),
                     ..._myTickets
-                        .map((ticket) => _buildMyTicketCard(ticket, isDark)),
+                        .map(
+                          (ticket) => SunshineTicketCard(
+                            ticket: ticket,
+                            isDark: isDark,
+                          ),
+                        ),
                   ],
                 ],
               ),
@@ -488,124 +498,6 @@ class _SunshineScreenState extends ConsumerState<SunshineScreen> {
     );
   }
 
-  Widget _buildMyTicketCard(SunshineTicketDetail ticket, bool isDark) {
-    final department = ticket.handlingDepartment.isNotEmpty
-        ? ticket.handlingDepartment
-        : ticket.expectedDepartment;
-    final date = ticket.wanTime.isNotEmpty
-        ? ticket.wanTime
-        : (ticket.jieTime.isNotEmpty ? ticket.jieTime : ticket.finishTime);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : const Color(0xFFE0E0E0),
-          width: 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: () {
-            AppNavigator.push(
-              context,
-              '/sunshine_detail',
-              extra: {
-                'id': ticket.id,
-                'initialDetail': ticket,
-              },
-              fallbackBuilder: (_) => SunshineDetailScreen(
-                id: ticket.id,
-                initialDetail: ticket,
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        ticket.title,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color:
-                              isDark ? Colors.white : const Color(0xFF222222),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 13,
-                      color: isDark ? Colors.white24 : Colors.grey[400],
-                    ),
-                  ],
-                ),
-                if (department.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    department,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isDark ? Colors.white60 : Colors.black54,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    if (ticket.type.isNotEmpty)
-                      Text(
-                        ticket.type,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark ? Colors.white38 : Colors.grey[600],
-                        ),
-                      ),
-                    if (date.isNotEmpty)
-                      Text(
-                        date,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark ? Colors.white38 : Colors.grey[600],
-                        ),
-                      ),
-                    Text(
-                      ticket.getLocalizedStatus(context),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: ticket.status == '2'
-                            ? const Color(0xFF09C489)
-                            : (isDark ? Colors.white38 : Colors.grey[600]),
-                        fontWeight: ticket.status == '2'
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildQuickActionCard(bool isDark) {
     return Container(
       decoration: BoxDecoration(
@@ -692,112 +584,6 @@ class _SunshineScreenState extends ConsumerState<SunshineScreen> {
                   ? const Color(0xFF09C489)
                   : (isDark ? Colors.white70 : Colors.black87),
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLetterCard(SunshineLetter letter, bool isDark) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : const Color(0xFFE0E0E0),
-          width: 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: () {
-            AppNavigator.push(
-              context,
-              '/sunshine_detail',
-              extra: {
-                'id': letter.id,
-                'initialLetter': letter,
-              },
-              fallbackBuilder: (_) => SunshineDetailScreen(
-                id: letter.id,
-                initialLetter: letter,
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        letter.title,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : const Color(0xFF222222),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 13,
-                      color: isDark ? Colors.white24 : Colors.grey[400],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  letter.department,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isDark ? Colors.white60 : Colors.black54,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      letter.type,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white38 : Colors.grey[600],
-                      ),
-                    ),
-                    Text(
-                      letter.date,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white38 : Colors.grey[600],
-                      ),
-                    ),
-                    Text(
-                      letter.getLocalizedStatus(context),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: letter.status == '2'
-                            ? const Color(0xFF09C489)
-                            : (isDark ? Colors.white38 : Colors.grey[600]),
-                        fontWeight: letter.status == '2'
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
             ),
           ),
         ),

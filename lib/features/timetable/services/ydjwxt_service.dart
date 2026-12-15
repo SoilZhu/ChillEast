@@ -3,10 +3,8 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/network/dio_client.dart';
 import '../../../core/platform/text_file_store.dart';
 import '../../../core/utils/app_logger.dart';
-import '../../../core/services/ydjwxt_auth_service.dart';
 import '../services/timetable_storage.dart';
 import '../services/timetable_rule_service.dart';
 import '../services/timetable_subscription_service.dart';
@@ -17,33 +15,26 @@ export 'package:chilleast_core/chilleast_core.dart' show TimetableSyncResult;
 final ydjwxtServiceProvider = Provider<YdjwxtService>((ref) {
   return YdjwxtService(
     gateway: ref.watch(campusApiProvider).timetable,
-    authService: ref.watch(ydjwxtAuthServiceProvider),
     ruleService: ref.watch(timetableRuleServiceProvider),
   );
 });
 
 class YdjwxtService {
   YdjwxtService({
-    DioClient? dioClient,
-    YdjwxtAuthService? authService,
     TimetableRuleService? ruleService,
     TimetableGateway? gateway,
-  })  : _dioClient = dioClient ?? DioClient(),
-        _authService = authService ?? YdjwxtAuthService(),
-        _ruleService = ruleService ?? TimetableRuleService(),
+  })  : _ruleService = ruleService ?? TimetableRuleService(),
         _gatewayCache = gateway;
 
   final _logger = AppLogger.instance;
-  final DioClient _dioClient;
-  final YdjwxtAuthService _authService;
   final TimetableRuleService _ruleService;
-  TimetableGateway? _gatewayCache;
+  final TimetableGateway? _gatewayCache;
 
-  TimetableGateway get _gateway => _gatewayCache ??= TimetableGatewayImpl(
-        dio: _dioClient.dio,
-        tokenDelegate: _authService,
-        logger: appCampusLogger,
-      );
+  TimetableGateway get _gateway =>
+      _gatewayCache ??
+      (throw StateError(
+        'YdjwxtService requires an injected TimetableGateway',
+      ));
 
   /// 单飞 (single-flight) 互斥锁：同一时间仅允许一个在途同步，并发调用直接复用该 Future
   static Future<TimetableSyncResult>? _syncInProgress;

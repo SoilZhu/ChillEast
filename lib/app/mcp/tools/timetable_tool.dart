@@ -1,4 +1,4 @@
-import '../../../features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/timetable/services/timetable_service.dart';
 import '../../../features/timetable/services/timetable_storage.dart';
 import '../../../features/timetable/utils/date_calculator.dart';

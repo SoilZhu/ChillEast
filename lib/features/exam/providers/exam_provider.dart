@@ -5,7 +5,6 @@ import '../../../core/adapters/host_ports_adapters.dart';
 import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/network/cookie_manager.dart';
 import '../../../core/state/auth_state.dart';
-import '../models/exam_schedule_model.dart';
 import '../services/exam_service.dart';
 import '../services/exam_storage.dart';
 

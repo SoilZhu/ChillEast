@@ -1,11 +1,23 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ChillEast/core/adapters/host_ports_adapters.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
-import 'package:ChillEast/features/workspace/models/electricity_model.dart';
+import 'package:ChillEast/core/storage/local_key_value_store.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/workspace/providers/electricity_cache_provider.dart';
 import 'package:ChillEast/features/workspace/services/electricity_service.dart';
+
+class _NoopElectricitySessionDelegate implements ElectricitySessionDelegate {
+  @override
+  String? get idserial => null;
+  @override
+  String? get openid => null;
+  @override
+  Future<String?> ensureAuthenticated({bool force = false}) async => null;
+}
 
 class FakeElectricityService extends ElectricityService {
   final Map<String, String> balancesByRoomId;
@@ -16,7 +28,14 @@ class FakeElectricityService extends ElectricityService {
       'room_101': '15.50',
       'room_202': '88.00',
     },
-  });
+  }) : super(
+          gateway: ElectricityGatewayImpl(
+            dio: Dio(),
+            sessionDelegate: _NoopElectricitySessionDelegate(),
+            keyValueStore:
+                const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
+          ),
+        );
 
   @override
   Future<ElectricityBalanceInfo> getBalance({

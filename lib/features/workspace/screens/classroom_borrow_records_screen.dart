@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/l10n_extension.dart';
-import '../models/classroom_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../services/classroom_service.dart';
 
 /// 借教室申请记录页。

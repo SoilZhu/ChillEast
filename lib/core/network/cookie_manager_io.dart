@@ -5,7 +5,6 @@ import 'package:dio/dio.dart' as dio;
 import 'package:dio_cookie_manager/dio_cookie_manager.dart' as dio_cookie;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as webview;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import '../adapters/host_ports_adapters.dart';
 import '../constants/app_constants.dart';
 import '../exceptions/app_exceptions.dart';
@@ -29,12 +28,12 @@ class AppCookieManager {
     core.KeyValueStore? keyValueStore,
     Future<void> Function()? onPersist,
   })  : _logger = logger ?? Logger(),
-        _campusCookieJar = campusCookieJar,
+        _campusCookieJar = campusCookieJar ?? core.CampusCookieJar(),
         _keyValueStore = keyValueStore,
         _onPersist = onPersist;
 
   final Logger _logger;
-  final core.CampusCookieJar? _campusCookieJar;
+  final core.CampusCookieJar _campusCookieJar;
   final core.KeyValueStore? _keyValueStore;
   final Future<void> Function()? _onPersist;
 
@@ -62,39 +61,25 @@ class AppCookieManager {
   Future<void> _doInitialize() async {
     try {
       final sharedJar = _campusCookieJar;
-      if (sharedJar != null) {
-        if (sharedJar.isEmpty && _keyValueStore != null) {
-          try {
-            final raw = await _keyValueStore!
-                .getString(core.CampusSessionManager.defaultCookieStorageKey);
-            if (raw != null && raw.isNotEmpty) {
-              final restored = core.CampusCookieJar.fromJsonString(raw);
-              sharedJar.setCookies(restored.allCookies);
-            }
-          } catch (e) {
-            _logger.w('⚠️ Failed to restore CampusCookieJar: $e');
+      if (sharedJar.isEmpty && _keyValueStore != null) {
+        try {
+          final raw = await _keyValueStore!
+              .getString(core.CampusSessionManager.defaultCookieStorageKey);
+          if (raw != null && raw.isNotEmpty) {
+            final restored = core.CampusCookieJar.fromJsonString(raw);
+            sharedJar.setCookies(restored.allCookies);
           }
+        } catch (e) {
+          _logger.w('⚠️ Failed to restore CampusCookieJar: $e');
         }
-        _dioCookieJar = core.JarBackedCookieStore(sharedJar);
-      } else {
-        // 兼容未注入 CampusCookieJar 的独立单元测试
-        final appDocDir = await getApplicationDocumentsDirectory();
-        final cookiePath = '${appDocDir.path}/.cookies';
-        _dioCookieJar = PersistCookieJar(
-          ignoreExpires: false,
-          storage: FileStorage(cookiePath),
-        );
       }
+      _dioCookieJar = core.JarBackedCookieStore(sharedJar);
 
       // 初始化 WebView CookieManager
       _webViewCookieManager = webview.CookieManager.instance();
 
       _initialized = true;
-      _logger.i(
-        sharedJar != null
-            ? 'AppCookieManager initialized with shared CampusCookieJar'
-            : 'AppCookieManager initialized with PersistCookieJar fallback',
-      );
+      _logger.i('AppCookieManager initialized with CampusCookieJar');
     } catch (e) {
       _logger.e('Failed to initialize AppCookieManager: $e');
       throw CookieException('CookieManager 初始化失败: $e');
@@ -137,6 +122,10 @@ class AppCookieManager {
       for (final domain in domains) {
         await _dioCookieJar.delete(Uri.parse(domain), true);
       }
+      // Also clear domain-shared cookies on hunau.edu.cn / chaoxing.com
+      // without touching unrelated subdomains like webvpn.hunau.edu.cn.
+      await _dioCookieJar.delete(Uri.parse('https://hunau.edu.cn'), false);
+      await _dioCookieJar.delete(Uri.parse('https://chaoxing.com'), false);
 
       // 清除 WebView 中的所有 Cookie
       await _webViewCookieManager.deleteAllCookies();

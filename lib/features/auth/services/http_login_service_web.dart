@@ -1,7 +1,7 @@
 import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
 
-import 'portal_identity.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 class HttpLoginResult {
   const HttpLoginResult({

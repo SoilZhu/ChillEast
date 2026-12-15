@@ -7,7 +7,7 @@ import 'package:ChillEast/features/workspace/providers/workspace_functions_provi
 import 'package:ChillEast/features/workspace/screens/functions_screen.dart';
 import 'package:ChillEast/features/notice/screens/notice_list_screen.dart';
 import 'package:ChillEast/features/notice/screens/notice_detail_screen.dart';
-import 'package:ChillEast/features/notice/models/message_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/notice/providers/notice_provider.dart';
 import 'package:ChillEast/features/home/screens/home_screen.dart';
 import 'package:ChillEast/features/home/screens/main_scaffold.dart';

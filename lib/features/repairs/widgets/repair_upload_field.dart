@@ -1,7 +1,7 @@
 import '../../../core/platform/local_file_image.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'authenticated_bxpt_image.dart';
 
 /// 报修表单已附加的本地/远端图片

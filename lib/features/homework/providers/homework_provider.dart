@@ -5,7 +5,7 @@ import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/services/notification_service.dart';
 import '../services/homework_notification_scheduler.dart';
-import '../models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../services/homework_service.dart';
 import '../services/homework_storage.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:ChillEast/core/constants/app_constants.dart';
 import 'package:ChillEast/core/state/auth_state.dart';
-import 'package:ChillEast/features/repairs/models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/repairs/services/repair_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +31,23 @@ void main() {
     }));
   });
 
+
+  RepairService makeRepairService(
+    AuthState a, {
+    required Dio client,
+    Future<void> Function()? reauthenticate,
+  }) =>
+      RepairService(
+        a,
+        gateway: RepairGatewayImpl(
+          dio: client,
+          getUid: () => a.uid,
+          getRealName: () => a.realName,
+          getUsername: () => a.username,
+          reauthenticate: reauthenticate,
+        ),
+      );
+
   const auth = AuthState.authenticated(
     uid: testStudentId,
     username: testStudentId,
@@ -38,7 +55,7 @@ void main() {
   );
 
   test('CAS redirect chain follows SSO ticket to completion and upgrades HTTP to HTTPS', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       final url = options.uri.toString();
@@ -134,9 +151,9 @@ void main() {
 
   test('expired TGC invokes reauthenticate and recovers repair session', () async {
     var reauthenticated = false;
-    final service = RepairService(
+    final service = makeRepairService(
       auth,
-      dio: dio,
+      client: dio,
       reauthenticate: () async {
         reauthenticated = true;
       },
@@ -209,7 +226,7 @@ void main() {
   });
 
   test('RPC server error throws RepairException with message', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       if (options.uri.path == '/relax/mobile/rpc') {
@@ -244,7 +261,7 @@ void main() {
   });
 
   test('fetchOrders with isDraft calls officePage and returns draft orders', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       if (options.uri.path == '/relax/mobile/rpc') {
@@ -288,7 +305,7 @@ void main() {
   });
 
   test('fetchOrderDetail fetches details, activity logs, attachments and actions', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       if (options.uri.path == '/relax/mobile/rpc') {
@@ -415,7 +432,7 @@ void main() {
   });
 
   test('references calls /v2/cmdb/ci/page and falls back to /v2/cmdb/ci/list', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       if (options.uri.path == '/relax/mobile/rpc') {
@@ -484,7 +501,7 @@ void main() {
   });
 
   test('lookup calls /v2/cmdb/meta/lookup/page successfully', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       if (options.uri.path == '/relax/mobile/rpc') {
@@ -548,7 +565,7 @@ void main() {
   });
 
   test('lookup with notInNames constructs exact filter matching HAR', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       if (options.uri.path == '/relax/mobile/rpc') {
@@ -634,7 +651,7 @@ void main() {
   });
 
   test('loadDraftForm queries /v2/workorder/data/getById and populates draft values', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     final draftOrder = RepairOrder.fromJson({
       'id': 'draft-ci-123',
@@ -728,7 +745,7 @@ void main() {
   });
 
   test('submit sanitizes Map values to primitive ids before RPC', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     final catalog = RepairService.catalogs.firstWhere((c) => c.title == '业务系统报修');
     final session = RepairFormSession(
@@ -785,7 +802,7 @@ void main() {
   });
 
   test('submit converts date strings like 2026/09/23 to millisecond epoch timestamp integer', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     final catalog = RepairService.catalogs.firstWhere((c) => c.title == '后勤报修');
     final session = RepairFormSession(
@@ -833,7 +850,7 @@ void main() {
   });
 
   test('uploadAttachment uploads file via multipart and registers audit log and relation', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     final session = RepairFormSession(
       catalog: RepairService.catalogs[0],
@@ -921,7 +938,7 @@ void main() {
   });
 
   test('deleteAttachment calls /v2/file/deleteById', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     bool deleteCalled = false;
     respond = (options) {
@@ -944,7 +961,7 @@ void main() {
   });
 
   test('fetchDraftAttachments queries /v2/file/list with instance filter', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     bool listCalled = false;
     respond = (options) {
@@ -986,7 +1003,7 @@ void main() {
   });
 
   test('submit with upload fields passes attachment count into executeWithValidate', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     final session = RepairFormSession(
       catalog: RepairService.catalogs[0],
@@ -1025,7 +1042,7 @@ void main() {
   });
 
   test('RPC request includes X-SR-A header matching md5(jsonrpc: payload) + hex(t)', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       if (options.uri.path == '/relax/mobile/rpc') {
@@ -1059,7 +1076,7 @@ void main() {
   });
 
   test('RPC call automatically recovers from 401 unauthenticated error by re-exchanging ticket', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
     int ongoingCalls = 0;
     int ticketExchanges = 0;
 
@@ -1121,7 +1138,7 @@ void main() {
   });
 
   test('invalidateSession resets repair session readiness and userId', () async {
-    final service = RepairService(auth, dio: dio);
+    final service = makeRepairService(auth, client: dio);
 
     respond = (options) {
       if (options.uri.path == '/relax/mobile/rpc') {

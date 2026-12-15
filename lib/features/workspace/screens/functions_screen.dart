@@ -511,6 +511,9 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       case 'campus_bus_route':
         _navigateToRoute('/campus_bus_route', id: id);
         break;
+      case 'campus_notice':
+        _navigateToRoute('/campus_notice', id: id);
+        break;
       case 'cs_bus':
         if (kIsWeb) {
           await launchUrl(

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/services/notification_service.dart';
 import 'package:ChillEast/features/exam/services/exam_notification_scheduler.dart';
-import 'package:ChillEast/features/exam/models/exam_schedule_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

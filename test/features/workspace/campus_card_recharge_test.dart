@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ChillEast/core/utils/dkyw_crypto.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/workspace/services/campus_card_service.dart';
 
 void main() {

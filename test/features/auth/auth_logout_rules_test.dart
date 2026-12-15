@@ -11,7 +11,7 @@ import 'package:ChillEast/core/state/session_lifecycle_registry.dart';
 import 'package:ChillEast/core/network/cookie_manager.dart';
 import 'package:ChillEast/features/auth/providers/auth_provider.dart';
 import 'package:ChillEast/features/timetable/models/timetable_rule_model.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import 'package:ChillEast/features/timetable/services/timetable_storage.dart';
 
 class _FakeBrowserPlatform extends webview.InAppWebViewPlatform {

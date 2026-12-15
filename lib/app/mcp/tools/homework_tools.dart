@@ -1,4 +1,4 @@
-import '../../../features/homework/models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/homework/services/homework_service.dart';
 import '../../../features/homework/services/homework_storage.dart';
 import '../../../core/utils/secure_storage_helper.dart';

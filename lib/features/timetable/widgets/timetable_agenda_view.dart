@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../models/timetable_agenda_item.dart';
 import '../utils/course_color_utils.dart';
 import '../utils/date_calculator.dart';

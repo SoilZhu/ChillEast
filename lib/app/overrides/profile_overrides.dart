@@ -14,7 +14,7 @@ import '../../features/library/services/library_notification_scheduler.dart';
 import '../../features/library/services/library_storage.dart';
 import '../../features/profile/providers/profile_hooks.dart';
 import '../../features/profile/services/backup_export_service.dart';
-import '../../features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../features/timetable/providers/timetable_status_provider.dart';
 import '../../features/timetable/services/course_notification_scheduler.dart';
 import '../../features/timetable/services/course_reminder_storage.dart';

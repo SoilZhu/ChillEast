@@ -2,7 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../../../core/services/notification_service.dart';
-import '../models/exam_schedule_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 extension ExamNotificationScheduler on NotificationService {
   /// 为考试日程安排提醒（跟上课通知一起走，复用课程提醒 Channel 与提前分钟数）

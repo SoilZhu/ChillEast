@@ -145,6 +145,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: '校内公交线路',
     description: '校内公交线路图与停靠站点',
   ),
+  'campus_notice': AppNavPageInfo(
+    id: 'campus_notice',
+    title: '公告与活动',
+    description: '湖南农业大学各学院与部门通知公告及学术活动聚合',
+  ),
   'cs_bus': AppNavPageInfo(
     id: 'cs_bus',
     title: '长沙实时公交',

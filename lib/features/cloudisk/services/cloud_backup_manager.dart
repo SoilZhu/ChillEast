@@ -11,6 +11,8 @@ import '../../../core/platform/text_file_store.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/secure_storage_helper.dart';
 import 'cloud_backup_contracts.dart';
+import 'cloud_backup_legacy_transport.dart';
+import 'cloud_backup_slot_helpers.dart';
 import 'cloudisk_service.dart';
 
 /// 开启时的首次同步结果：下拉覆盖 / 本地推上 / 失败。
@@ -91,200 +93,73 @@ class CloudBackupManager {
   bool _refreshingAuth = false;
 
   /// 现代轨文件名（严格去除无意义槽位字母 b，直接携带时间戳）。
-  static String buildModernFileName([DateTime? time]) {
-    final t = time ?? DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    final stamp = '${t.year}${two(t.month)}${two(t.day)}-'
-        '${two(t.hour)}${two(t.minute)}${two(t.second)}';
-    return '$modernFilePrefix$stamp.json';
-  }
+  static String buildModernFileName([DateTime? time]) =>
+      CloudBackupSlotHelpers.buildModernFileName(time);
 
   /// 解析现代轨备份文件名 → (stamp)，不匹配返回 null。
-  static ({String stamp})? parseModernFileName(String name) {
-    final m = RegExp(
-      '^${RegExp.escape(modernFilePrefix)}(\\d{8}-\\d{6})\\.json\$',
-    ).firstMatch(name);
-    if (m == null) return null;
-    return (stamp: m.group(1)!);
-  }
+  static ({String stamp})? parseModernFileName(String name) =>
+      CloudBackupSlotHelpers.parseModernFileName(name);
 
   /// 兼容轨文件名：维持老版 main 规范（slot 为 a/b，新备份固定使用 'b'）。
-  static String buildFileName([String slot = fixedSlot, DateTime? time]) {
-    final t = time ?? DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    final stamp = '${t.year}${two(t.month)}${two(t.day)}-'
-        '${two(t.hour)}${two(t.minute)}${two(t.second)}';
-    return '$filePrefix$slot-$stamp.json';
-  }
+  static String buildFileName([String slot = fixedSlot, DateTime? time]) =>
+      CloudBackupSlotHelpers.buildFileName(slot, time);
 
   /// 解析兼容轨备份文件名 → (slot, stamp)，不匹配返回 null。
-  static ({String slot, String stamp})? parseFileName(String name) {
-    final m = RegExp(
-      '^${RegExp.escape(filePrefix)}([ab])-(\\d{8}-\\d{6})\\.json\$',
-    ).firstMatch(name);
-    if (m == null) return null;
-    return (slot: m.group(1)!, stamp: m.group(2)!);
-  }
+  static ({String slot, String stamp})? parseFileName(String name) =>
+      CloudBackupSlotHelpers.parseFileName(name);
 
   /// 目标槽位：固定为 b，兼容历史调用。
-  static String pickTargetSlot([String? activeSlot]) => fixedSlot;
+  static String pickTargetSlot([String? activeSlot]) =>
+      CloudBackupSlotHelpers.pickTargetSlot(activeSlot);
 
   /// 从目录条目中挑出最新的现代备份文件（按 stamp 字典序即时间序）。
   static Map<String, String>? pickLatestModernBackupEntry(
     List<Map<String, dynamic>> entries,
-  ) {
-    Map<String, String>? best;
-    for (final e in entries) {
-      final name = e['name']?.toString() ?? '';
-      final parsed = parseModernFileName(name);
-      if (parsed == null) continue;
-      final resid = e['id']?.toString() ?? '';
-      final encryptedId = e['encryptedId']?.toString() ?? '';
-      if (resid.isEmpty || encryptedId.isEmpty) continue;
-      if (best == null || parsed.stamp.compareTo(best['stamp']!) > 0) {
-        best = {
-          'resid': resid,
-          'encryptedId': encryptedId,
-          'puid': e['puid']?.toString() ?? '',
-          'name': name,
-          'stamp': parsed.stamp,
-        };
-      }
-    }
-    return best;
-  }
+  ) =>
+      CloudBackupSlotHelpers.pickLatestModernBackupEntry(entries);
 
   /// 从目录条目中挑出最新的兼容备份文件（按 stamp 字典序即时间序）。
   /// 忽略非备份文件；无备份返回 null。
   static Map<String, String>? pickLatestBackupEntry(
     List<Map<String, dynamic>> entries,
-  ) {
-    Map<String, String>? best;
-    for (final e in entries) {
-      final name = e['name']?.toString() ?? '';
-      final parsed = parseFileName(name);
-      if (parsed == null) continue;
-      final resid = e['id']?.toString() ?? '';
-      final encryptedId = e['encryptedId']?.toString() ?? '';
-      if (resid.isEmpty || encryptedId.isEmpty) continue;
-      if (best == null || parsed.stamp.compareTo(best['stamp']!) > 0) {
-        best = {
-          'resid': resid,
-          'encryptedId': encryptedId,
-          'puid': e['puid']?.toString() ?? '',
-          'name': name,
-          'slot': parsed.slot,
-          'stamp': parsed.stamp,
-        };
-      }
-    }
-    return best;
-  }
+  ) =>
+      CloudBackupSlotHelpers.pickLatestBackupEntry(entries);
 
   /// 从目录条目中挑出需删除的现代备份 resid（严格保留包含本次 [keepResid] 在内的最新 [keepCount] 份）。
   static List<Map<String, String>> pickStaleModernEntries(
     List<Map<String, dynamic>> entries,
     String keepResid, {
     int keepCount = defaultKeepCount,
-  }) {
-    final valid = <({String resid, String encryptedId, String puid, String stamp})>[];
-    for (final e in entries) {
-      final name = e['name']?.toString() ?? '';
-      final parsed = parseModernFileName(name);
-      if (parsed == null) continue;
-      final resid = e['id']?.toString() ?? '';
-      final encryptedId = e['encryptedId']?.toString() ?? '';
-      if (resid.isEmpty || encryptedId.isEmpty) continue;
-      valid.add((
-        resid: resid,
-        encryptedId: encryptedId,
-        puid: e['puid']?.toString() ?? '',
-        stamp: parsed.stamp,
-      ));
-    }
-
-    valid.sort((a, b) => b.stamp.compareTo(a.stamp));
-
-    final keptResids = <String>{};
-    if (keepResid.isNotEmpty && valid.any((v) => v.resid == keepResid)) {
-      keptResids.add(keepResid);
-    }
-
-    for (final item in valid) {
-      if (keptResids.length >= keepCount) break;
-      keptResids.add(item.resid);
-    }
-
-    final stale = <Map<String, String>>[];
-    for (final item in valid) {
-      if (!keptResids.contains(item.resid) && item.resid != keepResid) {
-        stale.add({
-          'resid': item.resid,
-          'encryptedId': item.encryptedId,
-          'puid': item.puid,
-        });
-      }
-    }
-    return stale;
-  }
+  }) =>
+      CloudBackupSlotHelpers.pickStaleModernEntries(
+        entries,
+        keepResid,
+        keepCount: keepCount,
+      );
 
   /// 从目录条目中挑出需删除的兼容备份 resid（严格保留包含本次 [keepResid] 在内的最新 [keepCount] 份）。
   static List<Map<String, String>> pickStaleEntries(
     List<Map<String, dynamic>> entries,
     String keepResid, {
     int keepCount = defaultKeepCount,
-  }) {
-    final valid = <({String resid, String encryptedId, String puid, String stamp})>[];
-    for (final e in entries) {
-      final name = e['name']?.toString() ?? '';
-      final parsed = parseFileName(name);
-      if (parsed == null) continue;
-      final resid = e['id']?.toString() ?? '';
-      final encryptedId = e['encryptedId']?.toString() ?? '';
-      if (resid.isEmpty || encryptedId.isEmpty) continue;
-      valid.add((
-        resid: resid,
-        encryptedId: encryptedId,
-        puid: e['puid']?.toString() ?? '',
-        stamp: parsed.stamp,
-      ));
-    }
-
-    valid.sort((a, b) => b.stamp.compareTo(a.stamp));
-
-    final keptResids = <String>{};
-    if (keepResid.isNotEmpty && valid.any((v) => v.resid == keepResid)) {
-      keptResids.add(keepResid);
-    }
-
-    for (final item in valid) {
-      if (keptResids.length >= keepCount) break;
-      keptResids.add(item.resid);
-    }
-
-    final stale = <Map<String, String>>[];
-    for (final item in valid) {
-      if (!keptResids.contains(item.resid) && item.resid != keepResid) {
-        stale.add({
-          'resid': item.resid,
-          'encryptedId': item.encryptedId,
-          'puid': item.puid,
-        });
-      }
-    }
-    return stale;
-  }
+  }) =>
+      CloudBackupSlotHelpers.pickStaleEntries(
+        entries,
+        keepResid,
+        keepCount: keepCount,
+      );
 
   /// 当老版设备产生较新的兼容快照时，将现代全量数据与老版的较新通用修改进行智能合并
   static Map<String, dynamic> mergeModernWithLegacy(
     Map<String, dynamic> modern,
     Map<String, dynamic> legacy, {
     String modernFormat = 'chilleast-modern',
-  }) {
-    final merged = core.CloudiskBackupRules.merge(modern, legacy);
-    merged['format'] = modernFormat;
-    return merged;
-  }
+  }) =>
+      CloudBackupSlotHelpers.mergeModernWithLegacy(
+        modern,
+        legacy,
+        modernFormat: modernFormat,
+      );
 
   static const String _dirtyStorageKey = 'cloud_backup_is_dirty';
   static const String _lastHashKey = 'cloud_backup_last_hash';
@@ -705,90 +580,11 @@ class CloudBackupManager {
       );
     }
 
-    final session = await _cloudisk.ensureSession();
-    final scan = await _findLatestBackups(session);
-    final modernEntry = scan.modern;
-    final legacyEntry = scan.legacy;
-
-    if (modernEntry == null && legacyEntry == null) return null;
-
-    Map<String, dynamic> backup;
-    String activeSlot = fixedSlot;
-    String activeResid = '';
-    String activeEncryptedId = '';
-    String stamp = '';
-
-    if (modernEntry != null &&
-        (legacyEntry == null ||
-            modernEntry['stamp']!.compareTo(legacyEntry['stamp']!) >= 0)) {
-      final bytes = await _cloudisk.downloadBytes(
-        resid: modernEntry['resid']!,
-        encryptedId: modernEntry['encryptedId']!,
-        puid: modernEntry['puid']!.isNotEmpty
-            ? modernEntry['puid']!
-            : session.puid,
-        folderId: session.rootDirId,
-      );
-      backup = _serializer.parseBackupJson(utf8.decode(bytes));
-      activeResid = modernEntry['resid']!;
-      activeEncryptedId = modernEntry['encryptedId']!;
-      stamp = modernEntry['stamp'] ?? '';
-      _logger.i('☁️ Modern cloud backup pulled: ${modernEntry['name']}');
-    } else if (legacyEntry != null && modernEntry == null) {
-      final bytes = await _cloudisk.downloadBytes(
-        resid: legacyEntry['resid']!,
-        encryptedId: legacyEntry['encryptedId']!,
-        puid: legacyEntry['puid']!.isNotEmpty
-            ? legacyEntry['puid']!
-            : session.puid,
-        folderId: session.rootDirId,
-      );
-      backup = _serializer.parseBackupJson(utf8.decode(bytes));
-      activeSlot = legacyEntry['slot']!;
-      activeResid = legacyEntry['resid']!;
-      activeEncryptedId = legacyEntry['encryptedId']!;
-      stamp = legacyEntry['stamp'] ?? '';
-      _logger.i(
-          '☁️ Legacy backup pulled (upgrading to modern): ${legacyEntry['name']}');
-    } else {
-      final modernBytes = await _cloudisk.downloadBytes(
-        resid: modernEntry!['resid']!,
-        encryptedId: modernEntry['encryptedId']!,
-        puid: modernEntry['puid']!.isNotEmpty
-            ? modernEntry['puid']!
-            : session.puid,
-        folderId: session.rootDirId,
-      );
-      final legacyBytes = await _cloudisk.downloadBytes(
-        resid: legacyEntry!['resid']!,
-        encryptedId: legacyEntry['encryptedId']!,
-        puid: legacyEntry['puid']!.isNotEmpty
-            ? legacyEntry['puid']!
-            : session.puid,
-        folderId: session.rootDirId,
-      );
-      final modernJson =
-          _serializer.parseBackupJson(utf8.decode(modernBytes));
-      final legacyJson =
-          _serializer.parseBackupJson(utf8.decode(legacyBytes));
-      backup = mergeModernWithLegacy(
-        modernJson,
-        legacyJson,
-        modernFormat: _serializer.modernBackupFormat,
-      );
-      activeResid = modernEntry['resid']!;
-      activeEncryptedId = modernEntry['encryptedId']!;
-      stamp = legacyEntry['stamp'] ?? modernEntry['stamp'] ?? '';
-      _logger.i('☁️ Merged modern backup with newer legacy backup');
-    }
-
-    return (
-      backup: backup,
-      slot: activeSlot,
-      resid: activeResid,
-      encryptedId: activeEncryptedId,
-      stamp: stamp,
-    );
+    return CloudBackupLegacyTransport(
+      cloudisk: _cloudisk,
+      serializer: _serializer,
+      logger: _logger,
+    ).fetchRemoteBackup();
   }
 
   /// 下载云端最新备份并写回本地。若云端无备份返回 null。
@@ -819,39 +615,6 @@ class CloudBackupManager {
       await prefs.setString(_lastStampKey, fetched.stamp);
     }
     return fetched.backup;
-  }
-
-  /// 翻页检索云端最新的现代备份与兼容备份（最多 5 页）。
-  Future<({Map<String, String>? modern, Map<String, String>? legacy})>
-      _findLatestBackups(
-    CloudiskSession session,
-  ) async {
-    Map<String, String>? bestModern;
-    Map<String, String>? bestLegacy;
-    var page = 1;
-    const size = 60;
-    for (var i = 0; i < 5; i++) {
-      final result =
-          await _cloudisk.listRes(parentId: session.rootDirId, page: page);
-      final modernCandidate = pickLatestModernBackupEntry(result.entries);
-      if (modernCandidate != null &&
-          (bestModern == null ||
-              modernCandidate['stamp']!.compareTo(bestModern['stamp']!) > 0)) {
-        bestModern = modernCandidate;
-      }
-      final legacyCandidate = pickLatestBackupEntry(result.entries);
-      if (legacyCandidate != null &&
-          (bestLegacy == null ||
-              legacyCandidate['stamp']!.compareTo(bestLegacy['stamp']!) > 0)) {
-        bestLegacy = legacyCandidate;
-      }
-      if (result.entries.length >= result.totalCount ||
-          result.entries.length < size) {
-        break;
-      }
-      page++;
-    }
-    return (modern: bestModern, legacy: bestLegacy);
   }
 
   Future<bool> _doSync(
@@ -1050,71 +813,15 @@ class CloudBackupManager {
     required String keepModernResid,
     String? keepLegacyResid,
     int keepCount = defaultKeepCount,
-  }) async {
-    final allEntries = <Map<String, dynamic>>[];
-    var page = 1;
-    const size = 60;
-    for (var i = 0; i < 5; i++) {
-      final result =
-          await _cloudisk.listRes(parentId: session.rootDirId, page: page);
-      allEntries.addAll(result.entries);
-      if (result.entries.length >= result.totalCount ||
-          result.entries.length < size) {
-        break;
-      }
-      page++;
-    }
-
-    // 1. 清理现代轨（超过 3 份的旧文件）
-    final staleModern = pickStaleModernEntries(allEntries, keepModernResid,
-        keepCount: keepCount);
-    for (final s in staleModern) {
-      if (s['encryptedId']!.isEmpty) continue;
-      try {
-        await _cloudisk.deleteRes(
-          resid: s['resid']!,
-          encryptedId: s['encryptedId']!,
-          puid: s['puid']!.isNotEmpty ? s['puid']! : session.puid,
-        );
-      } catch (e) {
-        _logger.w('☁️ Prune modern backup ${s['resid']} failed: $e');
-      }
-    }
-
-    // 2. 清理兼容轨（超过 3 份的旧文件）
-    if (keepLegacyResid != null) {
-      final staleLegacy = pickStaleEntries(allEntries, keepLegacyResid,
-          keepCount: keepCount);
-      for (final s in staleLegacy) {
-        if (s['encryptedId']!.isEmpty) continue;
-        try {
-          await _cloudisk.deleteRes(
-            resid: s['resid']!,
-            encryptedId: s['encryptedId']!,
-            puid: s['puid']!.isNotEmpty ? s['puid']! : session.puid,
-          );
-        } catch (e) {
-          _logger.w('☁️ Prune legacy backup ${s['resid']} failed: $e');
-        }
-      }
-    }
-
-    // 3. 清理已废弃的旧 sidecar 孤儿文件（如果存在）
-    for (final e in allEntries) {
-      final name = e['name']?.toString() ?? '';
-      if (name == 'chilleast-sidecar-v2.json') {
-        final resid = e['id']?.toString() ?? '';
-        final encryptedId = e['encryptedId']?.toString() ?? '';
-        if (resid.isNotEmpty && encryptedId.isNotEmpty) {
-          try {
-            await _cloudisk.deleteRes(
-              resid: resid,
-              encryptedId: encryptedId,
-              puid: e['puid']?.toString() ?? session.puid,
-            );
-          } catch (_) {}
-        }
-      }
-    }
-  }
+  }) =>
+      CloudBackupLegacyTransport(
+        cloudisk: _cloudisk,
+        serializer: _serializer,
+        logger: _logger,
+      ).pruneDualTracks(
+        session,
+        keepModernResid: keepModernResid,
+        keepLegacyResid: keepLegacyResid,
+        keepCount: keepCount,
+      );
 }

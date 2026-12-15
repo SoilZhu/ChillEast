@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/timetable_agenda_controller.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import '../models/timetable_agenda_item.dart';
 import '../models/timetable_rule_model.dart';
 import '../providers/timetable_settings_provider.dart';

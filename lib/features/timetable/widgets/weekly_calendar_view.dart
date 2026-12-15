@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../models/course_reminder_rule.dart';
 import '../services/course_reminder_storage.dart';
 import '../utils/date_calculator.dart';

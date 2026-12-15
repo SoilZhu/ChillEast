@@ -7,18 +7,13 @@ import 'package:ChillEast/app/mcp/tools/homework_tools.dart';
 import 'package:ChillEast/app/mcp/tools/notice_tool.dart';
 import 'package:ChillEast/app/mcp/tools/score_tool.dart';
 import 'package:ChillEast/app/mcp/tools/timetable_tool.dart';
-import 'package:ChillEast/features/homework/models/homework_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/homework/services/homework_storage.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
 import 'package:ChillEast/features/timetable/services/timetable_storage.dart';
-import 'package:ChillEast/features/workspace/models/classroom_model.dart';
-import 'package:ChillEast/features/workspace/models/electricity_model.dart';
 import 'package:ChillEast/features/workspace/services/classroom_service.dart';
 import 'package:ChillEast/features/workspace/services/campus_card_service.dart';
 import 'package:ChillEast/features/workspace/services/electricity_service.dart';
-import 'package:ChillEast/features/score/models/score_model.dart';
 import 'package:ChillEast/features/score/services/score_service.dart';
-import 'package:ChillEast/features/notice/models/message_model.dart';
 import 'package:ChillEast/features/notice/services/notice_service.dart';
 
 // --- Mocks ---

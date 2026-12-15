@@ -1,6 +1,6 @@
 import 'package:logger/logger.dart';
 import '../../../core/platform/file_export_helper.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../models/timetable_agenda_item.dart';
 import '../services/timetable_rule_service.dart';
 import '../services/timetable_storage.dart';

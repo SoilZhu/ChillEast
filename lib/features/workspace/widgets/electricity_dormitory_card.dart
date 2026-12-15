@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/electricity_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// 单个宿舍电费卡片的选中状态与余额数据

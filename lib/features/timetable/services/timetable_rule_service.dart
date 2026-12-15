@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import '../models/timetable_rule_model.dart';
 import '../services/timetable_storage.dart';
 import '../services/timetable_subscription_service.dart';

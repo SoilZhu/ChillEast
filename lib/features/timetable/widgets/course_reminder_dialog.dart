@@ -5,7 +5,7 @@ import '../../../core/services/notification_service.dart';
 import '../services/course_notification_scheduler.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/brand_switch.dart';
-import '../models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../models/course_reminder_rule.dart';
 import '../services/course_reminder_storage.dart';
 import '../services/timetable_storage.dart';

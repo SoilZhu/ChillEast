@@ -92,12 +92,12 @@ void main() {
         'empty_classroom',
       ]);
 
-      // Toggle visibility of one item
+      // Toggle visibility of a visible item when already at 4 is ignored to keep 4 visible items
       container.read(appearanceProvider.notifier).toggleItemVisibility('widget', 'payment_code');
       final updatedState = container.read(appearanceProvider);
       final newVisible = updatedState.widgetItems.where((e) => e.isVisible).toList();
-      expect(newVisible.any((e) => e.id == 'payment_code'), isFalse);
-      expect(newVisible.length, 3);
+      expect(newVisible.any((e) => e.id == 'payment_code'), isTrue);
+      expect(newVisible.length, 4);
 
       // Allow pending async saves to complete before disposing
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -151,6 +151,27 @@ void main() {
       expect(updatedVisible[3].id, firstHiddenId);
       // The original 4th item 'empty_classroom' was squeezed out to become the first item in hidden
       expect(updatedHidden.first.id, 'empty_classroom');
+
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      container.dispose();
+    });
+
+    test('reorderItems when dragging visible item to hidden promotes first hidden item to keep 4 visible', () async {
+      final container = ProviderContainer();
+
+      final state = container.read(appearanceProvider);
+      final initialHidden = state.widgetItems.where((e) => !e.isVisible).toList();
+      final firstHiddenId = initialHidden.first.id;
+
+      // Drag the 1st visible item (index 0) below the 1st hidden item (index 6)
+      container.read(appearanceProvider.notifier).reorderItems('widget', 0, 6);
+
+      final updatedState = container.read(appearanceProvider);
+      final updatedVisible = updatedState.widgetItems.where((e) => e.isVisible).toList();
+
+      expect(updatedVisible.length, 4);
+      expect(updatedVisible.any((e) => e.id == 'payment_code'), isFalse);
+      expect(updatedVisible.last.id, firstHiddenId);
 
       await Future<void>.delayed(const Duration(milliseconds: 50));
       container.dispose();

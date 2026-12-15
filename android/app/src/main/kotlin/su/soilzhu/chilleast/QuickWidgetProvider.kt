@@ -109,7 +109,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
             )
 
             for (i in cellIds.indices) {
-                if (data == null) {
+                if (data == null || data.items.isEmpty()) {
                     val action = fallbackIds[i]
                     views.setViewVisibility(cellIds[i], View.VISIBLE)
                     views.setImageViewResource(iconIds[i], iconResFor(action))

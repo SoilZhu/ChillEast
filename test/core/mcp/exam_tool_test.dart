@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:ChillEast/app/mcp/tools/exam_tool.dart';
-import 'package:ChillEast/features/exam/models/exam_schedule_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/exam/services/exam_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

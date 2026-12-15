@@ -4,12 +4,16 @@ import '../../core/mcp/services/mcp_tool_registry_core.dart';
 import '../../core/mcp/tools/memory_tool.dart';
 import '../../core/mcp/tools/open_page_tool.dart';
 import '../../core/mcp/tools/settings_tool.dart';
+import 'tools/campus_bus_tool.dart';
 import 'tools/campus_card_tool.dart';
+import 'tools/campus_notice_tool.dart';
 import 'tools/classroom_tool.dart';
 import 'tools/course_reminder_tool.dart';
+import 'tools/dormitory_tool.dart';
 import 'tools/electricity_tool.dart';
 import 'tools/exam_tool.dart';
 import 'tools/homework_tools.dart';
+import 'tools/hot_water_tool.dart';
 import 'tools/leave_tool.dart';
 import 'tools/library_tool.dart';
 import 'tools/notice_tool.dart';
@@ -22,6 +26,9 @@ import 'tools/timetable_tool.dart';
 import 'tools/transaction_tool.dart';
 import '../../core/services/app_settings_service.dart';
 import '../../core/utils/secure_storage_helper.dart';
+import '../../features/campus_bus/providers/campus_bus_provider.dart';
+import '../../features/campus_notice/services/campus_notice_service.dart';
+import '../../features/dormitory/services/dormitory_service.dart';
 import '../../features/exam/providers/exam_provider.dart';
 import '../../features/homework/providers/homework_provider.dart';
 import '../../features/leave/services/leave_service.dart';
@@ -38,6 +45,7 @@ import '../../features/timetable/services/timetable_service.dart';
 import '../../features/workspace/services/campus_card_service.dart';
 import '../../features/workspace/services/classroom_service.dart';
 import '../../features/workspace/services/electricity_service.dart';
+import '../../features/workspace/services/hot_water_service.dart';
 import '../../features/workspace/services/transaction_service.dart';
 
 /// Builds and populates the application's [McpToolRegistry] with all
@@ -63,6 +71,10 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   final classroomService = ref.watch(classroomServiceProvider);
   final scoreService = ref.watch(scoreServiceProvider);
   final noticeService = ref.watch(noticeServiceProvider);
+  final campusNoticeService = ref.watch(campusNoticeServiceProvider);
+  final campusBusGateway = ref.watch(campusBusGatewayProvider);
+  final dormitoryService = ref.watch(dormitoryServiceProvider);
+  final hotWaterService = ref.watch(hotWaterServiceProvider);
   final settingsService = ref.watch(appSettingsServiceProvider);
 
   final registry = McpToolRegistry();
@@ -137,10 +149,9 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   // 7. 校园卡余额查询
   registry.register(CampusCardTool.create(service: campusCardService));
 
-  // 8. 电费充值与查询 (同时注册 recharge_electricity 与 query_electricity 别名以提高模型兼容度)
+  // 8. 电费充值与查询 (query_electricity 作为不进入 tools/list 的兼容别名)
   registry.register(ElectricityTool.create(service: electricityService));
-  registry.register(ElectricityTool.create(
-      service: electricityService, toolName: 'query_electricity'));
+  registry.registerAlias('query_electricity', 'recharge_electricity');
 
   // 9. 通知查询
   registry.register(NoticeTool.create(service: noticeService));
@@ -151,20 +162,17 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   // 11. 图书馆座位预约（支持默认上次座位与强制确认）
   registry.register(LibraryReserveTool.create(service: libraryService));
 
-  // 11.0 图书馆快速预约 (智能匹配空闲座位，同时注册 quick_reserve 别名)
+  // 11.0 图书馆快速预约 (quick_reserve 为不进入 tools/list 的兼容别名)
   registry.register(LibraryQuickReserveTool.create(service: libraryService));
-  registry.register(LibraryQuickReserveTool.create(
-      service: libraryService, toolName: 'quick_reserve'));
+  registry.registerAlias('quick_reserve', 'quick_reserve_library_seat');
 
-  // 11.1 图书馆图书检索 (同时注册 search_library_books 与 query_books 别名)
+  // 11.1 图书馆图书检索 (query_books 为不进入 tools/list 的兼容别名)
   registry.register(LibraryBookSearchTool.create(service: libraryBookService));
-  registry.register(LibraryBookSearchTool.create(
-      service: libraryBookService, toolName: 'query_books'));
+  registry.registerAlias('query_books', 'search_library_books');
 
-  // 11.2 图书馆图书详情与馆藏查询 (同时注册 query_library_book_detail 与 query_book_detail 别名)
+  // 11.2 图书馆图书详情与馆藏查询 (query_book_detail 为兼容别名)
   registry.register(LibraryBookDetailTool.create(service: libraryBookService));
-  registry.register(LibraryBookDetailTool.create(
-      service: libraryBookService, toolName: 'query_book_detail'));
+  registry.registerAlias('query_book_detail', 'query_library_book_detail');
 
   // 12. 阳光服务受理部门查询
   registry
@@ -194,15 +202,13 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   // 19. 请假代提交（需用户确认）
   registry.register(LeaveSubmitTool.create(service: leaveService));
 
-  // 20. 校园卡账单查询 (同时注册 query_card_transactions 与 query_bill 别名)
+  // 20. 校园卡账单查询 (query_bill 为兼容别名)
   registry.register(TransactionTool.create(service: transactionService));
-  registry.register(TransactionTool.create(
-      service: transactionService, toolName: 'query_bill'));
+  registry.registerAlias('query_bill', 'query_card_transactions');
 
-  // 21. 报修工单查询 (同时注册 query_repairs 与 query_repair_orders 别名)
+  // 21. 报修工单查询 (query_repair_orders 为兼容别名)
   registry.register(RepairOrdersQueryTool.create(service: repairService));
-  registry.register(RepairOrdersQueryTool.create(
-      service: repairService, toolName: 'query_repair_orders'));
+  registry.registerAlias('query_repair_orders', 'query_repairs');
 
   // 22. 报修工单详情查询
   registry.register(RepairDetailTool.create(service: repairService));
@@ -213,29 +219,20 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   // 24. 报修工单取消（需用户确认）
   registry.register(RepairCancelTool.create(service: repairService));
 
-  // 25. 考试日程与安排查询 (同时注册 query_exams 与 query_exam_schedule 别名)
+  // 25. 考试日程与安排查询 (query_exam_schedule 为兼容别名)
   registry.register(
       ExamQueryTool.create(storage: examStorage, service: examService));
-  registry.register(ExamQueryTool.create(
-      storage: examStorage,
-      service: examService,
-      toolName: 'query_exam_schedule'));
+  registry.registerAlias('query_exam_schedule', 'query_exams');
 
-  // 26. 考试日程手动添加 (同时注册 add_exam 与 add_exam_schedule 别名)
+  // 26. 考试日程手动添加 (add_exam_schedule 为兼容别名)
   registry.register(
       ExamAddTool.create(storage: examStorage, onChanged: reloadExams));
-  registry.register(ExamAddTool.create(
-      storage: examStorage,
-      onChanged: reloadExams,
-      toolName: 'add_exam_schedule'));
+  registry.registerAlias('add_exam_schedule', 'add_exam');
 
-  // 27. 记忆沉淀与管理 (同时注册 add_memory 与 save_memory 别名)
+  // 27. 记忆沉淀与管理 (save_memory 为兼容别名)
   registry.register(
       MemoryAddTool.create(storage: memoryStorage, onChanged: reloadMemories));
-  registry.register(MemoryAddTool.create(
-      storage: memoryStorage,
-      onChanged: reloadMemories,
-      toolName: 'save_memory'));
+  registry.registerAlias('save_memory', 'add_memory');
 
   // 28. 记忆查询 (query_memories)
   registry.register(MemoryQueryTool.create(storage: memoryStorage));
@@ -244,17 +241,34 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   registry.register(MemoryDeleteTool.create(
       storage: memoryStorage, onChanged: reloadMemories));
 
-  // 30. 打开具体页面与切换 Tab (同时注册 navigate_to_page 与 open_screen 别名)
+  // 30. 打开具体页面与切换 Tab (navigate_to_page / open_screen 为兼容别名)
   registry.register(OpenPageTool.create());
-  registry.register(OpenPageTool.create(toolName: 'navigate_to_page'));
-  registry.register(OpenPageTool.create(toolName: 'open_screen'));
+  registry.registerAlias('navigate_to_page', 'open_page');
+  registry.registerAlias('open_screen', 'open_page');
 
-  // 31. 应用设置查询与修改 (同时注册 configure_settings 与 query_settings 别名)
+  // 31. 应用设置查询与修改 (configure_settings / query_settings 为兼容别名)
   registry.register(SettingsTool.create(service: settingsService));
-  registry.register(SettingsTool.create(
-      service: settingsService, toolName: 'configure_settings'));
-  registry.register(SettingsTool.create(
-      service: settingsService, toolName: 'query_settings'));
+  registry.registerAlias('configure_settings', 'manage_settings');
+  registry.registerAlias('query_settings', 'manage_settings');
+
+  // 32. 校园官网公告与学术活动查询
+  registry.register(CampusNoticeTool.create(service: campusNoticeService));
+
+  // 33. 校车实时追踪与站点查询
+  registry.register(CampusBusTool.create(gateway: campusBusGateway));
+
+  // 34. 宿舍信息查询
+  registry.register(DormitoryTool.create(service: dormitoryService));
+
+  // 35. 宿舍热水记录查询与阀门控制
+  registry.register(HotWaterTool.create(service: hotWaterService));
+
+  // 36. 借教室规则、审核人、记录查询与申请/撤销
+  registry.register(ClassroomBorrowInfoTool.create(service: classroomService));
+  registry
+      .register(ClassroomBorrowSubmitTool.create(service: classroomService));
+  registry
+      .register(ClassroomBorrowRevokeTool.create(service: classroomService));
 
   return registry;
 }

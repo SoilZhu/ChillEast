@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/repair_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 /// UI presentation helpers for [RepairCatalog], keeping `repair_models.dart`
 /// and `repair_service.dart` free of Flutter Material dependencies.

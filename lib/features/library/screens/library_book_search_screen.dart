@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/library_book_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../providers/library_provider.dart';
 
 class LibraryBookSearchScreen extends ConsumerStatefulWidget {

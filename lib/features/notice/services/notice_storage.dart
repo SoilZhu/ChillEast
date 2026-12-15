@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/utils/app_logger.dart';
-import '../models/message_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 /// 通知列表本地缓存，避免冷启动或弱网进入通知页时直接显示空状态。
 class NoticeStorage {

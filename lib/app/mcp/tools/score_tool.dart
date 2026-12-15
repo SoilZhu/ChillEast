@@ -1,4 +1,4 @@
-import '../../../features/score/models/score_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/score/services/score_service.dart';
 import '../../../core/mcp/models/mcp_tool.dart';
 

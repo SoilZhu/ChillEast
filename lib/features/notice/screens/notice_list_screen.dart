@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/router/app_navigator.dart';
-import '../models/message_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../providers/notice_provider.dart'; // ✅ 导入新 Provider
 import 'notice_detail_screen.dart';
 import '../../../core/state/auth_state.dart';

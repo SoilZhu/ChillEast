@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/score_service.dart';
-import '../models/score_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../core/utils/app_logger.dart';
 
 class ScoreState {

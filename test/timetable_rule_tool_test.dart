@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ChillEast/core/mcp/models/mcp_tool.dart';
 import 'package:ChillEast/app/mcp/tools/timetable_rule_tool.dart';
-import 'package:ChillEast/features/timetable/models/course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import 'package:ChillEast/features/timetable/models/timetable_rule_model.dart';
 import 'package:ChillEast/features/timetable/services/timetable_rule_service.dart';
 import 'package:ChillEast/features/timetable/services/timetable_storage.dart';

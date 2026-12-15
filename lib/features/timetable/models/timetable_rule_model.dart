@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import '../../../core/utils/l10n_extension.dart';
-import 'course_model.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 
 /// 课表规则类型
 enum TimetableRuleType {
