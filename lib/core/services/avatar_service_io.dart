@@ -16,12 +16,22 @@ final customAvatarPathProvider =
 
 /// 本地自定义头像：只写入本机文档目录，不上传服务器。
 class AvatarService {
+  AvatarService({Future<Directory> Function()? documentsDirectoryProvider})
+      : _documentsDirectoryProvider = documentsDirectoryProvider;
+
   static const String _prefix = 'custom_avatar_';
+
+  final Future<Directory> Function()? _documentsDirectoryProvider;
 
   static String _key(String uid) => '$_prefix${_safeUid(uid)}';
 
   static String _safeUid(String uid) =>
       uid.trim().replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+
+  Future<Directory> _documentsDirectory() async {
+    final provider = _documentsDirectoryProvider;
+    return provider != null ? provider() : getApplicationDocumentsDirectory();
+  }
 
   Future<String?> getCustomAvatarPath(String uid) async {
     if (uid.trim().isEmpty) return null;
@@ -49,11 +59,18 @@ class AvatarService {
     );
     if (picked == null) return null;
 
-    final directory = await getApplicationDocumentsDirectory();
+    return saveCustomAvatarBytes(uid, await picked.readAsBytes());
+  }
+
+  /// 保存已经读取到的图片字节；便于分享同一保存逻辑与测试。
+  Future<String?> saveCustomAvatarBytes(String uid, List<int> bytes) async {
+    if (uid.trim().isEmpty || bytes.isEmpty) return null;
+
+    final directory = await _documentsDirectory();
     final target = File(
       p.join(directory.path, 'custom_avatar_${_safeUid(uid)}.png'),
     );
-    await target.writeAsBytes(await picked.readAsBytes(), flush: true);
+    await target.writeAsBytes(bytes, flush: true);
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key(uid), target.path);

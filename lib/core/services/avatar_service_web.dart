@@ -13,5 +13,8 @@ class AvatarService {
 
   Future<String?> pickFromCamera(String uid) async => null;
 
+  Future<String?> saveCustomAvatarBytes(String uid, List<int> bytes) async =>
+      null;
+
   Future<void> removeCustomAvatar(String uid) async {}
 }
