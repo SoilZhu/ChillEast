@@ -202,6 +202,9 @@ object WidgetData {
                     ),
                 )
             }
+            // 空列表视为“没有有效快捷配置”，让调用方走默认兜底；
+            // 否则 provider 会把 4 个格子全部设为 INVISIBLE。
+            if (items.isEmpty()) return null
             QuickData(
                 title = json.optString("title", ""),
                 items = items,

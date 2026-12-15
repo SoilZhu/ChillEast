@@ -371,7 +371,9 @@ class HomeWidgetService {
           .map((e) => e.toString())
           .where(allFunctionIds.contains)
           .toList();
-      return ids;
+      // 空列表/全部 id 失效时回到默认 4 项，避免原生侧把所有快捷格设为
+      // INVISIBLE 后整个组件空白。
+      return ids.isEmpty ? List<String>.from(defaultQuickIds) : ids;
     } catch (_) {
       return List<String>.from(defaultQuickIds);
     }

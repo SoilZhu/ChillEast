@@ -4,6 +4,7 @@ import 'package:ChillEast/features/homework/models/homework_model.dart';
 import 'package:ChillEast/features/timetable/models/course_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 CourseModel course({
   required String name,
@@ -42,6 +43,8 @@ HomeworkModel homework({
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('previewDateFor', () {
     test('22 点前预览今天', () {
       final now = DateTime(2026, 9, 28, 21, 59);
@@ -281,6 +284,32 @@ void main() {
         labelOf: (id) => id,
       );
       expect((map['items'] as List).length, 4);
+    });
+  });
+
+  group('getWidgetQuickIds', () {
+    test('空快捷列表回退默认 4 项', () async {
+      SharedPreferences.setMockInitialValues({
+        HomeWidgetService.quickIdsKey: '[]',
+      });
+      final ids = await HomeWidgetService().getWidgetQuickIds();
+      expect(ids, HomeWidgetService.defaultQuickIds);
+    });
+
+    test('全部 ID 失效时回退默认 4 项', () async {
+      SharedPreferences.setMockInitialValues({
+        HomeWidgetService.quickIdsKey: '["removed_function"]',
+      });
+      final ids = await HomeWidgetService().getWidgetQuickIds();
+      expect(ids, HomeWidgetService.defaultQuickIds);
+    });
+
+    test('有效 ID 列表保持不变', () async {
+      SharedPreferences.setMockInitialValues({
+        HomeWidgetService.quickIdsKey: '["vpn", "score"]',
+      });
+      final ids = await HomeWidgetService().getWidgetQuickIds();
+      expect(ids, ['vpn', 'score']);
     });
   });
 
