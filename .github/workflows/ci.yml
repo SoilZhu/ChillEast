@@ -71,7 +71,11 @@ jobs:
         run: python3 scripts/check_test_integrity.py --base "origin/${{ github.base_ref }}"
 
       - name: Run tests
-        run: flutter test
+        run: flutter test ${{ github.event_name == 'pull_request' && '--coverage' || '' }}
+
+      - name: Core non-UI diff coverage guardrail
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/check_diff_coverage.py --base "origin/${{ github.base_ref }}" --min-coverage 80
 
   android:
     name: Android Debug Build
