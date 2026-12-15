@@ -5,6 +5,7 @@ import 'app/app_provider_overrides.dart';
 import 'app/bootstrap/app_bootstrap.dart';
 import 'app/bootstrap/startup_tasks.dart';
 import 'app/mcp/mcp_tool_registry_bootstrap.dart';
+import 'app/mock/mock_mode.dart';
 import 'app/router/app_router.dart';
 import 'core/mcp/services/mcp_tool_registry_provider.dart';
 import 'core/theme/app_theme.dart';
@@ -21,7 +22,9 @@ void main() async {
     FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   }
 
-  final bootstrap = AppBootstrap(StartupTasks.production());
+  final bootstrap = AppBootstrap(
+    kChilleastMockMode ? StartupTasks.mock() : StartupTasks.production(),
+  );
   await bootstrap.initialize();
 
   runApp(
@@ -29,6 +32,7 @@ void main() async {
       overrides: [
         mcpToolRegistryProvider.overrideWith(buildAppMcpToolRegistry),
         ...buildAppProviderOverrides(),
+        if (kChilleastMockMode) ...buildMockProviderOverrides(),
       ],
       child: const LiveHunauApp(),
     ),

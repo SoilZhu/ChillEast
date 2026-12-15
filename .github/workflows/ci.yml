@@ -63,6 +63,9 @@ jobs:
       - name: Architecture guardrail
         run: python3 scripts/check_architecture.py --baseline
 
+      - name: UI style guardrail
+        run: python3 scripts/check_ui_style.py --baseline
+
       - name: Localization ARB verification
         run: python3 scripts/verify_arb.py lib/l10n/app_en.arb
 
@@ -133,6 +136,20 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: chilleast-debug-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Build mock preview APK (on preview-mock label)
+        if: contains(github.event.pull_request.labels.*.name, 'preview-mock')
+        run: flutter build apk --debug --no-pub --dart-define=CHILLEAST_MOCK=true
+
+      - name: Upload mock preview APK
+        if: contains(github.event.pull_request.labels.*.name, 'preview-mock')
+        uses: actions/upload-artifact@v4
+        with:
+          name: chilleast-mock-preview-${{ github.sha }}
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7

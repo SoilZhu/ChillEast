@@ -59,6 +59,15 @@ class StartupTasks {
           ensurePeriodicReschedule,
         ],
       );
+
+  /// Mock / offline preview mode (`CHILLEAST_MOCK=true`): skips network & platform plugins.
+  factory StartupTasks.mock() => StartupTasks(
+        beforeFirstFrame: [
+          initializeDateFormats,
+          initializeAppSettings,
+        ],
+        afterFirstFrame: const [],
+      );
 }
 
 /// 供入口读取的默认任务集合；测试可 override 成假任务。
