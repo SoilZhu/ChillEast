@@ -117,5 +117,16 @@ void main() {
       expect(await bakFile.readAsString(), '{"version": 2}');
       expect(await file.readAsString(), '{"version": 3}');
     });
+
+    test('non-JSON files such as timetable ICS still get a backup', () async {
+      final file = File('${tempDir.path}/current_timetable.ics');
+      final bakFile = File('${file.path}.bak');
+
+      await AtomicStorageHelper.atomicWriteString(file, 'BEGIN:VCALENDAR');
+      await AtomicStorageHelper.atomicWriteString(file, 'BEGIN:VCALENDAR\nV2');
+
+      expect(await bakFile.readAsString(), 'BEGIN:VCALENDAR');
+      expect(await file.readAsString(), 'BEGIN:VCALENDAR\nV2');
+    });
   });
 }

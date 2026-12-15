@@ -31,15 +31,19 @@ class AtomicStorageHelper {
         try {
           final length = await file.length();
           if (length > 0) {
-            // 只备份有效 JSON。否则损坏的当前文件会覆盖最后一个可用备份。
-            var validJson = false;
-            try {
-              jsonDecode(await file.readAsString());
-              validJson = true;
-            } catch (_) {
-              validJson = false;
+            // 只对 .json 做有效性检查：否则损坏的 JSON 会覆盖最后一个可用备份。
+            // .ics 等非 JSON 文件按普通文本备份。
+            final isJsonFile = file.path.toLowerCase().endsWith('.json');
+            var backupAllowed = !isJsonFile;
+            if (isJsonFile) {
+              try {
+                jsonDecode(await file.readAsString());
+                backupAllowed = true;
+              } catch (_) {
+                backupAllowed = false;
+              }
             }
-            if (validJson) {
+            if (backupAllowed) {
               final bakFile = File('${file.path}.bak');
               // Windows 上目标已存在时 File.copy 会抛 PathExistsException。
               if (await bakFile.exists()) await bakFile.delete();
