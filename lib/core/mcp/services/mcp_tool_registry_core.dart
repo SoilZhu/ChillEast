@@ -4,6 +4,12 @@ import '../models/mcp_tool.dart';
 class McpToolRegistry {
   final Map<String, McpTool> _tools = {};
 
+  /// 旧名称/兼容名称 -> 正式工具名。
+  ///
+  /// 别名仅用于解析 `tools/call`，不会出现在 `tools/list` 中，
+  /// 避免模型看到同一能力的多份重复 schema。
+  final Map<String, String> _aliases = {};
+
   McpToolRegistry([List<McpTool>? initialTools]) {
     if (initialTools != null) {
       for (final tool in initialTools) {
@@ -14,16 +20,48 @@ class McpToolRegistry {
 
   /// Register an MCP tool
   void register(McpTool tool) {
+    // 正式名优先；同名别名不再生效。
+    _aliases.remove(tool.name);
     _tools[tool.name] = tool;
+  }
+
+  /// Register a compatibility alias without exposing a duplicate schema.
+  ///
+  /// [alias] is resolved by [getTool]/[callTool], but is omitted from
+  /// [listTools]. A canonical tool name always wins over an alias.
+  void registerAlias(String alias, String target) {
+    final normalizedAlias = alias.trim();
+    final normalizedTarget = target.trim();
+    if (normalizedAlias.isEmpty ||
+        normalizedTarget.isEmpty ||
+        normalizedAlias == normalizedTarget ||
+        _tools.containsKey(normalizedAlias)) {
+      return;
+    }
+    _aliases[normalizedAlias] = normalizedTarget;
   }
 
   /// Unregister a tool by name
   void unregister(String name) {
     _tools.remove(name);
+    _aliases.remove(name);
+    _aliases.removeWhere((_, target) => target == name);
   }
 
-  /// Get a registered tool by name
-  McpTool? getTool(String name) => _tools[name];
+  /// Get a registered tool by name, resolving compatibility aliases.
+  McpTool? getTool(String name) {
+    final direct = _tools[name];
+    if (direct != null) return direct;
+
+    var target = _aliases[name];
+    var guard = 0;
+    while (target != null && guard++ < 8) {
+      final tool = _tools[target];
+      if (tool != null) return tool;
+      target = _aliases[target];
+    }
+    return null;
+  }
 
   /// Get all registered tools
   List<McpTool> getAllTools() => _tools.values.toList();
@@ -36,7 +74,7 @@ class McpToolRegistry {
   /// Call a registered tool by name with arguments (`tools/call`)
   Future<McpToolResult> callTool(String name,
       [Map<String, dynamic>? arguments]) async {
-    final tool = _tools[name];
+    final tool = getTool(name);
     if (tool == null) {
       return McpToolResult.error('未知 MCP 工具: $name');
     }
