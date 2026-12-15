@@ -62,13 +62,18 @@ class WebViewDetailScreen extends ConsumerStatefulWidget {
 class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
   final Logger _logger = Logger();
   InAppWebViewController? _webViewController;
+  late final Future<String?> _tokenFuture;
   bool _isLoading = true;
   double _progress = 0;
   String? _errorMessage;
   Timer? _loadTimeoutTimer;
   late String _currentUrl;
+  int _webViewGeneration = 0;
+  int _renderCrashCount = 0;
+  DateTime? _lastRenderCrashAt;
 
   static const int _loadTimeoutSeconds = 60; // 适当延长 SSO 超时
+  static const int _maxAutoRecoverCrashes = 2;
 
   String get _effectiveUserAgent => WebViewDetailScreen.resolveUserAgent(
         userAgent: widget.userAgent,
@@ -110,7 +115,20 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
 
   void _handleHome() {
     final home = _effectiveHomeUrl ?? AppConstants.infoPortalUrl;
-    _webViewController?.loadUrl(
+    final controller = _webViewController;
+    if (controller == null) {
+      _renderCrashCount = 0;
+      setState(() {
+        _currentUrl = home;
+        _errorMessage = null;
+        _isLoading = true;
+        _progress = 0;
+        _webViewGeneration++;
+      });
+      _startLoadTimeout();
+      return;
+    }
+    controller.loadUrl(
       urlRequest: URLRequest(
         url: WebUri(home),
         headers: {'User-Agent': _effectiveUserAgent},
@@ -118,10 +136,59 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
     );
   }
 
+  void _handleReload() {
+    _renderCrashCount = 0;
+    final controller = _webViewController;
+    setState(() {
+      _errorMessage = null;
+      _isLoading = true;
+      _progress = 0;
+      if (controller == null) {
+        _webViewGeneration++;
+      }
+    });
+    _startLoadTimeout();
+    controller?.reload();
+  }
+
   @override
   void initState() {
     super.initState();
     _currentUrl = widget.url;
+    _tokenFuture = ref.read(secureStorageHelperProvider).getToken();
+    _startLoadTimeout();
+  }
+
+  void _recoverFromRenderProcessTermination(String reason) {
+    _logger.e('💥 [WebView] Render process terminated ($reason), recovering...');
+    _cancelLoadTimeout();
+    _webViewController = null;
+    if (!mounted) return;
+
+    final now = DateTime.now();
+    if (_lastRenderCrashAt != null &&
+        now.difference(_lastRenderCrashAt!) < const Duration(seconds: 15)) {
+      _renderCrashCount++;
+    } else {
+      _renderCrashCount = 1;
+    }
+    _lastRenderCrashAt = now;
+
+    if (_renderCrashCount > _maxAutoRecoverCrashes) {
+      setState(() {
+        _isLoading = false;
+        _progress = 0;
+        _errorMessage = context.l10n.loadTimeoutCampusNetworkSlow;
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _progress = 0;
+      _webViewGeneration++;
+    });
     _startLoadTimeout();
   }
 
@@ -161,7 +228,7 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
               showWebBack: widget.showWebBack,
               onBack: _handleBack,
               onHome: _handleHome,
-              onReload: () => _webViewController?.reload(),
+              onReload: _handleReload,
               onClose: () => Navigator.pop(context),
             )
           : null,
@@ -181,17 +248,20 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
                 await _handleBack();
               },
               child: FutureBuilder<String?>(
-                future: ref.read(secureStorageHelperProvider).getToken(),
+                future: _tokenFuture,
                 builder: (context, snapshot) {
+                  final isTokenReady =
+                      snapshot.connectionState == ConnectionState.done;
                   final token = snapshot.data;
 
                   return Stack(
                     children: [
-                      // WebView 主体
-                      Padding(
-                        padding: EdgeInsets.zero,
-                        child: _buildWebView(token),
-                      ),
+                      // WebView 主体（等待 token 就绪后再挂载，避免重复构建）
+                      if (isTokenReady)
+                        Padding(
+                          padding: EdgeInsets.zero,
+                          child: _buildWebView(token),
+                        ),
 
                       // 进度条 (未完成时持续显示)
                       if (_isLoading || (_progress > 0 && _progress < 1.0))
@@ -224,13 +294,7 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
                               Text(_errorMessage!),
                               const SizedBox(height: 16),
                               ElevatedButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _errorMessage = null;
-                                    _isLoading = true;
-                                  });
-                                  _webViewController?.reload();
-                                },
+                                onPressed: _handleReload,
                                 child: Text(context.l10n.retry),
                               ),
                             ],
@@ -245,7 +309,7 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
                             showWebBack: widget.showWebBack,
                             onBack: _handleBack,
                             onHome: _handleHome,
-                            onReload: () => _webViewController?.reload(),
+                            onReload: _handleReload,
                             onClose: () => Navigator.pop(context),
                           ),
                         ),
@@ -261,12 +325,15 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
   }
 
   Widget _buildWebView(String? token) {
+    final initialUrl = _currentUrl.isNotEmpty ? _currentUrl : widget.url;
     return InAppWebView(
+      key: ValueKey(_webViewGeneration),
       initialUserScripts: WebViewNavigationHelpers.buildInitialUserScripts(
         token: token,
         effectiveUserAgent: _effectiveUserAgent,
       ),
       initialSettings: InAppWebViewSettings(
+        useHybridComposition: true,
         mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
         useShouldOverrideUrlLoading: true,
         mediaPlaybackRequiresUserGesture: false,
@@ -296,12 +363,13 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
           onPickImage: _pickImage,
         );
 
-        if (widget.url.isNotEmpty) {
+        if (initialUrl.isNotEmpty) {
           final webViewSession = ref.read(webViewSessionServiceProvider);
-          await webViewSession.prepareSessionForUrl(widget.url);
+          await webViewSession.prepareSessionForUrl(initialUrl);
+          if (!mounted) return;
           await controller.loadUrl(
             urlRequest: URLRequest(
-              url: WebUri(widget.url),
+              url: WebUri(initialUrl),
               headers: {'User-Agent': _effectiveUserAgent},
             ),
           );
@@ -311,6 +379,7 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
         }
       },
       onLoadStart: (controller, url) {
+        if (!mounted) return;
         setState(() {
           _isLoading = true;
           _errorMessage = null;
@@ -322,9 +391,10 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
       },
       onLoadStop: (controller, url) async {
         _cancelLoadTimeout();
+        if (!mounted) return;
 
         final urlString = url?.toString() ?? '';
-        if (urlString.isNotEmpty && urlString != _currentUrl && mounted) {
+        if (urlString.isNotEmpty && urlString != _currentUrl) {
           setState(() {
             _currentUrl = urlString;
           });
@@ -347,6 +417,7 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
         );
       },
       onProgressChanged: (controller, progress) {
+        if (!mounted) return;
         setState(() {
           _progress = progress / 100;
           if (widget.targetUrl == null && progress >= 70) {
@@ -355,9 +426,9 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
         });
       },
       onUpdateVisitedHistory: (controller, url, isReload) {
-        if (url != null) {
+        if (url != null && mounted) {
           final urlString = url.toString();
-          if (urlString.isNotEmpty && urlString != _currentUrl && mounted) {
+          if (urlString.isNotEmpty && urlString != _currentUrl) {
             setState(() {
               _currentUrl = urlString;
             });
@@ -369,6 +440,26 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
         if (url.startsWith('http')) {
           _logger.e('❌ [WebView-Error] ${error.description}');
         }
+        final isMainFrame = request.isForMainFrame ?? false;
+        final isCancelled = error.type == WebResourceErrorType.CANCELLED ||
+            error.description.contains('ERR_ABORTED');
+        if (isMainFrame && !isCancelled && mounted) {
+          _cancelLoadTimeout();
+          setState(() {
+            _isLoading = false;
+            _errorMessage = error.description.isNotEmpty
+                ? error.description
+                : context.l10n.loadTimeoutCampusNetworkSlow;
+          });
+        }
+      },
+      onRenderProcessGone: (controller, detail) {
+        _recoverFromRenderProcessTermination(
+          'didCrash=${detail.didCrash}',
+        );
+      },
+      onWebContentProcessDidTerminate: (controller) {
+        _recoverFromRenderProcessTermination('iOS WebContentProcessDidTerminate');
       },
       onJsPrompt: (controller, jsPromptRequest) async {
         // 🛠️ 核心修复：拦截超星 JSBridge 的消息通讯 (通过 prompt)
@@ -409,7 +500,7 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
         if (createWindowAction.request.url != null) {
           await controller.loadUrl(urlRequest: createWindowAction.request);
         }
-        return true;
+        return false;
       },
       shouldOverrideUrlLoading: (controller, navigationAction) =>
           WebViewNavigationHelpers.handleShouldOverrideUrlLoading(
@@ -426,7 +517,7 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
   @override
   void dispose() {
     _cancelLoadTimeout();
-    InAppWebViewController.clearAllCache(includeDiskFiles: false);
+    _webViewController = null;
     super.dispose();
   }
 }
