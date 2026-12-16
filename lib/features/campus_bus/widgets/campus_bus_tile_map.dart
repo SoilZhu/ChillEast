@@ -296,6 +296,12 @@ class _CampusBusTileMapState extends State<CampusBusTileMap>
                 }
               });
             },
+            onScaleEnd: (details) {
+              _gestureStartZoom = _zoom;
+            },
+            onScaleCancel: () {
+              _gestureStartZoom = _zoom;
+            },
             child: ClipRect(
               child: Container(
                 color: isDark ? const Color(0xFF1A2224) : const Color(0xFFE8EFEC),
