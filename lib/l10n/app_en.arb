@@ -1139,5 +1139,7 @@
   "profileClass": "Class",
   "profileGrade": "Grade",
   "profileTrainingLevel": "Education Level",
-  "copiedFieldValue": "{label} copied: {value}"
+  "copiedFieldValue": "{label} copied: {value}",
+  "widgetUnboundDormitory": "No Dormitory Bound",
+  "widgetTapToBindDormitory": "Tap to set dormitory"
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/home_widget_service.dart';
 import '../../../../core/state/auth_state.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../services/campus_card_service.dart';
@@ -36,6 +37,7 @@ class CampusCardCacheNotifier extends Notifier<AsyncValue<CampusCardInfo?>> {
     final cached = await service.getStoredCardInfo();
     if (mounted) {
       state = AsyncValue.data(cached);
+      _syncWidget(cached);
     }
 
     if (ref.read(isAuthenticatedProvider)) {
@@ -49,6 +51,7 @@ class CampusCardCacheNotifier extends Notifier<AsyncValue<CampusCardInfo?>> {
           await ref.read(campusCardServiceProvider).fetchRechargeInfo();
       if (mounted) {
         state = AsyncValue.data(info);
+        _syncWidget(info);
       }
     } catch (e) {
       _logger.w('⚠️ Silent refresh campus card info failed: $e');
@@ -60,12 +63,23 @@ class CampusCardCacheNotifier extends Notifier<AsyncValue<CampusCardInfo?>> {
   void update(CampusCardInfo info) {
     if (mounted) {
       state = AsyncValue.data(info);
+      _syncWidget(info);
     }
   }
 
   void clear() {
     if (mounted) {
       state = const AsyncValue.data(null);
+      _syncWidget(null);
     }
+  }
+
+  void _syncWidget(CampusCardInfo? info) {
+    HomeWidgetService().updateCardBalanceCache(
+      name: info?.name,
+      idserial: info?.idserial,
+      balance: info?.balance,
+      hasInfo: info != null,
+    );
   }
 }

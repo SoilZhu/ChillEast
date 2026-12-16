@@ -152,7 +152,7 @@ class MainLifecycleCoordinator {
     } else if (action == 'homework') {
       if (isMounted()) onSwitchTab(2);
       ref.read(widgetActionProvider.notifier).setAction(null);
-    } else if (HomeWidgetService.allFunctionIds.contains(action)) {
+    } else if (HomeWidgetService.isSupportedWidgetAction(action)) {
       final authed =
           ref.read(authStateProvider).status == AuthStatus.authenticated;
       if (!authed) {

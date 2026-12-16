@@ -3586,4 +3586,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String copiedFieldValue(String label, String value) {
     return '$label 已复制: $value';
   }
+
+  @override
+  String get widgetUnboundDormitory => '未绑定宿舍';
+
+  @override
+  String get widgetTapToBindDormitory => '点击设置宿舍';
 }

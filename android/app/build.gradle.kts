@@ -76,6 +76,8 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
     // Live Updates 需要 NotificationCompat.ProgressStyle / setRequestPromotedOngoing (core 1.17+)
     implementation("androidx.core:core:1.17.0")
+    // 桌面小组件后台静默刷新触发 WorkManager 任务（版本与 workmanager_android 对齐）
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
 }
 
 flutter {

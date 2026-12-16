@@ -2074,5 +2074,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "widgetUnboundDormitory": "未绑定宿舍",
+  "widgetTapToBindDormitory": "点击设置宿舍"
 }

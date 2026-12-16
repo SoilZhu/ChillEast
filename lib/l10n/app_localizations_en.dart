@@ -3672,4 +3672,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String copiedFieldValue(String label, String value) {
     return '$label copied: $value';
   }
+
+  @override
+  String get widgetUnboundDormitory => 'No Dormitory Bound';
+
+  @override
+  String get widgetTapToBindDormitory => 'Tap to set dormitory';
 }

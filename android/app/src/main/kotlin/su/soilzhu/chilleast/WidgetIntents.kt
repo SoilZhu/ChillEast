@@ -42,6 +42,9 @@ object HomeWidgets {
         QuickWidgetProvider.updateAll(context)
         ComboWidgetProvider.updateAll(context)
         WeekWidgetProvider.updateAll(context)
+        CardBalanceWidgetProvider.updateAll(context)
+        ElectricityWidgetProvider.updateAll(context)
+        BalanceComboWidgetProvider.updateAll(context)
     }
 
     fun idsFor(

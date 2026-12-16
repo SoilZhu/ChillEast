@@ -18,12 +18,29 @@ import '../../l10n/app_localizations.dart';
 class HomeWidgetService {
   static Future<Map<String, dynamic>> Function(AppLocalizations l10n)? agendaDataBuilder;
   static Future<Map<String, dynamic>> Function(AppLocalizations l10n)? weekDataBuilder;
+  static Future<Map<String, dynamic>> Function(AppLocalizations l10n)? balanceDataBuilder;
 
   static const String agendaJsonKey = 'widget_agenda_json';
   static const String weekJsonKey = 'widget_week_json';
   static const String quickIdsKey = 'widget_quick_ids';
   static const String quickJsonKey = 'widget_quick_json';
+  static const String balanceJsonKey = 'widget_balance_json';
   static const String updatedAtKey = 'widget_updated_at';
+
+  static const double lowElectricityBalanceThreshold = 10.0;
+
+  static String? _cachedCardName;
+  static String? _cachedCardIdSerial;
+  static String? _cachedCardBalance;
+  static bool _cachedHasCardInfo = false;
+  static List<Map<String, dynamic>> _cachedElectricityRooms = const [];
+
+  static String? get cachedCardName => _cachedCardName;
+  static String? get cachedCardIdSerial => _cachedCardIdSerial;
+  static String? get cachedCardBalance => _cachedCardBalance;
+  static bool get cachedHasCardInfo => _cachedHasCardInfo;
+  static List<Map<String, dynamic>> get cachedElectricityRooms =>
+      _cachedElectricityRooms;
 
   static const MethodChannel _channel = MethodChannel('home_widget');
 
@@ -233,6 +250,64 @@ class HomeWidgetService {
 
     final sorted = alarmSet.toList()..sort();
     return sorted.take(30).toList();
+  }
+
+  /// 判断小组件点击动作是否为受支持的功能跳转。
+  static bool isSupportedWidgetAction(String action) {
+    return allFunctionIds.contains(action) ||
+        action == 'ele_recharge_0' ||
+        action == 'ele_recharge_1';
+  }
+
+  /// 组装校园卡与宿舍电费余额数据（供 2x2 / 4x2 余额小组件使用）。
+  static Map<String, dynamic> buildBalanceMap({
+    required String cardTitle,
+    required String cardSubtitle,
+    required String? cardBalance,
+    required bool hasCardInfo,
+    required String electricityTitle,
+    required String unboundTitle,
+    required String unboundHint,
+    required List<Map<String, dynamic>> rooms,
+  }) {
+    final formattedCardBalance =
+        hasCardInfo && cardBalance != null && cardBalance.isNotEmpty
+            ? '¥$cardBalance'
+            : '¥--';
+
+    final formattedRooms = <Map<String, dynamic>>[];
+    for (final room in rooms.take(2)) {
+      final rawBal = room['rawBalance'] as String?;
+      final parsedBal = rawBal != null ? double.tryParse(rawBal) : null;
+      final balanceText = parsedBal != null
+          ? '¥${parsedBal.toStringAsFixed(2)}'
+          : (rawBal != null && rawBal.isNotEmpty ? '¥$rawBal' : '¥--');
+      final isLow =
+          parsedBal != null && parsedBal <= lowElectricityBalanceThreshold;
+      formattedRooms.add({
+        'slot': room['slot'] ?? 0,
+        'title': room['title'] ?? electricityTitle,
+        'subtitle': room['subtitle'] ?? '',
+        'shortName': room['shortName'] ?? (room['subtitle'] ?? ''),
+        'balanceText': balanceText,
+        'isLow': isLow,
+      });
+    }
+
+    return {
+      'card': {
+        'title': cardTitle,
+        'subtitle': cardSubtitle,
+        'balanceText': formattedCardBalance,
+        'hasInfo': hasCardInfo,
+      },
+      'electricity': {
+        'title': electricityTitle,
+        'unboundTitle': unboundTitle,
+        'unboundHint': unboundHint,
+        'rooms': formattedRooms,
+      },
+    };
   }
 
   /// 组装快捷功能数据（按传入的 ids 顺序最多取 4 个；少于 4 个不再自动补齐，原生组件上留空）。
@@ -449,6 +524,11 @@ class HomeWidgetService {
       final week = await buildWeekData(l10n);
       await sp.setString(weekJsonKey, jsonEncode(week));
 
+      final balance = await buildBalanceData(l10n);
+      if (balance.isNotEmpty) {
+        await sp.setString(balanceJsonKey, jsonEncode(balance));
+      }
+
       await sp.setInt(updatedAtKey, DateTime.now().millisecondsSinceEpoch);
     } catch (e) {
       debugPrint('⚠️ HomeWidget sync failed: $e');
@@ -462,12 +542,58 @@ class HomeWidgetService {
     }
   }
 
+  /// 更新校园卡余额快照并刷新桌面小组件。
+  void updateCardBalanceCache({
+    required String? name,
+    required String? idserial,
+    required String? balance,
+    required bool hasInfo,
+  }) {
+    _cachedCardName = name;
+    _cachedCardIdSerial = idserial;
+    _cachedCardBalance = balance;
+    _cachedHasCardInfo = hasInfo;
+    syncBalance();
+  }
+
+  /// 更新宿舍电费余额快照并刷新桌面小组件。
+  void updateElectricityBalanceCache(List<Map<String, dynamic>> rooms) {
+    _cachedElectricityRooms = List<Map<String, dynamic>>.unmodifiable(rooms);
+    syncBalance();
+  }
+
+  /// 仅同步校园卡与宿舍电费余额数据并通知原生刷新。
+  Future<void> syncBalance({SharedPreferences? prefs}) async {
+    try {
+      final sp = prefs ?? await SharedPreferences.getInstance();
+      final l10n = await _resolveLocalizations(sp);
+      final balance = await buildBalanceData(l10n);
+      if (balance.isNotEmpty) {
+        await sp.setString(balanceJsonKey, jsonEncode(balance));
+        await sp.setInt(updatedAtKey, DateTime.now().millisecondsSinceEpoch);
+      }
+    } catch (e) {
+      debugPrint('⚠️ HomeWidget balance sync failed: $e');
+    }
+    try {
+      await _channel.invokeMethod('updateWidgets', const <String, dynamic>{});
+    } catch (_) {
+      // 原生侧尚未就绪（如桌面暂无小组件）时忽略
+    }
+  }
+
   /// 退出登录时清除小组件的日程数据
   Future<void> clearWidgets() async {
     try {
+      _cachedCardName = null;
+      _cachedCardIdSerial = null;
+      _cachedCardBalance = null;
+      _cachedHasCardInfo = false;
+      _cachedElectricityRooms = const [];
       final sp = await SharedPreferences.getInstance();
       await sp.remove(agendaJsonKey);
       await sp.remove(weekJsonKey);
+      await sp.remove(balanceJsonKey);
       await sp.remove(updatedAtKey);
       await _channel.invokeMethod('updateWidgets', {
         'alarms': <int>[],
@@ -487,6 +613,13 @@ class HomeWidgetService {
   /// 计算本周课表数据（供 4x4 周视图小组件使用，由应用层注入实现）。
   Future<Map<String, dynamic>> buildWeekData(AppLocalizations l10n) async {
     final builder = weekDataBuilder;
+    if (builder == null) return <String, dynamic>{};
+    return builder(l10n);
+  }
+
+  /// 计算校园卡与宿舍电费余额数据（供 2x2 / 4x2 余额小组件使用，由应用层注入实现）。
+  Future<Map<String, dynamic>> buildBalanceData(AppLocalizations l10n) async {
+    final builder = balanceDataBuilder;
     if (builder == null) return <String, dynamic>{};
     return builder(l10n);
   }

@@ -6782,6 +6782,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{label} 已复制: {value}'**
   String copiedFieldValue(String label, String value);
+
+  /// No description provided for @widgetUnboundDormitory.
+  ///
+  /// In zh, this message translates to:
+  /// **'未绑定宿舍'**
+  String get widgetUnboundDormitory;
+
+  /// No description provided for @widgetTapToBindDormitory.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击设置宿舍'**
+  String get widgetTapToBindDormitory;
 }
 
 class _AppLocalizationsDelegate
