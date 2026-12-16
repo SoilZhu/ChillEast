@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ChillEast/core/widgets/simple_webview_screen.dart';
 import 'package:ChillEast/features/campus_bus/models/campus_bus_data.dart';
 import 'package:ChillEast/features/campus_bus/screens/campus_bus_map_screen.dart';
 import 'package:ChillEast/core/utils/coordinate_converter.dart';
@@ -50,8 +51,13 @@ void main() {
       );
     }
 
-    testWidgets('Renders CampusBusMapScreen with AppBar and InteractiveViewer',
+    testWidgets('Renders CampusBusMapScreen with AppBar and SimpleWebViewScreen',
         (WidgetTester tester) async {
+      SimpleWebViewScreen.debugWebViewBuilder = (_, url) => Text(url);
+      addTearDown(() {
+        SimpleWebViewScreen.debugWebViewBuilder = null;
+      });
+
       await tester.pumpWidget(buildTestScreen());
       await tester.pumpAndSettle();
 
@@ -59,11 +65,11 @@ void main() {
       expect(find.byType(AppBar), findsOneWidget);
       expect(find.text('校内公交线路'), findsOneWidget);
 
-      // Verify InteractiveViewer exists for pinch-to-zoom
-      expect(find.byType(InteractiveViewer), findsOneWidget);
-
-      // Verify SvgPicture exists
-      expect(find.byType(Image), findsOneWidget);
+      // Verify WebView URL is passed to SimpleWebViewScreen
+      expect(
+        find.text('https://eastchill-apk.soilzhu.su/pic/campus-bus-map.png'),
+        findsOneWidget,
+      );
     });
   });
 }
