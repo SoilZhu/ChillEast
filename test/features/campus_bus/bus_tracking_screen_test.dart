@@ -105,4 +105,64 @@ void main() {
     expect(find.text('内环(顺时针)'), findsNWidgets(2));
     expect(find.text('外环(逆时针)'), findsNWidgets(2));
   });
+
+  testWidgets('Excludes initially parked vehicle on entry', (tester) async {
+    tester.view.physicalSize = const Size(1270, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          campusBusGatewayProvider.overrideWithValue(
+            _ParkedAndMovingCampusBusGateway(),
+          ),
+        ],
+        child: const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(size: Size(1270, 800)),
+            child: BusTrackingScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('10'), findsAtLeastNWidgets(1));
+    expect(find.text('99'), findsNothing);
+  });
+}
+
+class _ParkedAndMovingCampusBusGateway implements CampusBusGateway {
+  @override
+  Future<CampusBusSnapshot> fetchLiveGps() async {
+    return CampusBusSnapshot.fromJson({
+      'data': {
+        'server_time': 1000,
+        'service_time': {'start': '07:00', 'end': '21:30'},
+        'gps_data': [
+          {
+            'bus_id': 10,
+            'lat': 28.18453,
+            'lng': 113.08455,
+            'direct': 90,
+            'speed': 16,
+            'status': 1,
+            'age': 0,
+            'updated_at': 1000,
+          },
+          {
+            'bus_id': 99,
+            'lat': 28.181948,
+            'lng': 113.084995,
+            'direct': 0,
+            'speed': 0,
+            'status': 2,
+            'age': 0,
+            'updated_at': 1000,
+          },
+        ],
+      },
+    });
+  }
 }
