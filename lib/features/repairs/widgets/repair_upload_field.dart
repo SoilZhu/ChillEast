@@ -39,6 +39,7 @@ class RepairUploadField extends StatelessWidget {
     RepairAttachment attachment, [
     String? localPath,
   ]) {
+    final TransformationController transformationController = TransformationController();
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
@@ -48,6 +49,7 @@ class RepairUploadField extends StatelessWidget {
           alignment: Alignment.center,
           children: [
             InteractiveViewer(
+              transformationController: transformationController,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: localPath != null
@@ -73,13 +75,18 @@ class RepairUploadField extends StatelessWidget {
               right: 0,
               child: IconButton(
                 icon: const Icon(Icons.close, color: Colors.white, size: 28),
-                onPressed: () => Navigator.pop(ctx),
+                onPressed: () {
+                  transformationController.value = Matrix4.identity();
+                  Navigator.pop(ctx);
+                },
               ),
             ),
           ],
         ),
       ),
-    );
+    ).then((_) {
+      transformationController.dispose();
+    });
   }
 
   @override

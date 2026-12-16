@@ -218,6 +218,7 @@ class AiMessageItem extends StatelessWidget {
   }
 
   void _showImagePreview(BuildContext context, String imagePath) {
+    final TransformationController transformationController = TransformationController();
     showDialog(
       context: context,
       builder: (_) => Dialog(
@@ -228,6 +229,7 @@ class AiMessageItem extends StatelessWidget {
           children: [
             Center(
               child: InteractiveViewer(
+                transformationController: transformationController,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: buildLocalFileImage(imagePath),
@@ -237,12 +239,17 @@ class AiMessageItem extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.close_rounded,
                   color: Colors.white, size: 28),
-              onPressed: () => Navigator.pop(context),
+              onPressed: () {
+                transformationController.value = Matrix4.identity();
+                Navigator.pop(context);
+              },
             ),
           ],
         ),
       ),
-    );
+    ).then((_) {
+      transformationController.dispose();
+    });
   }
 }
 
