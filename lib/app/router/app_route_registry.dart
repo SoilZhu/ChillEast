@@ -25,6 +25,7 @@ import '../../features/profile/screens/language_settings_screen.dart';
 import '../../features/profile/screens/notification_settings_screen.dart';
 import '../../features/profile/screens/oss_licenses_screen.dart';
 import '../../features/profile/screens/privacy_policy_screen.dart';
+import '../../features/profile/screens/profile_more_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/profile/screens/settings_screen.dart';
 import '../../features/profile/screens/timetable_settings_screen.dart';
@@ -264,6 +265,8 @@ class AppRouteRegistry {
         return const HelpFeedbackScreen();
       case 'profile':
         return const ProfileScreen();
+      case 'profile_more':
+        return const ProfileMoreScreen();
       case 'login':
         return const LoginScreen();
       case 'workspace':

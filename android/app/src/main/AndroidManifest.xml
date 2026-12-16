@@ -104,6 +104,38 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/week_widget_info" />
         </receiver>
+        <receiver android:exported="false" android:name="su.soilzhu.chilleast.CardBalanceWidgetProvider" android:label="@string/widget_card_balance_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/card_balance_widget_info" />
+        </receiver>
+        <receiver android:exported="false" android:name="su.soilzhu.chilleast.ElectricityWidgetProvider" android:label="@string/widget_electricity_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/electricity_widget_info" />
+        </receiver>
+        <receiver android:exported="false" android:name="su.soilzhu.chilleast.BalanceComboWidgetProvider" android:label="@string/widget_balance_combo_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/balance_combo_widget_info" />
+        </receiver>
+        <!-- 桌面余额小组件后台静默刷新接收器 -->
+        <receiver
+            android:name="su.soilzhu.chilleast.BalanceWidgetRefreshReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="su.soilzhu.chilleast.ACTION_REFRESH_BALANCE" />
+            </intent-filter>
+        </receiver>
         <!-- 桌面小组件定时刷新闹钟与开机恢复 -->
         <receiver android:exported="false" android:name="su.soilzhu.chilleast.WidgetAlarmReceiver">
             <intent-filter>

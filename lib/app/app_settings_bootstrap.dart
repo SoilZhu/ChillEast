@@ -7,6 +7,7 @@ import '../core/services/home_widget_service.dart';
 import '../core/services/live_scheduler.dart';
 import 'mcp/tools/repair_tool.dart';
 import 'services/home_widget_agenda_builder.dart';
+import 'services/home_widget_balance_builder.dart';
 import 'services/live_window_collector.dart';
 import '../features/profile/providers/settings_provider.dart';
 import '../features/timetable/services/timetable_storage.dart';
@@ -57,6 +58,8 @@ void bootstrapAppSettings() {
   LiveScheduler.windowCollector = collectLiveWindows;
   HomeWidgetService.agendaDataBuilder = HomeWidgetAgendaBuilder.buildAgendaData;
   HomeWidgetService.weekDataBuilder = HomeWidgetAgendaBuilder.buildWeekData;
+  HomeWidgetService.balanceDataBuilder =
+      HomeWidgetBalanceBuilder.buildBalanceData;
   AiAssistantNotifier.onImageAttached = (String path) {
     RepairSubmitTool.lastChatImagePath = path;
   };

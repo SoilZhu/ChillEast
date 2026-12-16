@@ -50,6 +50,34 @@ data class WeekData(
     val courses: List<WeekCourse>,
 )
 
+data class CardBalanceData(
+    val title: String,
+    val subtitle: String,
+    val balanceText: String,
+    val hasInfo: Boolean,
+)
+
+data class ElectricityRoomItem(
+    val slot: Int,
+    val title: String,
+    val subtitle: String,
+    val shortName: String,
+    val balanceText: String,
+    val isLow: Boolean,
+)
+
+data class ElectricityBalanceData(
+    val title: String,
+    val unboundTitle: String,
+    val unboundHint: String,
+    val rooms: List<ElectricityRoomItem>,
+)
+
+data class BalanceData(
+    val card: CardBalanceData,
+    val electricity: ElectricityBalanceData,
+)
+
 /// 读取 Flutter 侧写入 SharedPreferences 的小组件 JSON。
 /// shared_preferences 插件约定：文件名为 FlutterSharedPreferences，
 /// key 带有 flutter. 前缀（同时兼容无前缀写入，便于调试）。
@@ -58,6 +86,7 @@ object WidgetData {
     const val AGENDA_KEY = "widget_agenda_json"
     const val QUICK_KEY = "widget_quick_json"
     const val WEEK_KEY = "widget_week_json"
+    const val BALANCE_KEY = "widget_balance_json"
 
     private fun raw(context: Context, key: String): String? {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -240,6 +269,48 @@ object WidgetData {
                 todayWeekday = json.optInt("todayWeekday", 0),
                 courses = courses,
             )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun readBalance(context: Context): BalanceData? {
+        return try {
+            val text = raw(context, BALANCE_KEY) ?: return null
+            val json = JSONObject(text)
+            val cardObj = json.optJSONObject("card")
+            val card = CardBalanceData(
+                title = cardObj?.optString("title", "") ?: "",
+                subtitle = cardObj?.optString("subtitle", "") ?: "",
+                balanceText = cardObj?.optString("balanceText", "¥--") ?: "¥--",
+                hasInfo = cardObj?.optBoolean("hasInfo", false) ?: false,
+            )
+
+            val eleObj = json.optJSONObject("electricity")
+            val roomsArr = eleObj?.optJSONArray("rooms")
+            val rooms = mutableListOf<ElectricityRoomItem>()
+            if (roomsArr != null) {
+                for (i in 0 until roomsArr.length()) {
+                    val r = roomsArr.optJSONObject(i) ?: continue
+                    rooms.add(
+                        ElectricityRoomItem(
+                            slot = r.optInt("slot", i),
+                            title = r.optString("title", ""),
+                            subtitle = r.optString("subtitle", ""),
+                            shortName = r.optString("shortName", ""),
+                            balanceText = r.optString("balanceText", "¥--"),
+                            isLow = r.optBoolean("isLow", false),
+                        ),
+                    )
+                }
+            }
+            val electricity = ElectricityBalanceData(
+                title = eleObj?.optString("title", "") ?: "",
+                unboundTitle = eleObj?.optString("unboundTitle", "") ?: "",
+                unboundHint = eleObj?.optString("unboundHint", "") ?: "",
+                rooms = rooms,
+            )
+            BalanceData(card = card, electricity = electricity)
         } catch (e: Exception) {
             null
         }

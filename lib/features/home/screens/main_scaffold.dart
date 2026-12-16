@@ -222,6 +222,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                   (orientation == Orientation.landscape && size.width >= 500);
 
               return Scaffold(
+                resizeToAvoidBottomInset: false,
                 appBar: isTabletOrLandscape
                     ? null
                     : MainGlobalTopBar(

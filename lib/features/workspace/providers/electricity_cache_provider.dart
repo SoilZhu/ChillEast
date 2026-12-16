@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/services/home_widget_service.dart';
 import '../../../../core/state/auth_state.dart';
 import '../../../../core/utils/app_logger.dart';
 import 'package:chilleast_core/chilleast_core.dart';
@@ -121,6 +122,7 @@ class ElectricityCacheNotifier extends Notifier<DormitoryElectricityState> {
       } else {
         state = state.copyWith(rooms: rooms);
       }
+      _syncWidget(state);
     }
 
     if (ref.read(isAuthenticatedProvider) && rooms.any((r) => r != null)) {
@@ -193,6 +195,7 @@ class ElectricityCacheNotifier extends Notifier<DormitoryElectricityState> {
         error: lastError,
         clearError: lastError == null,
       );
+      _syncWidget(state);
     }
   }
 
@@ -226,6 +229,7 @@ class ElectricityCacheNotifier extends Notifier<DormitoryElectricityState> {
         isLoading: false,
         clearError: true,
       );
+      _syncWidget(state);
     }
   }
 
@@ -242,6 +246,7 @@ class ElectricityCacheNotifier extends Notifier<DormitoryElectricityState> {
         isLoading: false,
         clearError: true,
       );
+      _syncWidget(state);
     }
   }
 
@@ -259,12 +264,32 @@ class ElectricityCacheNotifier extends Notifier<DormitoryElectricityState> {
         isLoading: false,
         clearError: true,
       );
+      _syncWidget(state);
     }
   }
 
   void clear() {
     if (mounted) {
       state = const DormitoryElectricityState();
+      _syncWidget(state);
     }
+  }
+
+  void _syncWidget(DormitoryElectricityState next) {
+    final list = <Map<String, dynamic>>[];
+    for (var i = 0; i < next.rooms.length; i++) {
+      final room = next.rooms[i];
+      if (room == null) continue;
+      final balance = i < next.balances.length ? next.balances[i] : null;
+      list.add({
+        'slot': i,
+        'areaName': room.areaName,
+        'buildingName': room.buildingName,
+        'roomName': room.roomName,
+        'roomId': room.roomId,
+        'rawBalance': balance?.balance,
+      });
+    }
+    HomeWidgetService().updateElectricityBalanceCache(list);
   }
 }

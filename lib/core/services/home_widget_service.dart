@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'home_widget_constants.dart';
 
 /// 桌面小组件（Android AppWidget）数据同步服务。
 ///
@@ -18,150 +19,49 @@ import '../../l10n/app_localizations.dart';
 class HomeWidgetService {
   static Future<Map<String, dynamic>> Function(AppLocalizations l10n)? agendaDataBuilder;
   static Future<Map<String, dynamic>> Function(AppLocalizations l10n)? weekDataBuilder;
+  static Future<Map<String, dynamic>> Function(AppLocalizations l10n)? balanceDataBuilder;
 
   static const String agendaJsonKey = 'widget_agenda_json';
   static const String weekJsonKey = 'widget_week_json';
   static const String quickIdsKey = 'widget_quick_ids';
   static const String quickJsonKey = 'widget_quick_json';
+  static const String balanceJsonKey = 'widget_balance_json';
   static const String updatedAtKey = 'widget_updated_at';
+
+  static const double lowElectricityBalanceThreshold = 10.0;
+
+  static String? _cachedCardName;
+  static String? _cachedCardIdSerial;
+  static String? _cachedCardBalance;
+  static bool _cachedHasCardInfo = false;
+  static List<Map<String, dynamic>> _cachedElectricityRooms = const [];
+
+  static String? get cachedCardName => _cachedCardName;
+  static String? get cachedCardIdSerial => _cachedCardIdSerial;
+  static String? get cachedCardBalance => _cachedCardBalance;
+  static bool get cachedHasCardInfo => _cachedHasCardInfo;
+  static List<Map<String, dynamic>> get cachedElectricityRooms =>
+      _cachedElectricityRooms;
 
   static const MethodChannel _channel = MethodChannel('home_widget');
 
   /// 快捷功能独立配置的默认值（4 个，对应 2x2 与长条横排）。
-  static const List<String> defaultQuickIds = [
-    'payment_code',
-    'library',
-    'repairs',
-    'empty_classroom',
-  ];
+  static const List<String> defaultQuickIds =
+      HomeWidgetConstants.defaultQuickIds;
 
   /// 所有可选功能 id（与外观设置共用同一套 id）。
-  static const List<String> allFunctionIds = [
-    'payment_code',
-    'recharge',
-    'ele_recharge',
-    'library',
-    'empty_classroom',
-    'repairs',
-    'sunshine',
-    'ehall',
-    'info_portal',
-    'borrowing_records',
-    'questionnaire',
-    'leave',
-    'gym',
-    'physical_test',
-    'xgxt',
-    'teaching_eval',
-    'score',
-    'exam',
-    'vpn',
-    'campus_card',
-    'bus',
-    'cs_bus',
-    'campus_bus_route',
-    'dormitory',
-  ];
+  static const List<String> allFunctionIds = HomeWidgetConstants.allFunctionIds;
 
   /// 按钮 emoji（保留给「日程 + 快捷」长条组件使用；2x2 快捷组件已改用与 App 一致的矢量图标）。
-  static const Map<String, String> functionEmoji = {
-    'payment_code': '💳',
-    'recharge': '👛',
-    'ele_recharge': '⚡',
-    'library': '📚',
-    'empty_classroom': '🚪',
-    'ehall': '🏛️',
-    'info_portal': '🌐',
-    'borrowing_records': '📖',
-    'repairs': '🛠️',
-    'sunshine': '☀️',
-    'questionnaire': '📋',
-    'leave': '📄',
-    'gym': '🏀',
-    'physical_test': '🏃',
-    'teaching_eval': '📝',
-    'score': '📊',
-    'exam': '📅',
-    'vpn': '🔒',
-    'campus_card': '💰',
-    'bus': '🚌',
-    'cs_bus': '🚏',
-    'campus_bus_route': '🗺️',
-    'xgxt': '🏫',
-    'dormitory': '🛏️',
-  };
+  static const Map<String, String> functionEmoji =
+      HomeWidgetConstants.functionEmoji;
 
   /// 功能配色（与外观设置 _masterPool 一致，原生侧为矢量图标着色）。
-  static const Map<String, int> functionColors = {
-    'sunshine': 0xFF09C489,
-    'ehall': 0xFF1E88E5,
-    'info_portal': 0xFF1976D2,
-    'borrowing_records': 0xFF8D6E63,
-    'questionnaire': 0xFF3476E6,
-    'leave': 0xFF009688,
-    'payment_code': 0xFF00C853,
-    'recharge': 0xFFFF9800,
-    'library': 0xFF795548,
-    'empty_classroom': 0xFF9C27B0,
-    'xgxt': 0xFF3476E6,
-    'repairs': 0xFF607D8B,
-    'gym': 0xFFE91E63,
-    'physical_test': 0xFFFF5722,
-    'teaching_eval': 0xFF00BCD4,
-    'score': 0xFFE63476,
-    'exam': 0xFF5C6BC0,
-    'vpn': 0xFF607D8B,
-    'campus_card': 0xFF008268,
-    'ele_recharge': 0xFFFFEB3B,
-    'bus': 0xFF34E676,
-    'cs_bus': 0xFF2196F3,
-    'campus_bus_route': 0xFF00A86B,
-    'dormitory': 0xFF5C6BC0,
-  };
+  static const Map<String, int> functionColors =
+      HomeWidgetConstants.functionColors;
 
   /// 课程配色（与应用内 [CourseColorUtils] 同一色板，保证小组件与课表日程页同色）。
-  static const List<int> coursePalette = [
-    0xFFEF5350,
-    0xFFE53935,
-    0xFFD32F2F,
-    0xFFEC407A,
-    0xFFD81B60,
-    0xFFC2185B,
-    0xFFAB47BC,
-    0xFF8E24AA,
-    0xFF7B1FA2,
-    0xFF7E57C2,
-    0xFF5E35B1,
-    0xFF512DA8,
-    0xFF5C6BC0,
-    0xFF3949AB,
-    0xFF303F9F,
-    0xFF42A5F5,
-    0xFF1E88E5,
-    0xFF1976D2,
-    0xFF03A9F4,
-    0xFF0288D1,
-    0xFF00BCD4,
-    0xFF0097A7,
-    0xFF26A69A,
-    0xFF00897B,
-    0xFF00796B,
-    0xFF66BB6A,
-    0xFF43A047,
-    0xFF388E3C,
-    0xFF8BC34A,
-    0xFF689F38,
-    0xFFC0CA33,
-    0xFF9E9D24,
-    0xFFFFA000,
-    0xFFFF9800,
-    0xFFFB8C00,
-    0xFFF57C00,
-    0xFFFF7043,
-    0xFFF4511E,
-    0xFFE64A19,
-    0xFF8D6E63,
-  ];
+  static const List<int> coursePalette = HomeWidgetConstants.coursePalette;
 
   static const int homeworkAccent = 0xFFF39C12;
 
@@ -235,6 +135,64 @@ class HomeWidgetService {
     return sorted.take(30).toList();
   }
 
+  /// 判断小组件点击动作是否为受支持的功能跳转。
+  static bool isSupportedWidgetAction(String action) {
+    return allFunctionIds.contains(action) ||
+        action == 'ele_recharge_0' ||
+        action == 'ele_recharge_1';
+  }
+
+  /// 组装校园卡与宿舍电费余额数据（供 2x2 / 4x2 余额小组件使用）。
+  static Map<String, dynamic> buildBalanceMap({
+    required String cardTitle,
+    required String cardSubtitle,
+    required String? cardBalance,
+    required bool hasCardInfo,
+    required String electricityTitle,
+    required String unboundTitle,
+    required String unboundHint,
+    required List<Map<String, dynamic>> rooms,
+  }) {
+    final formattedCardBalance =
+        hasCardInfo && cardBalance != null && cardBalance.isNotEmpty
+            ? '¥$cardBalance'
+            : '¥--';
+
+    final formattedRooms = <Map<String, dynamic>>[];
+    for (final room in rooms.take(2)) {
+      final rawBal = room['rawBalance'] as String?;
+      final parsedBal = rawBal != null ? double.tryParse(rawBal) : null;
+      final balanceText = parsedBal != null
+          ? '¥${parsedBal.toStringAsFixed(2)}'
+          : (rawBal != null && rawBal.isNotEmpty ? '¥$rawBal' : '¥--');
+      final isLow =
+          parsedBal != null && parsedBal <= lowElectricityBalanceThreshold;
+      formattedRooms.add({
+        'slot': room['slot'] ?? 0,
+        'title': room['title'] ?? electricityTitle,
+        'subtitle': room['subtitle'] ?? '',
+        'shortName': room['shortName'] ?? (room['subtitle'] ?? ''),
+        'balanceText': balanceText,
+        'isLow': isLow,
+      });
+    }
+
+    return {
+      'card': {
+        'title': cardTitle,
+        'subtitle': cardSubtitle,
+        'balanceText': formattedCardBalance,
+        'hasInfo': hasCardInfo,
+      },
+      'electricity': {
+        'title': electricityTitle,
+        'unboundTitle': unboundTitle,
+        'unboundHint': unboundHint,
+        'rooms': formattedRooms,
+      },
+    };
+  }
+
   /// 组装快捷功能数据（按传入的 ids 顺序最多取 4 个；少于 4 个不再自动补齐，原生组件上留空）。
   static Map<String, dynamic> buildQuickMap({
     required List<String> ids,
@@ -255,108 +213,14 @@ class HomeWidgetService {
 
   // ---------- 本地化 ----------
 
-  static String functionLabel(AppLocalizations l10n, String id) {
-    switch (id) {
-      case 'sunshine':
-        return l10n.funcSunshine;
-      case 'questionnaire':
-        return l10n.funcQuestionnaire;
-      case 'leave':
-        return l10n.funcLeave;
-      case 'payment_code':
-        return l10n.funcPaymentCode;
-      case 'recharge':
-        return l10n.funcRecharge;
-      case 'library':
-        return l10n.funcLibrary;
-      case 'empty_classroom':
-        return l10n.funcEmptyClassroom;
-      case 'ehall':
-        return l10n.funcEhall;
-      case 'info_portal':
-        return l10n.funcInfoPortal;
-      case 'borrowing_records':
-        return l10n.funcBorrowingRecords;
-      case 'xgxt':
-        return l10n.funcXgxt;
-      case 'repairs':
-        return l10n.funcRepairs;
-      case 'gym':
-        return l10n.funcGym;
-      case 'physical_test':
-        return l10n.funcPhysicalTest;
-      case 'teaching_eval':
-        return l10n.funcTeachingEval;
-      case 'score':
-        return l10n.funcScore;
-      case 'exam':
-        return l10n.examSchedule;
-      case 'vpn':
-        return l10n.funcVpn;
-      case 'campus_card':
-        return l10n.funcCampusCard;
-      case 'ele_recharge':
-        return l10n.funcEleRecharge;
-      case 'bus':
-        return l10n.funcBus;
-      case 'cs_bus':
-        return l10n.funcCsBus;
-      case 'campus_bus_route':
-        return l10n.funcCampusBusRoute;
-      case 'dormitory':
-        return l10n.funcDormitory;
-      default:
-        return id;
-    }
-  }
+  static String functionLabel(AppLocalizations l10n, String id) =>
+      HomeWidgetConstants.functionLabel(l10n, id);
 
-  static String weekdayName(AppLocalizations l10n, int weekday) {
-    switch (weekday) {
-      case DateTime.monday:
-        return l10n.weekdayMon;
-      case DateTime.tuesday:
-        return l10n.weekdayTue;
-      case DateTime.wednesday:
-        return l10n.weekdayWed;
-      case DateTime.thursday:
-        return l10n.weekdayThu;
-      case DateTime.friday:
-        return l10n.weekdayFri;
-      case DateTime.saturday:
-        return l10n.weekdaySat;
-      default:
-        return l10n.weekdaySun;
-    }
-  }
+  static String weekdayName(AppLocalizations l10n, int weekday) =>
+      HomeWidgetConstants.weekdayName(l10n, weekday);
 
-  static String monthName(AppLocalizations l10n, int month) {
-    switch (month) {
-      case 1:
-        return l10n.month1;
-      case 2:
-        return l10n.month2;
-      case 3:
-        return l10n.month3;
-      case 4:
-        return l10n.month4;
-      case 5:
-        return l10n.month5;
-      case 6:
-        return l10n.month6;
-      case 7:
-        return l10n.month7;
-      case 8:
-        return l10n.month8;
-      case 9:
-        return l10n.month9;
-      case 10:
-        return l10n.month10;
-      case 11:
-        return l10n.month11;
-      default:
-        return l10n.month12;
-    }
-  }
+  static String monthName(AppLocalizations l10n, int month) =>
+      HomeWidgetConstants.monthName(l10n, month);
 
   // ---------- 持久化与同步 ----------
 
@@ -449,6 +313,11 @@ class HomeWidgetService {
       final week = await buildWeekData(l10n);
       await sp.setString(weekJsonKey, jsonEncode(week));
 
+      final balance = await buildBalanceData(l10n);
+      if (balance.isNotEmpty) {
+        await sp.setString(balanceJsonKey, jsonEncode(balance));
+      }
+
       await sp.setInt(updatedAtKey, DateTime.now().millisecondsSinceEpoch);
     } catch (e) {
       debugPrint('⚠️ HomeWidget sync failed: $e');
@@ -462,12 +331,58 @@ class HomeWidgetService {
     }
   }
 
+  /// 更新校园卡余额快照并刷新桌面小组件。
+  void updateCardBalanceCache({
+    required String? name,
+    required String? idserial,
+    required String? balance,
+    required bool hasInfo,
+  }) {
+    _cachedCardName = name;
+    _cachedCardIdSerial = idserial;
+    _cachedCardBalance = balance;
+    _cachedHasCardInfo = hasInfo;
+    syncBalance();
+  }
+
+  /// 更新宿舍电费余额快照并刷新桌面小组件。
+  void updateElectricityBalanceCache(List<Map<String, dynamic>> rooms) {
+    _cachedElectricityRooms = List<Map<String, dynamic>>.unmodifiable(rooms);
+    syncBalance();
+  }
+
+  /// 仅同步校园卡与宿舍电费余额数据并通知原生刷新。
+  Future<void> syncBalance({SharedPreferences? prefs}) async {
+    try {
+      final sp = prefs ?? await SharedPreferences.getInstance();
+      final l10n = await _resolveLocalizations(sp);
+      final balance = await buildBalanceData(l10n);
+      if (balance.isNotEmpty) {
+        await sp.setString(balanceJsonKey, jsonEncode(balance));
+        await sp.setInt(updatedAtKey, DateTime.now().millisecondsSinceEpoch);
+      }
+    } catch (e) {
+      debugPrint('⚠️ HomeWidget balance sync failed: $e');
+    }
+    try {
+      await _channel.invokeMethod('updateWidgets', const <String, dynamic>{});
+    } catch (_) {
+      // 原生侧尚未就绪（如桌面暂无小组件）时忽略
+    }
+  }
+
   /// 退出登录时清除小组件的日程数据
   Future<void> clearWidgets() async {
     try {
+      _cachedCardName = null;
+      _cachedCardIdSerial = null;
+      _cachedCardBalance = null;
+      _cachedHasCardInfo = false;
+      _cachedElectricityRooms = const [];
       final sp = await SharedPreferences.getInstance();
       await sp.remove(agendaJsonKey);
       await sp.remove(weekJsonKey);
+      await sp.remove(balanceJsonKey);
       await sp.remove(updatedAtKey);
       await _channel.invokeMethod('updateWidgets', {
         'alarms': <int>[],
@@ -491,12 +406,43 @@ class HomeWidgetService {
     return builder(l10n);
   }
 
+  /// 计算校园卡与宿舍电费余额数据（供 2x2 / 4x2 余额小组件使用，由应用层注入实现）。
+  Future<Map<String, dynamic>> buildBalanceData(AppLocalizations l10n) async {
+    final builder = balanceDataBuilder;
+    if (builder == null) return <String, dynamic>{};
+    return builder(l10n);
+  }
+
   /// 取出原生侧暂存的小组件点击动作（取后即清）。
   Future<String?> consumeInitialWidgetAction() async {
     try {
       return await _channel.invokeMethod<String>('getInitialWidgetAction');
     } catch (_) {
       return null;
+    }
+  }
+
+  /// 当前系统与桌面是否支持程序化添加桌面小组件（Android 8.0+）。
+  Future<bool> isRequestPinWidgetSupported() async {
+    try {
+      final supported =
+          await _channel.invokeMethod<bool>('isRequestPinWidgetSupported');
+      return supported ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 调用系统「添加到主屏幕」弹窗添加指定类型的桌面小组件。
+  Future<bool> requestPinWidget(String widgetType) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>(
+        'requestPinWidget',
+        {'type': widgetType},
+      );
+      return ok ?? false;
+    } catch (_) {
+      return false;
     }
   }
 }

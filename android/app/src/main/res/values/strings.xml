@@ -8,6 +8,15 @@
     <string name="widget_combo_desc">左侧日程右侧快捷的组合组件</string>
     <string name="widget_week_label">本周课表</string>
     <string name="widget_week_desc">以周视图展示本周全部课程</string>
+    <string name="widget_card_balance_label">校园卡余额</string>
+    <string name="widget_card_balance_desc">查看校园卡余额，点击直达充值</string>
+    <string name="widget_electricity_label">宿舍电费</string>
+    <string name="widget_electricity_desc">查看宿舍电费余额，支持双宿舍与低余额标红</string>
+    <string name="widget_balance_combo_label">校园卡 + 宿舍电费</string>
+    <string name="widget_balance_combo_desc">同屏查看校园卡与宿舍电费余额</string>
+    <string name="widget_unbound_dorm_title">未绑定宿舍</string>
+    <string name="widget_unbound_dorm_hint">点击设置宿舍</string>
+    <string name="widget_refresh_desc">刷新余额</string>
     <string name="widget_open_hint">打开 App 同步数据后显示</string>
 
     <!-- 桌面小组件预览虚拟数据 -->
@@ -33,4 +42,10 @@
     <string name="widget_preview_wc_6">计网\n\@信息楼</string>
     <string name="widget_preview_wc_7">思政\n\@文渊楼</string>
     <string name="widget_preview_wc_8">选修课\n\@教3-101</string>
+    <string name="widget_preview_card_balance">¥128.50</string>
+    <string name="widget_preview_card_sub">张三 · 20230001</string>
+    <string name="widget_preview_ele_room_1">12舍 304</string>
+    <string name="widget_preview_ele_bal_1">¥45.20</string>
+    <string name="widget_preview_ele_room_2">8舍 102</string>
+    <string name="widget_preview_ele_bal_2">¥8.50</string>
 </resources>

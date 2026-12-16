@@ -47,6 +47,12 @@ Future<void> openFunctionById(
     case 'ele_recharge':
       requireLogin('/electricity_recharge');
       break;
+    case 'ele_recharge_0':
+      requireLogin('/electricity_recharge', extra: {'initialSlot': 0});
+      break;
+    case 'ele_recharge_1':
+      requireLogin('/electricity_recharge', extra: {'initialSlot': 1});
+      break;
     case 'hot_water':
       requireLogin('/hot_water');
       break;

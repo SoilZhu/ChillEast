@@ -50,6 +50,7 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
 
   Widget _buildBody(AuthState authState, AsyncValue<List<HomeworkModel>> homeworkState) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
@@ -215,20 +216,32 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
   }
 
   Widget _buildEmptyState(IconData icon, String msg) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.3),
-        Center(
-          child: Column(
-            children: [
-              Icon(icon, size: 64, color: Colors.grey[200]),
-              const SizedBox(height: 16),
-              Text(msg, style: TextStyle(color: Colors.grey[400])),
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 64,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  msg,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -476,7 +489,7 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
       isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Theme.of(context).colorScheme.scrim,
+      barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.54),
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) => Container(
           decoration: BoxDecoration(

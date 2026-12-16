@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/platform/platform_info.dart';
 import '../../../core/platform/pwa_install_helper.dart';
+import '../../../core/services/home_widget_service.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../providers/cloud_sync_prompt_controller.dart';
 import '../widgets/cloud_sync_step_page.dart';
@@ -64,11 +65,97 @@ class CloudSyncPromptScreen extends ConsumerStatefulWidget {
 class _CloudSyncPromptScreenState
     extends ConsumerState<CloudSyncPromptScreen> {
   final PageController _pageController = PageController();
+  bool _isPinWidgetSupported = false;
 
   static bool get _showPwaStep => kIsWeb;
   static bool get _showAndroidWidgetStep => AppPlatform.isAndroid;
   static int get _totalSteps =>
       7 + (_showPwaStep ? 1 : 0) + (_showAndroidWidgetStep ? 1 : 0);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_showAndroidWidgetStep) {
+      HomeWidgetService().isRequestPinWidgetSupported().then((supported) {
+        if (mounted && supported != _isPinWidgetSupported) {
+          setState(() => _isPinWidgetSupported = supported);
+        }
+      });
+    }
+  }
+
+  Future<void> _showPinWidgetPicker() async {
+    final l10n = context.l10n;
+    final options = <(String type, String title, String size, IconData icon)>[
+      ('agenda', l10n.todayAgenda, '4×2', Icons.event_note_outlined),
+      ('week', l10n.tabTimetable, '4×4', Icons.calendar_view_week_outlined),
+      ('quick', l10n.quickActions, '2×2', Icons.apps_rounded),
+      (
+        'combo',
+        '${l10n.todayAgenda}和${l10n.quickActions}',
+        '4×2',
+        Icons.dashboard_outlined,
+      ),
+      ('card_balance', l10n.campusCardBalance, '2×2', Icons.credit_card_outlined),
+      ('electricity', l10n.dormitoryElectricity, '2×2', Icons.bolt_outlined),
+      (
+        'balance_combo',
+        '${l10n.campusCardBalance}和${l10n.dormitoryElectricity}',
+        '4×2',
+        Icons.account_balance_wallet_outlined,
+      ),
+    ];
+
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    l10n.homeWidgetPromptTitle,
+                    style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ),
+              ),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: options.length,
+                  itemBuilder: (_, index) {
+                    final item = options[index];
+                    return ListTile(
+                      leading: Icon(item.$4),
+                      title: Text(item.$2),
+                      trailing: Text(
+                        item.$3,
+                        style: Theme.of(sheetCtx).textTheme.bodySmall,
+                      ),
+                      onTap: () => Navigator.of(sheetCtx).pop(item.$1),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (picked == null || !mounted) return;
+    await HomeWidgetService().requestPinWidget(picked);
+    if (mounted) {
+      _nextPage(_totalSteps - 2);
+    }
+  }
 
   @override
   void dispose() {
@@ -294,10 +381,14 @@ class _CloudSyncPromptScreenState
                   title: l10n.homeWidgetPromptTitle,
                   message: l10n.homeWidgetPromptMessage,
                   busy: state.busy,
-                  showSkipButton: false,
-                  enableButtonText: l10n.onboardingNext,
-                  onEnable: () => _nextPage(_totalSteps - 2),
-                  onSkip: () {},
+                  showSkipButton: _isPinWidgetSupported,
+                  showArrowIcon: !_isPinWidgetSupported,
+                  enableButtonText:
+                      _isPinWidgetSupported ? l10n.add : l10n.onboardingNext,
+                  onEnable: _isPinWidgetSupported
+                      ? _showPinWidgetPicker
+                      : () => _nextPage(_totalSteps - 2),
+                  onSkip: () => _nextPage(_totalSteps - 2),
                 ),
               CloudSyncStepPage(
                 imageAsset: 'assets/images/done.webp',

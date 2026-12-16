@@ -2052,5 +2052,29 @@
   "viewMoreCompletedAppeals": "查看更多已办结诉求",
   "hotWaterHistoryDevices": "历史设备",
   "semesterReportBannerTitle": "你的学期回顾已生成",
-  "semesterReportBannerSubtitle": "点击查看本学期的学习与校园足迹"
+  "semesterReportBannerSubtitle": "点击查看本学期的学习与校园足迹",
+  "personalInfoTitle": "个人信息",
+  "academicInfoSection": "学籍信息",
+  "dormitoryInfoSection": "寝室信息",
+  "profileName": "姓名",
+  "profileGender": "性别",
+  "profileBirthDate": "出生日期",
+  "profileAcademy": "学院",
+  "profileMajor": "专业",
+  "profileClass": "班级",
+  "profileGrade": "年级",
+  "profileTrainingLevel": "学历层次",
+  "copiedFieldValue": "{label} 已复制: {value}",
+  "@copiedFieldValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetUnboundDormitory": "未绑定宿舍",
+  "widgetTapToBindDormitory": "点击设置宿舍"
 }

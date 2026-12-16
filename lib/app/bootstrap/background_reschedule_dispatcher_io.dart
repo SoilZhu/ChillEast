@@ -2,7 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 import '../../core/services/background_worker.dart';
+import '../../core/services/home_widget_service.dart';
 import '../../core/services/notification_service.dart';
+import '../app_settings_bootstrap.dart';
+import 'startup_tasks.dart';
 import '../../features/exam/services/exam_notification_scheduler.dart';
 import '../../features/exam/services/exam_storage.dart';
 import '../../features/homework/services/homework_notification_scheduler.dart';
@@ -17,6 +20,10 @@ import '../../features/timetable/services/timetable_storage.dart';
 void rescheduleCallbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     try {
+      if (task == 'refreshWidgetBalance') {
+        final ok = await _refreshWidgetBalanceInBackground();
+        return Future.value(ok);
+      }
       if (task == kRescheduleTaskName || task == kRescheduleTaskUnique) {
         // 后台 isolate 需重新初始化
         try {
@@ -132,4 +139,65 @@ void rescheduleCallbackDispatcher() {
       return Future.value(false);
     }
   });
+}
+
+Future<bool> _refreshWidgetBalanceInBackground() async {
+  try {
+    await initializeNetwork();
+    bootstrapAppSettings();
+
+    final cardGateway = startupCampusApi.campusCard;
+    var cardInfo = await cardGateway.getStoredCardInfo();
+    try {
+      cardInfo = await cardGateway.fetchRechargeInfo();
+    } catch (e) {
+      debugPrint('⚠️ BG campus card refresh failed: $e');
+    }
+
+    final eleGateway = startupCampusApi.electricity;
+    final rooms = await eleGateway.getSavedRooms();
+    final balances = await eleGateway.getSavedBalances();
+    final roomSnapshots = <Map<String, dynamic>>[];
+
+    for (var i = 0; i < rooms.length; i++) {
+      final room = rooms[i];
+      if (room == null) continue;
+      var balance = i < balances.length ? balances[i] : null;
+      try {
+        final latest = await eleGateway.getBalance(
+          areaName: room.areaName,
+          buildingName: room.buildingName,
+          roomId: room.roomId,
+          mertype: room.mertype,
+          slot: i,
+        );
+        balance = latest;
+        await eleGateway.saveSavedBalance(latest, slot: i);
+      } catch (e) {
+        debugPrint('⚠️ BG electricity refresh failed for slot $i: $e');
+      }
+      roomSnapshots.add({
+        'slot': i,
+        'areaName': room.areaName,
+        'buildingName': room.buildingName,
+        'roomName': room.roomName,
+        'roomId': room.roomId,
+        'rawBalance': balance?.balance,
+      });
+    }
+
+    final widgetService = HomeWidgetService();
+    widgetService.updateCardBalanceCache(
+      name: cardInfo?.name,
+      idserial: cardInfo?.idserial,
+      balance: cardInfo?.balance,
+      hasInfo: cardInfo != null,
+    );
+    widgetService.updateElectricityBalanceCache(roomSnapshots);
+    await widgetService.syncBalance();
+    return true;
+  } catch (e) {
+    debugPrint('❌ BG balance refresh failed: $e');
+    return false;
+  }
 }

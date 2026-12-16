@@ -340,4 +340,73 @@ void main() {
       expect(list[1]['room'], '');
     });
   });
+
+  group('buildBalanceMap & isSupportedWidgetAction', () {
+    test('未绑定宿舍且无校园卡缓存时输出占位与提示', () {
+      final map = HomeWidgetService.buildBalanceMap(
+        cardTitle: '校园卡余额',
+        cardSubtitle: '校园卡充值',
+        cardBalance: null,
+        hasCardInfo: false,
+        electricityTitle: '宿舍电费',
+        unboundTitle: '未绑定宿舍',
+        unboundHint: '点击设置宿舍',
+        rooms: const [],
+      );
+      final card = map['card'] as Map<String, dynamic>;
+      expect(card['balanceText'], '¥--');
+      expect(card['hasInfo'], isFalse);
+
+      final ele = map['electricity'] as Map<String, dynamic>;
+      expect(ele['unboundTitle'], '未绑定宿舍');
+      expect(ele['unboundHint'], '点击设置宿舍');
+      expect(ele['rooms'], isEmpty);
+    });
+
+    test('双宿舍场景正确格式化余额并按 <= 10.0 标记低余额', () {
+      final map = HomeWidgetService.buildBalanceMap(
+        cardTitle: '校园卡余额',
+        cardSubtitle: '张三 · 20230001',
+        cardBalance: '128.50',
+        hasCardInfo: true,
+        electricityTitle: '宿舍电费',
+        unboundTitle: '未绑定宿舍',
+        unboundHint: '点击设置宿舍',
+        rooms: const [
+          {
+            'slot': 0,
+            'title': '南校区',
+            'subtitle': '12舍 304',
+            'shortName': '12舍 304',
+            'rawBalance': '10.0',
+          },
+          {
+            'slot': 1,
+            'title': '北校区',
+            'subtitle': '8舍 102',
+            'shortName': '8舍 102',
+            'rawBalance': '45.2',
+          },
+        ],
+      );
+      final card = map['card'] as Map<String, dynamic>;
+      expect(card['balanceText'], '¥128.50');
+      expect(card['hasInfo'], isTrue);
+
+      final rooms = (map['electricity'] as Map)['rooms'] as List;
+      expect(rooms.length, 2);
+      expect(rooms[0]['balanceText'], '¥10.00');
+      expect(rooms[0]['isLow'], isTrue);
+      expect(rooms[1]['balanceText'], '¥45.20');
+      expect(rooms[1]['isLow'], isFalse);
+    });
+
+    test('支持电费槽位跳转动作', () {
+      expect(HomeWidgetService.isSupportedWidgetAction('recharge'), isTrue);
+      expect(HomeWidgetService.isSupportedWidgetAction('ele_recharge'), isTrue);
+      expect(HomeWidgetService.isSupportedWidgetAction('ele_recharge_0'), isTrue);
+      expect(HomeWidgetService.isSupportedWidgetAction('ele_recharge_1'), isTrue);
+      expect(HomeWidgetService.isSupportedWidgetAction('unknown_action'), isFalse);
+    });
+  });
 }

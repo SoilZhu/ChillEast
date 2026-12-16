@@ -25,6 +25,10 @@
 -keep class dev.steenbakker.mobile_scanner.** { *; }
 -keep class com.baseflow.geolocator.** { *; }
 
+# Gson TypeToken（flutter_local_notifications 反序列化定时通知需要保留泛型签名）
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+
 # JNI 原生方法保留
 -keepclasseswithmembernames class * {
     native <methods>;

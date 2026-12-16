@@ -1,44 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../core/utils/l10n_extension.dart';
+import '../../../core/widgets/simple_webview_screen.dart';
 
 class CampusBusMapScreen extends StatelessWidget {
   const CampusBusMapScreen({super.key});
 
+  static const String mapUrl =
+      'https://eastchill-apk.soilzhu.su/pic/campus-bus-map.png';
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      // 深色模式下采用更深沉内敛的深炭灰（比中灰更黑，但非纯黑）
-      backgroundColor: isDark ? const Color(0xFF202225) : Colors.white,
-      appBar: AppBar(
-        title: Text(
-          context.l10n.funcCampusBusRoute,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        elevation: 0,
-        scrolledUnderElevation: 1,
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          return InteractiveViewer(
-            minScale: 0.8,
-            maxScale: 6.0,
-            // 严格限制最大平移范围，防止地图被拖出屏幕视野
-            boundaryMargin: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 32,
-            ),
-            child: Center(
-              child: Image.asset(
-                'assets/images/campus_bus_map.webp',
-                width: constraints.maxWidth,
-                fit: BoxFit.contain,
-              ),
-            ),
-          );
-        },
-      ),
+    return SimpleWebViewScreen(
+      title: context.l10n.funcCampusBusRoute,
+      url: mapUrl,
+      isImage: true,
     );
   }
 }

@@ -3634,4 +3634,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get semesterReportBannerSubtitle =>
       'Tap to explore your study & campus highlights';
+
+  @override
+  String get personalInfoTitle => 'Personal Info';
+
+  @override
+  String get academicInfoSection => 'Academic Info';
+
+  @override
+  String get dormitoryInfoSection => 'Dormitory Info';
+
+  @override
+  String get profileName => 'Name';
+
+  @override
+  String get profileGender => 'Gender';
+
+  @override
+  String get profileBirthDate => 'Date of Birth';
+
+  @override
+  String get profileAcademy => 'College';
+
+  @override
+  String get profileMajor => 'Major';
+
+  @override
+  String get profileClass => 'Class';
+
+  @override
+  String get profileGrade => 'Grade';
+
+  @override
+  String get profileTrainingLevel => 'Education Level';
+
+  @override
+  String copiedFieldValue(String label, String value) {
+    return '$label copied: $value';
+  }
+
+  @override
+  String get widgetUnboundDormitory => 'No Dormitory Bound';
+
+  @override
+  String get widgetTapToBindDormitory => 'Tap to set dormitory';
 }
