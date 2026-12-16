@@ -476,6 +476,7 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
       isScrollControlled: true,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Theme.of(context).colorScheme.scrim,
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) => Container(
           decoration: BoxDecoration(

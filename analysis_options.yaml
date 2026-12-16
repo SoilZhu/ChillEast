@@ -5,6 +5,11 @@ analyzer:
     - "lib/l10n/**"
     - "**/*.g.dart"
     - "**/*.freezed.dart"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - linux/**
 
 linter:
   rules:

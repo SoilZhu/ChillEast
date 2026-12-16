@@ -425,6 +425,12 @@ abstract class AppLocalizations {
   /// **'登录'**
   String get loginButton;
 
+  /// No description provided for @forgotPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'忘记密码？'**
+  String get forgotPassword;
+
   /// No description provided for @funcSunshine.
   ///
   /// In zh, this message translates to:

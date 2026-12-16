@@ -162,6 +162,9 @@ class AppLocalizationsHsn extends AppLocalizations {
   String get loginButton => '赶忙登进来';
 
   @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
   String get funcSunshine => '阳光跑腿';
 
   @override
