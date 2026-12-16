@@ -164,6 +164,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loginButton => 'Se connecter';
 
   @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
   String get funcSunshine => 'Service Sunshine';
 
   @override

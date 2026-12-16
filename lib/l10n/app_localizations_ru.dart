@@ -164,6 +164,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loginButton => 'Войти';
 
   @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
   String get funcSunshine => 'Служба Sunshine';
 
   @override

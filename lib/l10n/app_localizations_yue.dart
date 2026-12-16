@@ -162,6 +162,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get loginButton => '登入';
 
   @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
   String get funcSunshine => '阳光热线';
 
   @override

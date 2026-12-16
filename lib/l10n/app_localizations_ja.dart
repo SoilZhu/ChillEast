@@ -162,6 +162,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get loginButton => 'ログイン';
 
   @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
   String get funcSunshine => 'サンシャインサービス';
 
   @override
