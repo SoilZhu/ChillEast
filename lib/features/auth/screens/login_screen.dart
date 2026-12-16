@@ -244,6 +244,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
               
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: isAuthenticating ? null : () {
+                    context.push('/webview', extra: {
+                      'title': context.l10n.forgotPassword,
+                      'url': 'https://sso.hunau.edu.cn/authn/reset_pwd.html',
+                      'showWebBack': true,
+                    });
+                  },
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    foregroundColor: theme.primaryColor,
+                  ),
+                  child: Text(
+                    context.l10n.forgotPassword,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ),
+
               const SizedBox(height: 16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
