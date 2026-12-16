@@ -225,9 +225,18 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 64, color: Colors.grey[200]),
+                Icon(
+                  icon,
+                  size: 64,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 const SizedBox(height: 16),
-                Text(msg, style: TextStyle(color: Colors.grey[400])),
+                Text(
+                  msg,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
