@@ -249,11 +249,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 alignment: Alignment.centerLeft,
                 child: TextButton(
                   onPressed: isAuthenticating ? null : () {
-                    context.push('/webview', extra: {
-                      'title': context.l10n.forgotPassword,
-                      'url': 'https://sso.hunau.edu.cn/authn/reset_pwd.html',
-                      'showWebBack': true,
-                    });
+                    context.push('/forgot_password');
                   },
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,

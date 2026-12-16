@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/state/auth_state.dart';
+import '../../core/utils/l10n_extension.dart';
 import '../../core/utils/route_utils.dart';
 import '../../core/widgets/update_screen.dart';
 import '../../features/cloudisk/screens/cloud_sync_prompt_screen.dart';
@@ -20,6 +21,7 @@ import '../../features/library/screens/library_seat_screen.dart';
 import '../../features/notice/screens/notice_detail_screen.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
+import '../../features/profile/widgets/legal_document_view.dart';
 import '../../features/questionnaire/models/questionnaire_models.dart';
 import '../../features/questionnaire/screens/questionnaire_detail_screen.dart';
 import '../../features/repairs/screens/repair_detail_screen.dart';
@@ -98,7 +100,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         if (location == '/onboarding' ||
             location == '/login' ||
             location == '/user_agreement' ||
-            location == '/privacy_policy') {
+            location == '/privacy_policy' ||
+            location == '/forgot_password') {
           return null;
         }
         return '/onboarding';
@@ -122,6 +125,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/onboarding',
         name: 'onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/forgot_password',
+        name: 'forgot_password',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideHorizontalPage(
+          key: state.pageKey,
+          child: LegalDocumentView(
+            title: context.l10n.forgotPassword,
+            url: 'https://sso.hunau.edu.cn/authn/reset_pwd.html',
+          ),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
