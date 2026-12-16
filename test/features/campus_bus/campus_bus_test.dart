@@ -65,7 +65,8 @@ void main() {
       expect(find.byType(AppBar), findsOneWidget);
       expect(find.text('校内公交线路'), findsOneWidget);
 
-      // Verify WebView URL is passed to SimpleWebViewScreen
+      // Verify SimpleWebViewScreen is rendered with the expected map URL
+      expect(find.byType(SimpleWebViewScreen), findsOneWidget);
       expect(
         find.text('https://eastchill-apk.soilzhu.su/pic/campus-bus-map.png'),
         findsOneWidget,
