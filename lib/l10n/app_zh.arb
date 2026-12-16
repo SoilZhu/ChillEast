@@ -138,6 +138,7 @@
   "password": "密码",
   "passwordHint": "请输入密码",
   "loginButton": "登录",
+  "forgotPassword": "忘记密码？",
   "funcSunshine": "阳光服务",
   "funcQuestionnaire": "学工问卷",
   "funcLeave": "请假申请",

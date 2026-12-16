@@ -51,6 +51,7 @@
   "password": "Password",
   "passwordHint": "Please enter password",
   "loginButton": "Log In",
+  "forgotPassword": "Forgot password?",
   "funcSunshine": "Sunshine Service",
   "funcQuestionnaire": "Student Questionnaires",
   "funcLeave": "Leave Requests",
