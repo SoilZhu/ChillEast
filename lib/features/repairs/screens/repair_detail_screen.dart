@@ -426,6 +426,7 @@ class _RepairDetailScreenState extends ConsumerState<RepairDetailScreen> {
   }
 
   void _previewImage(RepairAttachment attachment) {
+    final TransformationController transformationController = TransformationController();
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
@@ -435,6 +436,10 @@ class _RepairDetailScreenState extends ConsumerState<RepairDetailScreen> {
           alignment: Alignment.center,
           children: [
             InteractiveViewer(
+              transformationController: transformationController,
+              onInteractionEnd: (_) {
+                // Reset transformation on interaction end if needed or release pointer state
+              },
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: AuthenticatedBxptImage(
@@ -455,13 +460,18 @@ class _RepairDetailScreenState extends ConsumerState<RepairDetailScreen> {
               right: 0,
               child: IconButton(
                 icon: const Icon(Icons.close, color: Colors.white, size: 28),
-                onPressed: () => Navigator.pop(ctx),
+                onPressed: () {
+                  transformationController.value = Matrix4.identity();
+                  Navigator.pop(ctx);
+                },
               ),
             ),
           ],
         ),
       ),
-    );
+    ).then((_) {
+      transformationController.dispose();
+    });
   }
 
   Widget _buildTimelineCard(RepairOrder order, ThemeData theme) {
