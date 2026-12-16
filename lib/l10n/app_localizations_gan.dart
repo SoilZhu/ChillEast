@@ -162,6 +162,9 @@ class AppLocalizationsGan extends AppLocalizations {
   String get loginButton => '登进来';
 
   @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
   String get funcSunshine => '阳光办事';
 
   @override

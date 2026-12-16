@@ -163,6 +163,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get loginButton => 'Entrar';
 
   @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
   String get funcSunshine => 'Serviço Sunshine';
 
   @override
