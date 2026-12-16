@@ -234,6 +234,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           selectedActionId: _selectedActionId,
           onNavigate: onNavigate,
         );
+      case 'feed_weather':
+        return ref.watch(homeWeatherCardBuilderProvider)?.call();
       default:
         return null;
     }

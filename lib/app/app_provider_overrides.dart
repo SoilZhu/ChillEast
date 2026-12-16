@@ -4,6 +4,7 @@ import 'overrides/core_contract_overrides.dart';
 import 'overrides/feature_hook_overrides.dart';
 import 'overrides/home_overrides.dart';
 import 'overrides/profile_overrides.dart';
+import 'overrides/weather_overrides.dart';
 
 export 'overrides/core_contract_overrides.dart'
     show AppCloudBackupHook, appCloudSessionRelogin;
@@ -17,5 +18,6 @@ List<Override> buildAppProviderOverrides() {
     ...buildProfileOverrides(),
     ...buildFeatureHookOverrides(),
     ...buildHomeOverrides(),
+    ...buildWeatherOverrides(),
   ];
 }

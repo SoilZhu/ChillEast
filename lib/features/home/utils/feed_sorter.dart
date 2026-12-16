@@ -5,6 +5,7 @@ class FeedSorter {
     'feed_quick',
     'feed_library',
     'feed_agenda',
+    'feed_weather',
     'feed_homework',
     'feed_leave',
     'feed_repair',
@@ -15,6 +16,7 @@ class FeedSorter {
   static const List<String> baselineWithoutQuick = [
     'feed_library',
     'feed_agenda',
+    'feed_weather',
     'feed_homework',
     'feed_leave',
     'feed_repair',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/home_widget_service.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'appearance_state.dart';
 
 /// Static function/feed pools and default presets for [AppearanceNotifier].
@@ -171,6 +172,11 @@ class AppearanceCatalog {
         label: '今日日程',
         icon: Icons.calendar_today_outlined,
         color: Color(0xFF09C489)),
+    FunctionItem(
+        id: 'feed_weather',
+        label: '天气',
+        icon: Icons.wb_cloudy_outlined,
+        color: AppSemanticColors.light.info),
     const FunctionItem(
         id: 'feed_homework',
         label: '作业',

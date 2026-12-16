@@ -249,6 +249,13 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
           } else {
             items.add(masterItem);
           }
+        } else if (masterItem.id == 'feed_weather') {
+          final agendaIdx = items.indexWhere((e) => e.id == 'feed_agenda');
+          if (agendaIdx != -1) {
+            items.insert(agendaIdx + 1, masterItem);
+          } else {
+            items.add(masterItem);
+          }
         } else {
           items.add(masterItem);
         }

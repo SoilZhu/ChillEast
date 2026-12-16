@@ -4,6 +4,7 @@ import '../../core/mcp/services/mcp_tool_registry_core.dart';
 import '../../core/mcp/tools/memory_tool.dart';
 import '../../core/mcp/tools/open_page_tool.dart';
 import '../../core/mcp/tools/settings_tool.dart';
+import '../../core/contracts/weather_contracts.dart';
 import 'tools/campus_bus_tool.dart';
 import 'tools/campus_card_tool.dart';
 import 'tools/campus_notice_tool.dart';
@@ -24,6 +25,7 @@ import 'tools/sunshine_tool.dart';
 import 'tools/timetable_rule_tool.dart';
 import 'tools/timetable_tool.dart';
 import 'tools/transaction_tool.dart';
+import 'tools/weather_tool.dart';
 import '../../core/services/app_settings_service.dart';
 import '../../core/utils/secure_storage_helper.dart';
 import '../../features/campus_bus/providers/campus_bus_provider.dart';
@@ -76,6 +78,7 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   final dormitoryService = ref.watch(dormitoryServiceProvider);
   final hotWaterService = ref.watch(hotWaterServiceProvider);
   final settingsService = ref.watch(appSettingsServiceProvider);
+  final weatherGateway = ref.watch(weatherGatewayProvider);
 
   final registry = McpToolRegistry();
 
@@ -269,6 +272,9 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
       .register(ClassroomBorrowSubmitTool.create(service: classroomService));
   registry
       .register(ClassroomBorrowRevokeTool.create(service: classroomService));
+
+  // 37. 天气查询（公开官方天气数据）
+  registry.register(WeatherTool.create(gateway: weatherGateway));
 
   return registry;
 }

@@ -28,6 +28,7 @@ import '../../features/repairs/screens/repair_detail_screen.dart';
 import '../../features/timetable/providers/timetable_settings_provider.dart';
 import '../../features/timetable/providers/timetable_status_provider.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
+import '../../features/weather/widgets/weather_card.dart';
 import '../../features/workspace/providers/campus_card_cache_provider.dart';
 import '../../features/workspace/providers/electricity_cache_provider.dart';
 import '../../features/workspace/screens/functions_screen.dart';
@@ -337,6 +338,9 @@ List<Override> buildHomeOverrides() {
       (ref) => (reserveId) => ref
           .read(cachedLibraryReserveProvider.notifier)
           .cancelReservation(reserveId),
+    ),
+    homeWeatherCardBuilderProvider.overrideWith(
+      (ref) => () => const WeatherCard(),
     ),
   ];
 }

@@ -59,6 +59,11 @@ final homeAppearanceConfigProvider = Provider<HomeAppearanceConfig>(
   (ref) => const HomeAppearanceConfig(),
 );
 
+/// Builds the weather feed card without making the home feature import the
+/// weather feature. Wired in `lib/app/overrides/home_overrides.dart`.
+final homeWeatherCardBuilderProvider =
+    Provider<Widget Function()?>((ref) => null);
+
 /// Loads today's/tomorrow's timetable preview courses.
 final homeTimetablePreviewLoaderProvider =
     Provider<Future<HomeTimetablePreviewData> Function()?>((ref) => null);

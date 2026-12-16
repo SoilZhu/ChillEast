@@ -264,6 +264,7 @@ class HomeAppearanceConfig {
       'feed_quick',
       'feed_library',
       'feed_agenda',
+      'feed_weather',
       'feed_homework',
       'feed_leave',
       'feed_repair',
