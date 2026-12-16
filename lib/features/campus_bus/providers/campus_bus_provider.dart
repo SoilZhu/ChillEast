@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
+import '../../../core/utils/coordinate_converter.dart';
 
 enum CampusBusViewMode { both, inner, outer }
 
@@ -108,6 +109,10 @@ final campusBusGatewayProvider = Provider<CampusBusGateway>(
   (ref) => ref.watch(campusApiProvider).campusBus,
 );
 
+final campusBusGeolocatorProvider = Provider<GeolocatorPlatform>(
+  (ref) => GeolocatorPlatform.instance,
+);
+
 final campusBusControllerProvider =
     AutoDisposeNotifierProvider<CampusBusController, CampusBusState>(
   CampusBusController.new,
@@ -118,6 +123,7 @@ class CampusBusController extends AutoDisposeNotifier<CampusBusState> {
   static const _layerKey = 'campus_bus_layer';
 
   late final CampusBusTracker tracker;
+  final Set<int> _seenMovingBusIds = {};
   Timer? _timer;
   bool _busy = false;
   bool _disposed = false;
@@ -202,25 +208,30 @@ class CampusBusController extends AutoDisposeNotifier<CampusBusState> {
 
   Future<void> _resolveDeviceOrigin() async {
     try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
+      final geolocator = ref.read(campusBusGeolocatorProvider);
+      final enabled = await geolocator.isLocationServiceEnabled();
       if (!enabled || _disposed) return;
-      var permission = await Geolocator.checkPermission();
+      var permission = await geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+        permission = await geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever ||
           _disposed) {
         return;
       }
-      final pos = await Geolocator.getCurrentPosition(
+      final pos = await geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
           timeLimit: Duration(seconds: 5),
         ),
       );
       if (_disposed) return;
-      final origin = CampusBusPoint(pos.latitude, pos.longitude);
+      final converted = CoordinateConverter.wgs84ToGcj02(
+        pos.latitude,
+        pos.longitude,
+      );
+      final origin = CampusBusPoint(converted[0], converted[1]);
       // Only adopt device GPS if within ~5km of campus.
       if (CampusBusTracker.distanceMeters(
             origin,
@@ -248,9 +259,18 @@ class CampusBusController extends AutoDisposeNotifier<CampusBusState> {
       final gateway = ref.read(campusBusGatewayProvider);
       final snapshot = await gateway.fetchLiveGps();
       if (_disposed) return;
-      final vehicles = tracker.process(snapshot);
+      final rawVehicles = tracker.process(snapshot);
+      final vehicles = <CampusBusVehicle>[];
+      for (final v in rawVehicles) {
+        if (v.moving) {
+          _seenMovingBusIds.add(v.id);
+          vehicles.add(v);
+        } else if (_seenMovingBusIds.contains(v.id)) {
+          vehicles.add(v);
+        }
+      }
       state = state.copyWith(
-        vehicles: vehicles,
+        vehicles: List<CampusBusVehicle>.unmodifiable(vehicles),
         serviceHours: snapshot.serviceHoursText,
         status: CampusBusFeedStatus.live,
         updatedAt: DateTime.now(),
