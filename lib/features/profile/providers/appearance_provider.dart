@@ -242,14 +242,8 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
         // 快捷功能是后加入的，老用户存档里没有，默认插到最顶部
         if (masterItem.id == 'feed_quick') {
           items.insert(0, masterItem);
-        } else if (masterItem.id == 'feed_homework') {
-          final agendaIdx = items.indexWhere((e) => e.id == 'feed_agenda');
-          if (agendaIdx != -1) {
-            items.insert(agendaIdx + 1, masterItem);
-          } else {
-            items.add(masterItem);
-          }
-        } else if (masterItem.id == 'feed_weather') {
+        } else if (masterItem.id == 'feed_homework' ||
+            masterItem.id == 'feed_weather') {
           final agendaIdx = items.indexWhere((e) => e.id == 'feed_agenda');
           if (agendaIdx != -1) {
             items.insert(agendaIdx + 1, masterItem);
