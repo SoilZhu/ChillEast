@@ -3519,4 +3519,42 @@ class AppLocalizationsHsn extends AppLocalizations {
 
   @override
   String get semesterReportBannerSubtitle => '点击查看本学期的学习与校园足迹';
+
+  @override
+  String get personalInfoTitle => '个人信息';
+
+  @override
+  String get academicInfoSection => '学籍信息';
+
+  @override
+  String get dormitoryInfoSection => '寝室信息';
+
+  @override
+  String get profileName => '姓名';
+
+  @override
+  String get profileGender => '性别';
+
+  @override
+  String get profileBirthDate => '出生日期';
+
+  @override
+  String get profileAcademy => '学院';
+
+  @override
+  String get profileMajor => '专业';
+
+  @override
+  String get profileClass => '班级';
+
+  @override
+  String get profileGrade => '年级';
+
+  @override
+  String get profileTrainingLevel => '学历层次';
+
+  @override
+  String copiedFieldValue(String label, String value) {
+    return '$label 已复制: $value';
+  }
 }

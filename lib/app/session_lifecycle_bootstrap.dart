@@ -7,6 +7,7 @@ import '../core/state/session_lifecycle_registry.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/cloudisk/screens/cloud_sync_prompt_screen.dart';
 import '../features/cloudisk/services/cloud_backup_manager.dart';
+import '../features/dormitory/services/dormitory_service.dart';
 import '../features/exam/providers/exam_provider.dart';
 import '../features/exam/services/exam_storage.dart';
 import '../features/homework/providers/homework_provider.dart';
@@ -14,6 +15,7 @@ import '../features/leave/providers/leave_cache_provider.dart';
 import '../features/library/providers/library_provider.dart';
 import '../features/library/services/library_storage.dart';
 import '../features/notice/providers/notice_provider.dart';
+import '../features/profile/providers/personal_info_provider.dart';
 import '../features/profile/providers/settings_provider.dart';
 import '../features/profile/services/backup_provider_refresh.dart';
 import '../features/questionnaire/providers/questionnaire_cache_provider.dart';
@@ -130,6 +132,13 @@ SessionLifecycleHooks buildSessionLifecycleHooks() {
       SessionCleanupTask(
         name: 'clear library reserves',
         run: (_) => LibraryStorage.clearReserves(),
+      ),
+      SessionCleanupTask(
+        name: 'clear personal & dormitory info cache',
+        run: (ref) async {
+          await ref.read(studentProfileCacheClearerProvider)();
+          await ref.read(dormitoryServiceProvider).clearCache();
+        },
       ),
       SessionCleanupTask(
         name: 'resetOnLogout',

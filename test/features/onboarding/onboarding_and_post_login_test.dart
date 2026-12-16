@@ -16,6 +16,7 @@ import 'package:ChillEast/features/onboarding/providers/onboarding_provider.dart
 import 'package:ChillEast/features/onboarding/screens/onboarding_screen.dart';
 import 'package:ChillEast/features/profile/providers/profile_hooks.dart';
 import 'package:ChillEast/features/profile/providers/settings_provider.dart';
+import 'package:ChillEast/features/profile/screens/profile_more_screen.dart';
 import 'package:ChillEast/features/profile/screens/profile_screen.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';
 
@@ -28,6 +29,10 @@ Widget _buildTestApp({
     routes: [
       GoRoute(path: '/', builder: (_, __) => child),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(
+        path: '/profile_more',
+        builder: (_, __) => const ProfileMoreScreen(),
+      ),
       GoRoute(
         path: '/cloud_sync_prompt',
         builder: (_, __) => const CloudSyncPromptScreen(),
@@ -187,6 +192,10 @@ void main() {
           child: const ProfileScreen(),
         ),
       );
+      await tester.pumpAndSettle();
+
+      expect(find.text('更多'), findsOneWidget);
+      await tester.tap(find.text('更多'));
       await tester.pumpAndSettle();
 
       expect(find.text('开始引导'), findsOneWidget);

@@ -6710,6 +6710,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'点击查看本学期的学习与校园足迹'**
   String get semesterReportBannerSubtitle;
+
+  /// No description provided for @personalInfoTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人信息'**
+  String get personalInfoTitle;
+
+  /// No description provided for @academicInfoSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'学籍信息'**
+  String get academicInfoSection;
+
+  /// No description provided for @dormitoryInfoSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'寝室信息'**
+  String get dormitoryInfoSection;
+
+  /// No description provided for @profileName.
+  ///
+  /// In zh, this message translates to:
+  /// **'姓名'**
+  String get profileName;
+
+  /// No description provided for @profileGender.
+  ///
+  /// In zh, this message translates to:
+  /// **'性别'**
+  String get profileGender;
+
+  /// No description provided for @profileBirthDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'出生日期'**
+  String get profileBirthDate;
+
+  /// No description provided for @profileAcademy.
+  ///
+  /// In zh, this message translates to:
+  /// **'学院'**
+  String get profileAcademy;
+
+  /// No description provided for @profileMajor.
+  ///
+  /// In zh, this message translates to:
+  /// **'专业'**
+  String get profileMajor;
+
+  /// No description provided for @profileClass.
+  ///
+  /// In zh, this message translates to:
+  /// **'班级'**
+  String get profileClass;
+
+  /// No description provided for @profileGrade.
+  ///
+  /// In zh, this message translates to:
+  /// **'年级'**
+  String get profileGrade;
+
+  /// No description provided for @profileTrainingLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'学历层次'**
+  String get profileTrainingLevel;
+
+  /// No description provided for @copiedFieldValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{label} 已复制: {value}'**
+  String copiedFieldValue(String label, String value);
 }
 
 class _AppLocalizationsDelegate

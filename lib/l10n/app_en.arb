@@ -1127,5 +1127,17 @@
   "viewMoreCompletedAppeals": "View More Resolved Appeals",
   "hotWaterHistoryDevices": "Recent Devices",
   "semesterReportBannerTitle": "Your Semester Review is Ready",
-  "semesterReportBannerSubtitle": "Tap to explore your study & campus highlights"
+  "semesterReportBannerSubtitle": "Tap to explore your study & campus highlights",
+  "personalInfoTitle": "Personal Info",
+  "academicInfoSection": "Academic Info",
+  "dormitoryInfoSection": "Dormitory Info",
+  "profileName": "Name",
+  "profileGender": "Gender",
+  "profileBirthDate": "Date of Birth",
+  "profileAcademy": "College",
+  "profileMajor": "Major",
+  "profileClass": "Class",
+  "profileGrade": "Grade",
+  "profileTrainingLevel": "Education Level",
+  "copiedFieldValue": "{label} copied: {value}"
 }
