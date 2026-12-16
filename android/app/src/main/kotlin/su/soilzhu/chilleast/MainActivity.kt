@@ -1,5 +1,8 @@
 package su.soilzhu.chilleast
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import io.flutter.embedding.android.FlutterActivity
@@ -71,6 +74,46 @@ class MainActivity : FlutterActivity() {
                     }
                     "getInitialWidgetAction" ->
                         result.success(consumeWidgetAction())
+                    "isRequestPinWidgetSupported" -> {
+                        val supported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            AppWidgetManager.getInstance(ctx).isRequestPinAppWidgetSupported
+                        } else {
+                            false
+                        }
+                        result.success(supported)
+                    }
+                    "requestPinWidget" -> {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        val manager = AppWidgetManager.getInstance(ctx)
+                        if (!manager.isRequestPinAppWidgetSupported) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        val providerClass: Class<*>? = when (call.argument<String>("type")) {
+                            "agenda" -> AgendaWidgetProvider::class.java
+                            "week" -> WeekWidgetProvider::class.java
+                            "quick" -> QuickWidgetProvider::class.java
+                            "combo" -> ComboWidgetProvider::class.java
+                            "card_balance" -> CardBalanceWidgetProvider::class.java
+                            "electricity" -> ElectricityWidgetProvider::class.java
+                            "balance_combo" -> BalanceComboWidgetProvider::class.java
+                            else -> null
+                        }
+                        if (providerClass == null) {
+                            result.success(false)
+                            return@setMethodCallHandler
+                        }
+                        HomeWidgets.updateAll(ctx)
+                        val ok = manager.requestPinAppWidget(
+                            ComponentName(ctx, providerClass),
+                            null,
+                            null,
+                        )
+                        result.success(ok)
+                    }
                     else -> result.notImplemented()
                 }
             }

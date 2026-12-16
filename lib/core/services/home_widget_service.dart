@@ -632,4 +632,28 @@ class HomeWidgetService {
       return null;
     }
   }
+
+  /// 当前系统与桌面是否支持程序化添加桌面小组件（Android 8.0+）。
+  Future<bool> isRequestPinWidgetSupported() async {
+    try {
+      final supported =
+          await _channel.invokeMethod<bool>('isRequestPinWidgetSupported');
+      return supported ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 调用系统「添加到主屏幕」弹窗添加指定类型的桌面小组件。
+  Future<bool> requestPinWidget(String widgetType) async {
+    try {
+      final ok = await _channel.invokeMethod<bool>(
+        'requestPinWidget',
+        {'type': widgetType},
+      );
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
 }
