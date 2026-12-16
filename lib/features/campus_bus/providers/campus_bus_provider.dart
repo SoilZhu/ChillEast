@@ -109,6 +109,10 @@ final campusBusGatewayProvider = Provider<CampusBusGateway>(
   (ref) => ref.watch(campusApiProvider).campusBus,
 );
 
+final campusBusGeolocatorProvider = Provider<GeolocatorPlatform>(
+  (ref) => GeolocatorPlatform.instance,
+);
+
 final campusBusControllerProvider =
     AutoDisposeNotifierProvider<CampusBusController, CampusBusState>(
   CampusBusController.new,
@@ -204,18 +208,19 @@ class CampusBusController extends AutoDisposeNotifier<CampusBusState> {
 
   Future<void> _resolveDeviceOrigin() async {
     try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
+      final geolocator = ref.read(campusBusGeolocatorProvider);
+      final enabled = await geolocator.isLocationServiceEnabled();
       if (!enabled || _disposed) return;
-      var permission = await Geolocator.checkPermission();
+      var permission = await geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+        permission = await geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever ||
           _disposed) {
         return;
       }
-      final pos = await Geolocator.getCurrentPosition(
+      final pos = await geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
           timeLimit: Duration(seconds: 5),
