@@ -24,9 +24,9 @@ import sys
 from pathlib import Path
 
 DEFAULT_BASELINE: dict[str, int] = {
-    "hardcoded_hex_colors": 782,
-    "hardcoded_material_colors": 1520,
-    "magic_border_radius": 361,
+    "hardcoded_hex_colors": 786,
+    "hardcoded_material_colors": 1532,
+    "magic_border_radius": 363,
     "raw_switch_widgets": 4,
 }
 

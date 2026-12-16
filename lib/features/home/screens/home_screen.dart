@@ -14,6 +14,8 @@ import '../widgets/home_library_seat_section.dart';
 import '../widgets/home_questionnaire_section.dart';
 import '../widgets/home_quick_actions_section.dart';
 import '../widgets/home_repair_section.dart';
+import '../providers/weather_provider.dart';
+import '../widgets/weather_card.dart';
 import '../widgets/home_semester_report_banner.dart';
 import '../widgets/home_timetable_preview_section.dart';
 
@@ -163,6 +165,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return manualOrder;
     }
 
+    final weather = ref.watch(weatherProvider);
     final reserves = ref.watch(homeLibraryReservesProvider).valueOrNull ?? [];
     final leaves = ref.watch(homeLeavesProvider).valueOrNull ?? [];
     final exams = ref.watch(homeExamsProvider).valueOrNull ?? [];
@@ -172,15 +175,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return FeedSorter.sortFeedItems(
       autoSort: true,
       manualOrder: manualOrder,
-      hasLibraryP0: FeedSorter.checkLibraryP0(reserves: reserves),
-      hasLeaveP1: FeedSorter.checkLeaveP1(leaves: leaves),
-      hasAgendaP2: FeedSorter.checkAgendaP2(
+      hasWeatherP0: FeedSorter.checkWeatherP0(weather: weather),
+      hasLibraryP1: FeedSorter.checkLibraryP1(reserves: reserves),
+      hasLeaveP2: FeedSorter.checkLeaveP2(leaves: leaves),
+      hasAgendaP3: FeedSorter.checkAgendaP3(
         courses: _todayCourses,
         exams: exams,
         previewDate: _previewDate,
       ),
-      hasHomeworkP3: FeedSorter.checkHomeworkP3(homeworks: homeworks),
-      hasBalanceP4: FeedSorter.checkBalanceP4(balance: balance),
+      hasHomeworkP4: FeedSorter.checkHomeworkP4(homeworks: homeworks),
+      hasBalanceP5: FeedSorter.checkBalanceP5(balance: balance),
     );
   }
 
@@ -195,6 +199,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onNavigate: onNavigate,
           onNavigateToTab: (index) => _navigateToTab(index),
         );
+      case 'feed_weather':
+        return const WeatherCard();
       case 'feed_library':
         if (!HomeLibrarySeatSection.hasContent(ref)) return null;
         return HomeLibrarySeatSection(onNavigate: onNavigate);

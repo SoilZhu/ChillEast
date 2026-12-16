@@ -1,8 +1,10 @@
 import '../models/home_feed_models.dart';
+import '../models/weather_model.dart';
 
 class FeedSorter {
   static const List<String> defaultFeedOrder = [
     'feed_quick',
+    'feed_weather',
     'feed_library',
     'feed_agenda',
     'feed_homework',
@@ -13,6 +15,7 @@ class FeedSorter {
   ];
 
   static const List<String> baselineWithoutQuick = [
+    'feed_weather',
     'feed_library',
     'feed_agenda',
     'feed_homework',
@@ -26,22 +29,24 @@ class FeedSorter {
   static List<String> sortFeedItems({
     required bool autoSort,
     required List<String> manualOrder,
-    required bool hasLibraryP0,
-    required bool hasLeaveP1,
-    required bool hasAgendaP2,
-    required bool hasHomeworkP3,
-    required bool hasBalanceP4,
+    required bool hasWeatherP0,
+    required bool hasLibraryP1,
+    required bool hasLeaveP2,
+    required bool hasAgendaP3,
+    required bool hasHomeworkP4,
+    required bool hasBalanceP5,
   }) {
     if (!autoSort) {
       return manualOrder;
     }
 
     final boosted = <MapEntry<String, int>>[];
-    if (hasLibraryP0) boosted.add(const MapEntry('feed_library', 0));
-    if (hasLeaveP1) boosted.add(const MapEntry('feed_leave', 1));
-    if (hasAgendaP2) boosted.add(const MapEntry('feed_agenda', 2));
-    if (hasHomeworkP3) boosted.add(const MapEntry('feed_homework', 3));
-    if (hasBalanceP4) boosted.add(const MapEntry('feed_balance', 4));
+    if (hasWeatherP0) boosted.add(const MapEntry('feed_weather', 0));
+    if (hasLibraryP1) boosted.add(const MapEntry('feed_library', 1));
+    if (hasLeaveP2) boosted.add(const MapEntry('feed_leave', 2));
+    if (hasAgendaP3) boosted.add(const MapEntry('feed_agenda', 3));
+    if (hasHomeworkP4) boosted.add(const MapEntry('feed_homework', 4));
+    if (hasBalanceP5) boosted.add(const MapEntry('feed_balance', 5));
 
     boosted.sort((a, b) => a.value.compareTo(b.value));
     final boostedIds = boosted.map((e) => e.key).toList();
@@ -53,8 +58,15 @@ class FeedSorter {
     return ['feed_quick', ...boostedIds, ...remaining];
   }
 
-  /// 规则 1: 如果当前时间是图书馆被预约时间的前10分钟-后20分钟，则优先级为 p0
-  static bool checkLibraryP0({
+  /// 规则 0: 如果即将下雨（分钟级预报）或有灾害天气预警，天气权重最高为 p0
+  static bool checkWeatherP0({
+    required WeatherData weather,
+  }) {
+    return weather.hasAlert || weather.isRaining || weather.isRainSoon;
+  }
+
+  /// 规则 1: 如果当前时间是图书馆被预约时间的前10分钟-后20分钟，则优先级为 p1
+  static bool checkLibraryP1({
     required List<HomeLibraryReserveItem> reserves,
     DateTime? currentTime,
   }) {
@@ -71,8 +83,8 @@ class FeedSorter {
     return false;
   }
 
-  /// 规则 2: 如果当前时间是有请假申请通过，并且在结束时间前，则优先级为 p1
-  static bool checkLeaveP1({
+  /// 规则 2: 如果当前时间是有请假申请通过，并且在结束时间前，则优先级为 p2
+  static bool checkLeaveP2({
     required List<HomeLeaveItem> leaves,
     DateTime? currentTime,
   }) {
@@ -90,8 +102,8 @@ class FeedSorter {
     return false;
   }
 
-  /// 规则 3: 如果当前时间是上课/考试前60分钟，日程放在这里的优先级是 p2
-  static bool checkAgendaP2({
+  /// 规则 3: 如果当前时间是上课/考试前60分钟，日程放在这里的优先级是 p3
+  static bool checkAgendaP3({
     required List<HomeCourseItem> courses,
     required List<HomeExamItem> exams,
     DateTime? previewDate,
@@ -134,8 +146,8 @@ class FeedSorter {
     return false;
   }
 
-  /// 规则 4: 如果当前时间是作业截止前48小时，作业放在这里的优先级是 p3
-  static bool checkHomeworkP3({
+  /// 规则 4: 如果当前时间是作业截止前48小时，作业放在这里的优先级是 p4
+  static bool checkHomeworkP4({
     required List<HomeHomeworkItem> homeworks,
     DateTime? currentTime,
   }) {
@@ -150,8 +162,8 @@ class FeedSorter {
     return false;
   }
 
-  /// 规则 5: 如果电费余额<=10，那么余额卡片放在这里的优先级是 p4
-  static bool checkBalanceP4({
+  /// 规则 5: 如果电费余额<=10，那么余额卡片放在这里的优先级是 p5
+  static bool checkBalanceP5({
     required HomeBalanceData balance,
   }) {
     final val = balance.electricityBalance;

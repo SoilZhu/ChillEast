@@ -262,6 +262,7 @@ class HomeAppearanceConfig {
   const HomeAppearanceConfig({
     this.feedOrder = const [
       'feed_quick',
+      'feed_weather',
       'feed_library',
       'feed_agenda',
       'feed_homework',
