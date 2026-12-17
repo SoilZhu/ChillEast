@@ -9,6 +9,7 @@ import '../../core/network/cookie_manager.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/network/server_api_client.dart';
 import '../../core/services/app_settings_service.dart';
+import '../../core/state/campus_proxy_provider.dart';
 import '../../core/state/session_lifecycle_registry.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/cloudisk/services/cloud_backup_manager.dart';
@@ -92,6 +93,7 @@ List<Override> buildCoreContractOverrides() {
   return [
     // Network & core API singletons initialized during AppBootstrap
     serverApiClientProvider.overrideWithValue(startupServerClient),
+    webVpnProxyControllerProvider.overrideWithValue(startupProxyController),
     campusApiProvider.overrideWithValue(startupCampusApi),
     appCookieManagerProvider.overrideWithValue(startupCookieManager),
     dioClientProvider.overrideWithValue(startupDioClient),

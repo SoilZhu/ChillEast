@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/router/app_navigator.dart';
+import '../../../core/state/campus_proxy_provider.dart';
 import '../../../core/state/locale_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/embedded_detail_pane.dart';
+import 'campus_proxy_settings_screen.dart';
 import 'notification_settings_screen.dart';
 import 'appearance_settings_screen.dart';
 import 'button_reorder_screen.dart';
@@ -143,6 +145,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       orElse: () => LocaleNotifier.supportedLanguages.first,
     );
     final currentLanguageLabel = currentOption.getLocalizedName(context);
+    final currentProxyMode = ref.watch(campusProxyModeProvider);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -263,6 +266,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               context,
               const DataSyncSettingsScreen(),
               key: 'data_sync_settings',
+              isLargeScreen: isLargeScreen,
+            ),
+          ),
+          _buildSettingItem(
+            context,
+            icon: Icons.vpn_lock_outlined,
+            title: '校内网络代理',
+            isSelected:
+                isLargeScreen && _selectedSettingKey == 'campus_proxy_settings',
+            isLargeScreen: isLargeScreen,
+            trailing: Text(
+              CampusProxySettingsScreen.labelForMode(currentProxyMode),
+              style: TextStyle(
+                fontSize: 14,
+                color: isDark ? Colors.white70 : const Color(0xFF5F6368),
+              ),
+            ),
+            onTap: () => _safeNavigate(
+              context,
+              const CampusProxySettingsScreen(),
+              key: 'campus_proxy_settings',
               isLargeScreen: isLargeScreen,
             ),
           ),

@@ -104,6 +104,9 @@ final core.ServerApiClient startupServerClient = core.ServerApiClient(
   logger: appCampusLogger,
 );
 
+final core.WebVpnProxyController startupProxyController =
+    core.WebVpnProxyController(logger: appCampusLogger);
+
 final core.CampusApi startupCampusApi = kIsWeb
     ? core.ServerCampusApi(
         serverClient: startupServerClient,
@@ -116,10 +119,14 @@ final core.CampusApi startupCampusApi = kIsWeb
         keyValueStore:
             const LocalKeyValueStoreAdapter(SharedPreferencesKeyValueStore()),
         authGateway: core.HunauAuthGateway(
-          clientFactory: (jar) =>
-              core.CampusHttpClient(cookieJar: jar, logger: appCampusLogger),
+          clientFactory: (jar) => core.CampusHttpClient(
+            cookieJar: jar,
+            logger: appCampusLogger,
+            proxyController: startupProxyController,
+          ),
         ),
         credentialStore: SecureStorageCredentialStore(SecureStorageHelper()),
+        proxyController: startupProxyController,
         logger: appCampusLogger,
       );
 
@@ -137,6 +144,13 @@ final DioClient startupDioClient = DioClient(
 /// 初始化网络客户端；失败只告警，不阻塞启动。
 Future<void> initializeNetwork() async {
   try {
+    final savedProxyMode = await const SharedPreferencesKeyValueStore()
+        .getString('campus_proxy_mode');
+    if (savedProxyMode != null && savedProxyMode.isNotEmpty) {
+      startupProxyController.setMode(
+        core.CampusProxyMode.fromStorage(savedProxyMode),
+      );
+    }
     await startupDioClient.initialize().timeout(const Duration(seconds: 5));
   } catch (e) {
     debugPrint('⚠️ Network initialization failed: $e');
