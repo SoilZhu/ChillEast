@@ -117,13 +117,17 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return '/onboarding';
       }
 
-      if (location == '/splash' || location == '/onboarding') {
+      if (location == '/' || location == '/splash' || location == '/onboarding') {
         return '/home';
       }
 
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/',
+        redirect: (_, __) => '/home',
+      ),
       GoRoute(
         path: '/splash',
         name: 'splash',
