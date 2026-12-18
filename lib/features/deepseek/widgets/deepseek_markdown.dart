@@ -138,6 +138,15 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
   bool isBlockElement() => true;
 
   @override
+  Widget? visitText(md.Text text, TextStyle? preferredStyle) {
+    // Work around flutter_markdown 0.7.7+1 leaving _inlines non-empty when a
+    // custom block builder for <pre> returns null from visitText: returning a
+    // placeholder lets _addAnonymousBlockIfNeeded clear _inlines before
+    // visitElementAfterWithContext replaces the block with _CodeBlockCard.
+    return const SizedBox.shrink();
+  }
+
+  @override
   Widget? visitElementAfterWithContext(
     BuildContext context,
     md.Element element,

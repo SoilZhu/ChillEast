@@ -172,7 +172,7 @@ const Map<String, AppNavPageInfo> appNavPages = {
   ),
   'deepseek': AppNavPageInfo(
     id: 'deepseek',
-    title: 'DeepSeek',
+    title: '湘农 DeepSeek',
     description: '湖南农业大学校园 DeepSeek AI 对话助手',
   ),
   'xgxt': AppNavPageInfo(

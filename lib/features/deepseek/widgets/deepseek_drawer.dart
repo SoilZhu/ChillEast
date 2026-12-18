@@ -102,7 +102,7 @@ class _DeepSeekDrawerState extends ConsumerState<DeepSeekDrawer> {
                           children: [
                             Expanded(
                               child: Text(
-                                'DeepSeek',
+                                '湘农 DeepSeek',
                                 style: textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.w500,
                                 ),

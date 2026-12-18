@@ -85,7 +85,7 @@ class AppearanceCatalog {
         color: Color(0xFF5C6BC0)),
     const FunctionItem(
         id: 'deepseek',
-        label: 'DeepSeek',
+        label: '湘农 DeepSeek',
         icon: Icons.auto_awesome_outlined,
         svgAsset: 'assets/images/deepseek_icon.svg',
         color: Color(0xFF4F46E5)),

@@ -52,7 +52,24 @@ void main() {
           id: 'm$i',
           conversationId: 'c1',
           query: 'Question $i about Flutter layout',
-          answer: 'Simple answer $i\n\n' * 10,
+          answer: '''
+# Heading $i
+
+Here is some **bold** text and `inline code`.
+
+- Item 1
+- Item 2
+
+```dart
+void main() {
+  print('hello from message $i');
+}
+```
+
+| Col A | Col B |
+| ----- | ----- |
+| 1     | 2     |
+''',
           createdAt: 1700000000 + i,
         ),
       );

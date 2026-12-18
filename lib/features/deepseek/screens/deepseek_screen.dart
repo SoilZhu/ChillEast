@@ -41,7 +41,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
 
   final List<_ChatTurn> _turns = [];
   String _conversationId = '';
-  String _conversationTitle = 'DeepSeek';
+  String _conversationTitle = '湘农 DeepSeek';
   String? _lastMessageId;
   String? _currentTaskId;
   bool _isStreaming = false;
@@ -80,7 +80,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
     setState(() {
       _turns.clear();
       _conversationId = '';
-      _conversationTitle = 'DeepSeek';
+      _conversationTitle = '湘农 DeepSeek';
       _lastMessageId = null;
       _currentTaskId = null;
       _isStreaming = false;
@@ -495,7 +495,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
                           keyboardType: TextInputType.multiline,
                           textInputAction: TextInputAction.newline,
                           decoration: const InputDecoration(
-                            hintText: '问问 DeepSeek',
+                            hintText: '问问 湘农 DeepSeek',
                             filled: false,
                             fillColor: Colors.transparent,
                             border: InputBorder.none,
@@ -640,7 +640,7 @@ class _GeminiTurnWidget extends StatelessWidget {
             if (isLast) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'DeepSeek 是一款 AI 工具，其回答未必正确无误。',
+                '湘农 DeepSeek 是一款 AI 工具，其回答未必正确无误。',
                 style: textTheme.bodySmall?.copyWith(
                   color: cs.onSurfaceVariant,
                 ),

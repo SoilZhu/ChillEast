@@ -193,7 +193,7 @@ extension FunctionItemLocalization on FunctionItem {
       case 'email_apply':
         return '邮箱申请';
       case 'deepseek':
-        return 'DeepSeek';
+        return '湘农 DeepSeek';
       case 'vpn':
         return l10n.funcVpn;
       case 'campus_card':
