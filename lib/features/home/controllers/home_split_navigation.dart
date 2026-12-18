@@ -61,7 +61,6 @@ class HomeResponsiveFeedLayout extends ConsumerWidget {
 
     if (isMultiColumn) {
       if (embeddedScreen != null) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, result) {
@@ -92,9 +91,7 @@ class HomeResponsiveFeedLayout extends ConsumerWidget {
                 VerticalDivider(
                   width: 16,
                   thickness: 0.5,
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : const Color(0x1A000000),
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
                 Expanded(
                   child: EmbeddedDetailPane(

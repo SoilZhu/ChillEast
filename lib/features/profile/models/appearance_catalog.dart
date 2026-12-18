@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/home_widget_service.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'appearance_state.dart';
 
 /// Static function/feed pools and default presets for [AppearanceNotifier].
@@ -77,18 +78,18 @@ class AppearanceCatalog {
         id: 'jwxt',
         label: '教务系统',
         icon: Icons.school_outlined,
-        color: Color(0xFF009688)),
+        color: AppPalette.jwxt),
     const FunctionItem(
         id: 'email_apply',
         label: '邮箱申请',
         icon: Icons.mark_email_unread_outlined,
-        color: Color(0xFF5C6BC0)),
+        color: AppPalette.emailApply),
     const FunctionItem(
         id: 'deepseek',
         label: '湘农 DeepSeek',
         icon: Icons.auto_awesome_outlined,
         svgAsset: 'assets/images/deepseek_icon.svg',
-        color: Color(0xFF4F46E5)),
+        color: AppPalette.deepseek),
     const FunctionItem(
         id: 'repairs',
         label: '报修平台',

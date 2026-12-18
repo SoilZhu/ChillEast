@@ -32,7 +32,7 @@ class CampusProxySettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cs = Theme.of(context).colorScheme;
     final currentMode = ref.watch(campusProxyModeProvider);
     final primaryColor = Theme.of(context).primaryColor;
 
@@ -44,12 +44,12 @@ class CampusProxySettingsScreen extends ConsumerWidget {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          color: isDark ? Colors.white : const Color(0xFF202124),
+          color: cs.onSurface,
           fontSize: 18,
           fontWeight: FontWeight.bold,
         ),
         iconTheme: IconThemeData(
-          color: isDark ? Colors.white : Colors.black87,
+          color: cs.onSurface,
         ),
       ),
       body: ListView(
@@ -64,9 +64,7 @@ class CampusProxySettingsScreen extends ConsumerWidget {
                   fontWeight: currentMode == mode
                       ? FontWeight.w600
                       : FontWeight.normal,
-                  color: currentMode == mode
-                      ? primaryColor
-                      : (isDark ? Colors.white : const Color(0xFF202124)),
+                  color: currentMode == mode ? primaryColor : cs.onSurface,
                 ),
               ),
               subtitle: Padding(
@@ -75,7 +73,7 @@ class CampusProxySettingsScreen extends ConsumerWidget {
                   descriptionForMode(mode),
                   style: TextStyle(
                     fontSize: 13,
-                    color: isDark ? Colors.white60 : const Color(0xFF5F6368),
+                    color: cs.onSurfaceVariant,
                   ),
                 ),
               ),

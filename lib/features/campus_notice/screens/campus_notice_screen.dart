@@ -174,7 +174,7 @@ class _CampusNoticeScreenState extends ConsumerState<CampusNoticeScreen> {
                           state.searchQuery.isNotEmpty ? '没有匹配的公告' : '暂无公告',
                           style: TextStyle(
                             fontSize: 14,
-                            color: isDark ? Colors.white38 : Colors.grey,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -212,7 +212,7 @@ class _CampusNoticeScreenState extends ConsumerState<CampusNoticeScreen> {
                             '没有更多公告了',
                             style: TextStyle(
                               fontSize: 13,
-                              color: isDark ? Colors.white38 : Colors.grey[600],
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),

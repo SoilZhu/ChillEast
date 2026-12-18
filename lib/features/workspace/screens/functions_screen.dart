@@ -174,7 +174,6 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         _buildFunctionsList(context, config, visibleGroups, isLoggedIn);
 
     if (isLargeScreen && _embeddedScreen != null) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
       return PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, result) {
@@ -195,9 +194,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             VerticalDivider(
               width: 1,
               thickness: 0.5,
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : const Color(0x1A000000),
+              color: Theme.of(context).colorScheme.outlineVariant,
             ),
             Expanded(
               flex: 1,

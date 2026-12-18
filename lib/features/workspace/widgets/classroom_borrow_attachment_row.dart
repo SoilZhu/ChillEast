@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 class ClassroomBorrowAttachmentRow extends StatelessWidget {
@@ -19,6 +20,7 @@ class ClassroomBorrowAttachmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
@@ -27,9 +29,8 @@ class ClassroomBorrowAttachmentRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13,
-              color: attachmentName != null
-                  ? (isDark ? Colors.white : const Color(0xFF222222))
-                  : (isDark ? Colors.white60 : Colors.black54),
+              color:
+                  attachmentName != null ? cs.onSurface : cs.onSurfaceVariant,
             ),
           ),
         ),
@@ -42,7 +43,7 @@ class ClassroomBorrowAttachmentRow extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(0, 36),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppRadius.button,
             ),
           ),
           onPressed: onPick,

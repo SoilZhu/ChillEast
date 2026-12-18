@@ -6,6 +6,7 @@ import 'package:chilleast_core/chilleast_core.dart';
 import '../models/timetable_agenda_item.dart';
 import '../utils/course_color_utils.dart';
 import '../utils/date_calculator.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// Scrollable agenda list displaying courses, exams, and pending homework
@@ -270,13 +271,14 @@ class TimetableAgendaView extends ConsumerWidget {
         ? (title.isNotEmpty && title != course ? '$course · $title' : course)
         : title;
 
+    final danger = context.appColors.danger;
     return _buildAgendaNoticeCard(
       context: context,
       item: item,
       icon: Icons.quiz_outlined,
-      accentColor: const Color(0xFFE53935),
-      lightBackground: const Color(0xFFFFEBEE),
-      darkBackground: const Color(0xFF382326),
+      accentColor: danger,
+      lightBackground: danger.withValues(alpha: 0.08),
+      darkBackground: danger.withValues(alpha: 0.16),
       title: displayTitle,
       subtitle: timeLocation,
     );
@@ -316,13 +318,14 @@ class TimetableAgendaView extends ConsumerWidget {
     final deadlineText =
         '${context.l10n.deadlinePrefix} ${item.time != null ? DateFormat('HH:mm').format(item.time!) : context.l10n.noDeadline}';
 
+    final warning = context.appColors.warning;
     return _buildAgendaNoticeCard(
       context: context,
       item: item,
       icon: Icons.assignment_late_outlined,
-      accentColor: const Color(0xFFF39C12),
-      lightBackground: const Color(0xFFFFF9E6),
-      darkBackground: const Color(0xFF3D3D29),
+      accentColor: warning,
+      lightBackground: warning.withValues(alpha: 0.10),
+      darkBackground: warning.withValues(alpha: 0.16),
       title: displayTitle,
       subtitle: deadlineText,
     );
@@ -380,7 +383,7 @@ class TimetableAgendaView extends ConsumerWidget {
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       height: 1.2,
-                      color: isDark ? Colors.white : const Color(0xFF2D3436),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -390,7 +393,7 @@ class TimetableAgendaView extends ConsumerWidget {
                     subtitle,
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? Colors.white70 : const Color(0xFF7F8C8D),
+                      color: context.appColors.textMuted,
                     ),
                   ),
                 ],

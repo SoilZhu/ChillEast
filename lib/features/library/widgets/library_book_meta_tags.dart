@@ -1,6 +1,7 @@
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 class LibraryBookMetaTags extends StatelessWidget {
@@ -15,28 +16,27 @@ class LibraryBookMetaTags extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final neutralBg = isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : const Color(0xFFF2F3F5);
-    final neutralText = isDark ? Colors.white54 : Colors.grey[600];
+    final colors = context.appColors;
+    final neutralBg = colors.surfaceSubtle;
+    final neutralText = colors.textMuted;
 
     return Wrap(
-      spacing: 8,
+      spacing: AppSpacing.sm,
       runSpacing: 6,
       children: [
         if (book.callNumber.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFF09C489).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(4),
+              color: colors.brandPrimary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               '${context.l10n.callNumber}: ${book.callNumber}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF09C489),
+                color: colors.brandPrimary,
               ),
             ),
           ),
@@ -45,7 +45,7 @@ class LibraryBookMetaTags extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
               color: neutralBg,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               'ISBN: ${book.isbn}',
@@ -57,7 +57,7 @@ class LibraryBookMetaTags extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
               color: neutralBg,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Text(
               book.publishYear,

@@ -42,9 +42,7 @@ class WeeklyCalendarDayHeaderCell extends StatelessWidget {
                 fontSize: 12,
                 color: isToday
                     ? Theme.of(context).primaryColor
-                    : (Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white60
-                        : const Color(0xFF636E72)),
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -64,10 +62,8 @@ class WeeklyCalendarDayHeaderCell extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   color: isToday
-                      ? Colors.white
-                      : (Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white
-                          : const Color(0xFF2D3436)),
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurface,
                   fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
                 ),
               ),

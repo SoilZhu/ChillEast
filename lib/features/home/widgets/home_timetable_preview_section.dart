@@ -222,7 +222,7 @@ class HomeExamTaskCard extends StatelessWidget {
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       height: 1.2,
-                      color: isDark ? Colors.white : const Color(0xFF2D3436),
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

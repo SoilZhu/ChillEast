@@ -249,9 +249,9 @@ class _HomeQuickActionsSectionState
                 height: 6,
                 decoration: BoxDecoration(
                   color: active
-                      ? const Color(0xFF09C489)
-                      : (isDark ? Colors.white24 : Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(3),
+                      ? context.appColors.brandPrimary
+                      : context.appColors.borderSubtle,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
               ),
             ),

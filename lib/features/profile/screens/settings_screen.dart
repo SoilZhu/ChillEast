@@ -178,7 +178,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               currentLanguageLabel,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.white70 : const Color(0xFF5F6368),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             onTap: () => _safeNavigate(
@@ -280,7 +280,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               CampusProxySettingsScreen.labelForMode(currentProxyMode),
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.white70 : const Color(0xFF5F6368),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             onTap: () => _safeNavigate(
