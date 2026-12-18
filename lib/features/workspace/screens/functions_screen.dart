@@ -470,6 +470,11 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       case 'exam':
         _navigateToRoute('/exam', id: id);
         break;
+      case 'jwxt':
+        isLoggedIn
+            ? _navigateToRoute('/jwxt', id: id)
+            : _showLoginDialog();
+        break;
       case 'vpn':
         _navigateToRoute('/vpn', id: id);
         break;

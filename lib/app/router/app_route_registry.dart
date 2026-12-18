@@ -22,6 +22,7 @@ import '../../features/profile/screens/button_reorder_screen.dart';
 import '../../features/profile/screens/data_sync_settings_screen.dart';
 import '../../features/profile/screens/help_feedback_screen.dart';
 import '../../features/profile/screens/language_settings_screen.dart';
+import '../../features/jwxt/screens/jwxt_screen.dart';
 import '../../features/profile/screens/notification_settings_screen.dart';
 import '../../features/profile/screens/oss_licenses_screen.dart';
 import '../../features/profile/screens/privacy_policy_screen.dart';
@@ -164,6 +165,8 @@ class AppRouteRegistry {
         );
       case 'vpn':
         return const VpnConverterScreen();
+      case 'jwxt':
+        return const JwxtScreen();
       case 'xgxt':
         return const WebViewDetailScreen(
           title: '学工系统',
