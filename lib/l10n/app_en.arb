@@ -285,6 +285,8 @@
   "tabAgenda": "Agenda",
   "tabWeek": "Week",
   "adjustTimetable": "Adjust Timetable",
+  "switchToThreeDayView": "Switch to 3-day view",
+  "switchToSevenDayView": "Switch to 7-day view",
   "backToToday": "Today",
   "refreshTimetable": "Refresh Timetable",
   "timetableSettings": "Timetable Settings",

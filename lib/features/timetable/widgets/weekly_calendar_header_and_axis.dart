@@ -5,13 +5,15 @@ import '../services/course_reminder_storage.dart';
 import '../utils/course_color_utils.dart';
 import '../../../core/utils/l10n_extension.dart';
 
-/// 周视图星期标题行
-class WeeklyCalendarHeader extends StatelessWidget {
-  final DateTime weekMonday;
+/// 周视图单个日期表头单元格
+class WeeklyCalendarDayHeaderCell extends StatelessWidget {
+  final DateTime date;
+  final bool isToday;
 
-  const WeeklyCalendarHeader({
+  const WeeklyCalendarDayHeaderCell({
     super.key,
-    required this.weekMonday,
+    required this.date,
+    required this.isToday,
   });
 
   @override
@@ -25,6 +27,214 @@ class WeeklyCalendarHeader extends StatelessWidget {
       context.l10n.weekdaySat,
       context.l10n.weekdaySun,
     ];
+
+    return SizedBox(
+      height: 60,
+      child: ColoredBox(
+        color: Theme.of(context).appBarTheme.backgroundColor ??
+            Theme.of(context).scaffoldBackgroundColor,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              weekdays[date.weekday - 1],
+              style: TextStyle(
+                fontSize: 12,
+                color: isToday
+                    ? Theme.of(context).primaryColor
+                    : (Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white60
+                        : const Color(0xFF636E72)),
+                fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isToday
+                    ? Theme.of(context).primaryColor
+                    : Colors.transparent,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '${date.day}',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isToday
+                      ? Colors.white
+                      : (Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : const Color(0xFF2D3436)),
+                  fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 3天视图自定义滚动物理效果：
+/// - 慢速滑动（|velocity| < velocityThreshold）按 1 天对齐
+/// - 正常/快速滑动（|velocity| >= velocityThreshold）按 3 天步进，
+///   起点随当前位置动态偏移，因此 1 天滑动会影响后续 3 天窗口。
+class ThreeDayScrollPhysics extends ScrollPhysics {
+  final double dayWidth;
+  final double velocityThreshold;
+
+  const ThreeDayScrollPhysics({
+    required this.dayWidth,
+    this.velocityThreshold = 400.0,
+    super.parent,
+  });
+
+  @override
+  ThreeDayScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return ThreeDayScrollPhysics(
+      dayWidth: dayWidth,
+      velocityThreshold: velocityThreshold,
+      parent: buildParent(ancestor),
+    );
+  }
+
+  /// 计算释放后的目标偏移量（公开以便单元测试）
+  double computeTargetPixels(ScrollMetrics position, double velocity) {
+    if (dayWidth <= 0) return position.pixels;
+    final currentDay = position.pixels / dayWidth;
+    final maxDay = (position.maxScrollExtent / dayWidth).round();
+
+    int targetDay;
+    if (velocity >= velocityThreshold) {
+      targetDay = currentDay.floor() + 3;
+    } else if (velocity <= -velocityThreshold) {
+      targetDay = currentDay.ceil() - 3;
+    } else {
+      targetDay = currentDay.round();
+    }
+
+    targetDay = targetDay.clamp(0, maxDay < 0 ? 0 : maxDay);
+    return targetDay * dayWidth;
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if ((velocity <= 0.0 && position.pixels <= position.minScrollExtent) ||
+        (velocity >= 0.0 && position.pixels >= position.maxScrollExtent)) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+
+    final Tolerance tolerance = toleranceFor(position);
+    final double target = computeTargetPixels(position, velocity);
+    if ((target - position.pixels).abs() < tolerance.distance &&
+        velocity.abs() < tolerance.velocity) {
+      return null;
+    }
+
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      target,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}
+
+/// 7天视图自定义滚动物理效果：按整周（7天，周一对齐）翻页吸附
+class WeekScrollPhysics extends ScrollPhysics {
+  final double dayWidth;
+  final double velocityThreshold;
+
+  const WeekScrollPhysics({
+    required this.dayWidth,
+    this.velocityThreshold = 300.0,
+    super.parent,
+  });
+
+  @override
+  WeekScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return WeekScrollPhysics(
+      dayWidth: dayWidth,
+      velocityThreshold: velocityThreshold,
+      parent: buildParent(ancestor),
+    );
+  }
+
+  double computeTargetPixels(ScrollMetrics position, double velocity) {
+    final weekWidth = dayWidth * 7.0;
+    if (weekWidth <= 0) return position.pixels;
+    final currentWeek = position.pixels / weekWidth;
+    final maxWeek = (position.maxScrollExtent / weekWidth).floor();
+
+    int targetWeek;
+    if (velocity >= velocityThreshold) {
+      targetWeek = currentWeek.floor() + 1;
+    } else if (velocity <= -velocityThreshold) {
+      targetWeek = currentWeek.ceil() - 1;
+    } else {
+      targetWeek = currentWeek.round();
+    }
+
+    targetWeek = targetWeek.clamp(0, maxWeek < 0 ? 0 : maxWeek);
+    return targetWeek * weekWidth;
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if ((velocity <= 0.0 && position.pixels <= position.minScrollExtent) ||
+        (velocity >= 0.0 && position.pixels >= position.maxScrollExtent)) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+
+    final Tolerance tolerance = toleranceFor(position);
+    final double target = computeTargetPixels(position, velocity);
+    if ((target - position.pixels).abs() < tolerance.distance &&
+        velocity.abs() < tolerance.velocity) {
+      return null;
+    }
+
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      target,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}
+
+/// 周视图星期标题行
+class WeeklyCalendarHeader extends StatelessWidget {
+  final DateTime weekMonday;
+  final int daysToShow;
+  final bool showTimeAxisSpacer;
+
+  const WeeklyCalendarHeader({
+    super.key,
+    required this.weekMonday,
+    this.daysToShow = 7,
+    this.showTimeAxisSpacer = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final now = DateTime.now();
     final todayStr = '${now.year}-${now.month}-${now.day}';
 
@@ -35,53 +245,16 @@ class WeeklyCalendarHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 55),
-          ...List.generate(7, (index) {
+          if (showTimeAxisSpacer) const SizedBox(width: 55),
+          ...List.generate(daysToShow, (index) {
             final date = weekMonday.add(Duration(days: index));
             final isToday =
                 '${date.year}-${date.month}-${date.day}' == todayStr;
 
             return Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    weekdays[index],
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isToday
-                          ? Theme.of(context).primaryColor
-                          : (Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white60
-                              : const Color(0xFF636E72)),
-                      fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    width: 28,
-                    height: 28,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: isToday
-                          ? Theme.of(context).primaryColor
-                          : Colors.transparent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      '${date.day}',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: isToday
-                            ? Colors.white
-                            : (Theme.of(context).brightness == Brightness.dark
-                                ? Colors.white
-                                : const Color(0xFF2D3436)),
-                        fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
+              child: WeeklyCalendarDayHeaderCell(
+                date: date,
+                isToday: isToday,
               ),
             );
           }),

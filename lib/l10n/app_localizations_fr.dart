@@ -933,6 +933,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get adjustTimetable => 'Ajuster l\'emploi du temps';
 
   @override
+  String get switchToThreeDayView => '切换为3天视图';
+
+  @override
+  String get switchToSevenDayView => '切换为7天视图';
+
+  @override
   String get backToToday => 'Aujourd\'hui';
 
   @override

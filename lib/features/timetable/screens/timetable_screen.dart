@@ -337,6 +337,10 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
       },
     );
 
+    final isThreeDayView = ref.watch(
+      timetableDisplaySettingsProvider.select((s) => s.isThreeDayView),
+    );
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
@@ -345,6 +349,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
             tabController: _tabController,
             hasLocalTimetable: _hasLocalTimetable,
             isLoading: _isLoading,
+            isThreeDayView: isThreeDayView,
+            onToggleDayView: () {
+              ref
+                  .read(timetableDisplaySettingsProvider.notifier)
+                  .setThreeDayView(!isThreeDayView);
+            },
             onModifyRules: _handleModifyRulesClick,
             onToday: _handleTodayClick,
             onManualRefresh: _handleManualRefresh,
@@ -383,9 +393,13 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
 
     final showEndTime =
         ref.watch(timetableDisplaySettingsProvider.select((s) => s.showEndTime));
+    final isThreeDayView = ref.watch(
+      timetableDisplaySettingsProvider.select((s) => s.isThreeDayView),
+    );
 
     return TabBarView(
       controller: _tabController,
+      physics: const NeverScrollableScrollPhysics(),
       children: [
         _KeepAliveWrapper(
           child: TimetableAgendaView(
@@ -400,6 +414,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen>
             courses: _courses,
             firstWeekMonday: _firstWeekMonday!,
             showEndTime: showEndTime,
+            isThreeDayView: isThreeDayView,
             onCourseColorChanged: () {
               setState(() {});
             },

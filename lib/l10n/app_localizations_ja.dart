@@ -906,6 +906,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get adjustTimetable => '時間割の調整';
 
   @override
+  String get switchToThreeDayView => '切换为3天视图';
+
+  @override
+  String get switchToSevenDayView => '切换为7天视图';
+
+  @override
   String get backToToday => '今日に戻る';
 
   @override

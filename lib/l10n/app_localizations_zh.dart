@@ -898,6 +898,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adjustTimetable => '调整课表';
 
   @override
+  String get switchToThreeDayView => '切换为3天视图';
+
+  @override
+  String get switchToSevenDayView => '切换为7天视图';
+
+  @override
   String get backToToday => '回到今天';
 
   @override

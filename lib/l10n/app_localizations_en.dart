@@ -919,6 +919,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adjustTimetable => 'Adjust Timetable';
 
   @override
+  String get switchToThreeDayView => 'Switch to 3-day view';
+
+  @override
+  String get switchToSevenDayView => 'Switch to 7-day view';
+
+  @override
   String get backToToday => 'Today';
 
   @override
