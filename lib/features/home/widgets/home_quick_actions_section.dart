@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
+import '../controllers/home_split_navigation.dart';
 import '../models/home_feed_models.dart';
 import '../providers/home_hooks.dart';
 import 'quick_action_router.dart';
@@ -141,42 +143,121 @@ class _HomeQuickActionsSectionState
           },
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(pageCount, (i) {
-            final active = i == _quickPageIndex;
-            return MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  if (i == _quickPageIndex) return;
-                  _quickPageController.animateToPage(
-                    i,
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeInOut,
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: active ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: active
-                          ? const Color(0xFF09C489)
-                          : (isDark ? Colors.white24 : Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+        if (canHomeSplitScreen(context))
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildPageArrowButton(
+                    context,
+                    icon: Icons.chevron_left_rounded,
+                    label:
+                        MaterialLocalizations.of(context).previousPageTooltip,
+                    enabled: _quickPageIndex > 0,
+                    onTap: () => _animateToQuickPage(_quickPageIndex - 1),
                   ),
+                  const SizedBox(width: AppSpacing.xs),
+                  _buildPageArrowButton(
+                    context,
+                    icon: Icons.chevron_right_rounded,
+                    label: MaterialLocalizations.of(context).nextPageTooltip,
+                    enabled: _quickPageIndex < pageCount - 1,
+                    onTap: () => _animateToQuickPage(_quickPageIndex + 1),
+                  ),
+                ],
+              ),
+              _buildPageIndicators(pageCount, isDark),
+            ],
+          )
+        else
+          _buildPageIndicators(pageCount, isDark, centered: true),
+      ],
+    );
+  }
+
+  void _animateToQuickPage(int page) {
+    if (page == _quickPageIndex) return;
+    _quickPageController.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  Widget _buildPageArrowButton(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    final colors = context.appColors;
+    final colorScheme = Theme.of(context).colorScheme;
+    final iconColor = enabled
+        ? colorScheme.onSurface
+        : colors.textMuted.withValues(alpha: 0.45);
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: MouseRegion(
+        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: AppRadius.button,
+            onTap: enabled ? onTap : null,
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Icon(
+                icon,
+                size: 22,
+                color: iconColor,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPageIndicators(
+    int pageCount,
+    bool isDark, {
+    bool centered = false,
+  }) {
+    return Row(
+      mainAxisSize: centered ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisAlignment:
+          centered ? MainAxisAlignment.center : MainAxisAlignment.end,
+      children: List.generate(pageCount, (i) {
+        final active = i == _quickPageIndex;
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _animateToQuickPage(i),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: active ? 16 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: active
+                      ? const Color(0xFF09C489)
+                      : (isDark ? Colors.white24 : Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
-            );
-          }),
-        ),
-      ],
+            ),
+          ),
+        );
+      }),
     );
   }
 

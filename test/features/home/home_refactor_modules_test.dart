@@ -2,9 +2,12 @@ import 'package:ChillEast/features/home/controllers/home_side_effects.dart';
 import 'package:ChillEast/features/home/controllers/home_split_navigation.dart';
 import 'package:ChillEast/features/home/controllers/home_timetable_loader.dart';
 import 'package:ChillEast/features/home/models/home_feed_models.dart';
+import 'package:ChillEast/features/home/providers/home_hooks.dart';
 import 'package:ChillEast/features/home/widgets/home_leave_section.dart';
 import 'package:ChillEast/features/home/widgets/home_quick_actions_section.dart';
+import 'package:ChillEast/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -220,6 +223,74 @@ void main() {
       );
       // 800 - 76 = 724 >= 600
       expect(wideTabletResult, isTrue);
+    });
+
+    testWidgets(
+        'HomeQuickActionsSection shows left arrows and right indicators on wide screen',
+        (tester) async {
+      final items = List.generate(
+        8,
+        (i) => HomeQuickActionItem(
+          id: 'item_$i',
+          label: 'Action $i',
+          icon: Icons.star,
+          color: Colors.green,
+        ),
+      );
+
+      Widget buildSubject(Size size) {
+        return ProviderScope(
+          overrides: [
+            homeAppearanceConfigProvider.overrideWithValue(
+              HomeAppearanceConfig(homeItems: items),
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MediaQuery(
+              data: MediaQueryData(size: size),
+              child: Scaffold(
+                body: HomeQuickActionsSection(
+                  selectedActionId: null,
+                  onNavigate: (_, {extra, id}) {},
+                  onNavigateToTab: (_) {},
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // Narrow screen: no arrow buttons
+      await tester.pumpWidget(buildSubject(const Size(400, 800)));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+
+      // Wide screen: left arrows + right indicators, clickable to switch page
+      await tester.pumpWidget(buildSubject(const Size(900, 1200)));
+      await tester.pumpAndSettle();
+      final prevFinder = find.byIcon(Icons.chevron_left_rounded);
+      final nextFinder = find.byIcon(Icons.chevron_right_rounded);
+      expect(prevFinder, findsOneWidget);
+      expect(nextFinder, findsOneWidget);
+
+      final prevCenter = tester.getCenter(prevFinder);
+      final nextCenter = tester.getCenter(nextFinder);
+      expect(prevCenter.dx, lessThan(nextCenter.dx));
+      expect(nextCenter.dx, lessThan(200));
+
+      // Verify tapping next advances to page 2 (Action 6 becomes visible)
+      expect(find.text('Action 0'), findsOneWidget);
+      await tester.tap(nextFinder);
+      await tester.pumpAndSettle();
+      expect(find.text('Action 6'), findsOneWidget);
+
+      // Verify tapping previous returns to page 1 (Action 0 visible again)
+      await tester.tap(prevFinder);
+      await tester.pumpAndSettle();
+      expect(find.text('Action 0'), findsOneWidget);
     });
   });
 }
