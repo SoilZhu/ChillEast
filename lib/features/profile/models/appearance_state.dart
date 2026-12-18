@@ -99,7 +99,7 @@ const List<FunctionGroup> functionGroups = [
       ids: ['payment_code', 'recharge', 'ele_recharge', 'hot_water']),
   FunctionGroup(
       titleKey: 'groupStudy',
-      ids: ['library', 'empty_classroom', 'score', 'exam', 'jwxt']),
+      ids: ['library', 'empty_classroom', 'score', 'exam', 'jwxt', 'email_apply']),
   FunctionGroup(
       titleKey: 'groupLife',
       ids: [
@@ -110,6 +110,7 @@ const List<FunctionGroup> functionGroups = [
         'dormitory',
         'semester_report',
         'campus_notice',
+        'deepseek',
       ]),
   FunctionGroup(
       titleKey: 'groupTravel', ids: ['bus', 'cs_bus', 'campus_bus_route']),
@@ -185,6 +186,10 @@ extension FunctionItemLocalization on FunctionItem {
         return l10n.examSchedule;
       case 'jwxt':
         return '教务系统';
+      case 'email_apply':
+        return '邮箱申请';
+      case 'deepseek':
+        return 'DeepSeek';
       case 'vpn':
         return l10n.funcVpn;
       case 'campus_card':

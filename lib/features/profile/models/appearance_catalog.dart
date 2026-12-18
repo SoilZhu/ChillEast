@@ -79,6 +79,16 @@ class AppearanceCatalog {
         icon: Icons.school_outlined,
         color: Color(0xFF009688)),
     const FunctionItem(
+        id: 'email_apply',
+        label: '邮箱申请',
+        icon: Icons.mark_email_unread_outlined,
+        color: Color(0xFF5C6BC0)),
+    const FunctionItem(
+        id: 'deepseek',
+        label: 'DeepSeek',
+        icon: Icons.auto_awesome_outlined,
+        color: Color(0xFF4F46E5)),
+    const FunctionItem(
         id: 'repairs',
         label: '报修平台',
         icon: Icons.handyman_outlined,
@@ -266,6 +276,8 @@ class AppearanceCatalog {
       'score',
       'exam',
       'jwxt',
+      'email_apply',
+      'deepseek',
       'vpn',
       'campus_card',
       'bus',

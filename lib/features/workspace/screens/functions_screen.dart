@@ -476,6 +476,16 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             ? _navigateToRoute('/jwxt', id: id)
             : _showLoginDialog();
         break;
+      case 'email_apply':
+        isLoggedIn
+            ? _navigateToRoute('/email_apply', id: id)
+            : _showLoginDialog();
+        break;
+      case 'deepseek':
+        isLoggedIn
+            ? _navigateToRoute('/deepseek', id: id)
+            : _showLoginDialog();
+        break;
       case 'vpn':
         _navigateToRoute('/vpn', id: id);
         break;

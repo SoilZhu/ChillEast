@@ -3,7 +3,9 @@ import '../../core/constants/app_constants.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/campus_bus/screens/campus_bus_map_screen.dart';
 import '../../features/campus_notice/screens/campus_notice_screen.dart';
+import '../../features/deepseek/screens/deepseek_screen.dart';
 import '../../features/dormitory/screens/dormitory_screen.dart';
+import '../../features/email_apply/screens/email_apply_screen.dart';
 import '../../features/exam/screens/exam_screen.dart';
 import '../../features/campus_bus/screens/bus_tracking_screen.dart';
 import '../../features/homework/screens/homework_screen.dart';
@@ -167,6 +169,10 @@ class AppRouteRegistry {
         return const VpnConverterScreen();
       case 'jwxt':
         return const JwxtScreen();
+      case 'email_apply':
+        return const EmailApplyScreen();
+      case 'deepseek':
+        return const DeepSeekScreen();
       case 'xgxt':
         return const WebViewDetailScreen(
           title: '学工系统',
