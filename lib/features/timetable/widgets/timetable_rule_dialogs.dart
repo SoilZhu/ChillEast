@@ -23,7 +23,9 @@ class TimetableRuleDialogs {
 
     await showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.54),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
       ),

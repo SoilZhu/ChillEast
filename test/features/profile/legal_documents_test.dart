@@ -7,6 +7,7 @@ import 'package:ChillEast/core/state/auth_state.dart';
 import 'package:ChillEast/core/utils/fallback_localizations_delegate.dart';
 import 'package:ChillEast/features/auth/screens/login_screen.dart';
 import 'package:ChillEast/features/profile/screens/about_screen.dart';
+import 'package:ChillEast/features/profile/screens/oss_licenses_screen.dart';
 import 'package:ChillEast/features/profile/screens/privacy_policy_screen.dart';
 import 'package:ChillEast/features/profile/screens/user_agreement_screen.dart';
 import 'package:ChillEast/features/profile/widgets/legal_document_view.dart';
@@ -40,6 +41,10 @@ Widget _buildApp({
       GoRoute(
         path: '/privacy_policy',
         builder: (_, __) => const PrivacyPolicyScreen(),
+      ),
+      GoRoute(
+        path: '/oss_licenses',
+        builder: (_, __) => const OssLicensesScreen(),
       ),
     ],
   );
@@ -118,16 +123,41 @@ void main() {
       expect(find.text('Privacy Policy'), findsOneWidget);
       expect(find.text(PrivacyPolicyScreen.privacyUrl), findsOneWidget);
     });
+
+    testWidgets('OssLicensesScreen loads open source URL in zh locale',
+        (tester) async {
+      await tester.pumpWidget(_buildApp(home: const OssLicensesScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('开源声明'), findsOneWidget);
+      expect(find.text(OssLicensesScreen.openSourceUrl), findsOneWidget);
+    });
+
+    testWidgets('OssLicensesScreen loads open source URL in en locale',
+        (tester) async {
+      await tester.pumpWidget(
+        _buildApp(
+          home: const OssLicensesScreen(),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open Source Licenses'), findsOneWidget);
+      expect(find.text(OssLicensesScreen.openSourceUrl), findsOneWidget);
+    });
   });
 
   group('AboutScreen legal entries', () {
-    testWidgets('Navigates to UserAgreementScreen and PrivacyPolicyScreen',
+    testWidgets(
+        'Navigates to UserAgreementScreen, PrivacyPolicyScreen, and OssLicensesScreen',
         (tester) async {
       await tester.pumpWidget(_buildApp(home: const AboutScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('用户协议'), findsOneWidget);
       expect(find.text('隐私政策'), findsOneWidget);
+      expect(find.text('开源声明'), findsOneWidget);
 
       await tester.tap(find.text('用户协议'));
       await tester.pumpAndSettle();
@@ -139,6 +169,13 @@ void main() {
       await tester.tap(find.text('隐私政策'));
       await tester.pumpAndSettle();
       expect(find.byType(PrivacyPolicyScreen), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('开源声明'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OssLicensesScreen), findsOneWidget);
     });
   });
 

@@ -6,6 +6,7 @@ import 'package:chilleast_core/chilleast_core.dart';
 import '../models/timetable_agenda_item.dart';
 import '../utils/course_color_utils.dart';
 import '../utils/date_calculator.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// Scrollable agenda list displaying courses, exams, and pending homework
@@ -259,7 +260,6 @@ class TimetableAgendaView extends ConsumerWidget {
   }
 
   Widget _buildExamAgendaTask(BuildContext context, TimetableAgendaItem item) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final timeStr =
         item.time != null ? DateFormat('HH:mm').format(item.time!) : '';
     final location = item.location?.trim() ?? '';
@@ -271,102 +271,16 @@ class TimetableAgendaView extends ConsumerWidget {
         ? (title.isNotEmpty && title != course ? '$course · $title' : course)
         : title;
 
-    final showStatus = item.status.isNotEmpty &&
-        item.status != '待考' &&
-        item.status != context.l10n.examStatusPending;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        if (item.detailUrl.isNotEmpty) {
-          context.push('/webview', extra: {
-            'url': item.detailUrl,
-            'title': item.title,
-          });
-        }
-      },
-      child: Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF382326) : const Color(0xFFFFEBEE),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color:
-                const Color(0xFFE53935).withValues(alpha: isDark ? 0.3 : 0.2),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.quiz_outlined,
-              size: 22,
-              color: Color(0xFFE53935),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          displayTitle,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            height: 1.2,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF2D3436),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (showStatus) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color:
-                                const Color(0xFFE53935).withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            item.status,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFFE53935),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    timeLocation,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark
-                          ? Colors.white70
-                          : const Color(0xFF7F8C8D),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    final danger = context.appColors.danger;
+    return _buildAgendaNoticeCard(
+      context: context,
+      item: item,
+      icon: Icons.quiz_outlined,
+      accentColor: danger,
+      lightBackground: danger.withValues(alpha: 0.08),
+      darkBackground: danger.withValues(alpha: 0.16),
+      title: displayTitle,
+      subtitle: timeLocation,
     );
   }
 
@@ -396,48 +310,97 @@ class TimetableAgendaView extends ConsumerWidget {
     BuildContext context,
     TimetableAgendaItem item,
   ) {
+    final title = item.title.trim();
+    final course = item.courseName.trim();
+    final displayTitle = course.isNotEmpty
+        ? (title.isNotEmpty && title != course ? '$course · $title' : course)
+        : title;
+    final deadlineText =
+        '${context.l10n.deadlinePrefix} ${item.time != null ? DateFormat('HH:mm').format(item.time!) : context.l10n.noDeadline}';
+
+    final warning = context.appColors.warning;
+    return _buildAgendaNoticeCard(
+      context: context,
+      item: item,
+      icon: Icons.assignment_late_outlined,
+      accentColor: warning,
+      lightBackground: warning.withValues(alpha: 0.10),
+      darkBackground: warning.withValues(alpha: 0.16),
+      title: displayTitle,
+      subtitle: deadlineText,
+    );
+  }
+
+  Widget _buildAgendaNoticeCard({
+    required BuildContext context,
+    required TimetableAgendaItem item,
+    required IconData icon,
+    required Color accentColor,
+    required Color lightBackground,
+    required Color darkBackground,
+    required String title,
+    required String subtitle,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF3D3D29) : const Color(0xFFFFF9E6),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.assignment_late_outlined,
-            size: 18,
-            color: Color(0xFFF39C12),
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (item.detailUrl.isNotEmpty) {
+          context.push('/webview', extra: {
+            'url': item.detailUrl,
+            'title': item.title,
+          });
+        }
+      },
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: isDark ? darkBackground : lightBackground,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: accentColor.withValues(alpha: isDark ? 0.3 : 0.2),
+            width: 1,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF2D3436),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '${item.courseName} · ${context.l10n.deadlinePrefix} ${item.time != null ? DateFormat('HH:mm').format(item.time!) : context.l10n.noDeadline}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? Colors.white70 : const Color(0xFF7F8C8D),
-                  ),
-                ),
-              ],
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: accentColor,
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      height: 1.2,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.appColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -931,6 +931,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get adjustTimetable => 'Ajustar horario';
 
   @override
+  String get switchToThreeDayView => '切换为3天视图';
+
+  @override
+  String get switchToSevenDayView => '切换为7天视图';
+
+  @override
   String get backToToday => 'Hoy';
 
   @override

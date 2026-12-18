@@ -134,6 +134,8 @@ class DioClient {
     return core.CampusHttpClient(
       dio: dio,
       cookieJar: cookieJar,
+      proxyController: _sessionDio?.proxyController,
+      onEnsureWebVpnTicket: _sessionDio?.onEnsureWebVpnTicket,
     );
   }
   

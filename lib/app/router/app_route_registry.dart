@@ -3,7 +3,9 @@ import '../../core/constants/app_constants.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/campus_bus/screens/campus_bus_map_screen.dart';
 import '../../features/campus_notice/screens/campus_notice_screen.dart';
+import '../../features/deepseek/screens/deepseek_screen.dart';
 import '../../features/dormitory/screens/dormitory_screen.dart';
+import '../../features/email_apply/screens/email_apply_screen.dart';
 import '../../features/exam/screens/exam_screen.dart';
 import '../../features/campus_bus/screens/bus_tracking_screen.dart';
 import '../../features/homework/screens/homework_screen.dart';
@@ -22,8 +24,10 @@ import '../../features/profile/screens/button_reorder_screen.dart';
 import '../../features/profile/screens/data_sync_settings_screen.dart';
 import '../../features/profile/screens/help_feedback_screen.dart';
 import '../../features/profile/screens/language_settings_screen.dart';
+import '../../features/jwxt/screens/jwxt_screen.dart';
 import '../../features/profile/screens/notification_settings_screen.dart';
 import '../../features/profile/screens/oss_licenses_screen.dart';
+import '../../features/profile/screens/personal_info_screen.dart';
 import '../../features/profile/screens/privacy_policy_screen.dart';
 import '../../features/profile/screens/profile_more_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
@@ -164,6 +168,12 @@ class AppRouteRegistry {
         );
       case 'vpn':
         return const VpnConverterScreen();
+      case 'jwxt':
+        return const JwxtScreen();
+      case 'email_apply':
+        return const EmailApplyScreen();
+      case 'deepseek':
+        return const DeepSeekScreen();
       case 'xgxt':
         return const WebViewDetailScreen(
           title: '学工系统',
@@ -265,6 +275,8 @@ class AppRouteRegistry {
         return const HelpFeedbackScreen();
       case 'profile':
         return const ProfileScreen();
+      case 'profile_info':
+        return const PersonalInfoScreen();
       case 'profile_more':
         return const ProfileMoreScreen();
       case 'login':

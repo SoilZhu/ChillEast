@@ -108,8 +108,11 @@ class MainLifecycleCoordinator {
           return;
         }
         _promptPushed = true;
-        await getContext().push('/cloud_sync_prompt');
-        _promptPushed = false;
+        try {
+          await getContext().push('/cloud_sync_prompt');
+        } finally {
+          _promptPushed = false;
+        }
       }
     } catch (e) {
       debugPrint('⚠️ 检查引导版本失败: $e');
@@ -176,13 +179,13 @@ class MainLifecycleCoordinator {
     if (_promptPushed) return;
     _promptPushed = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!isMounted()) return;
-      if (!ref.read(homeCloudSyncPromptPendingProvider)) {
+      try {
+        if (!isMounted()) return;
+        if (!ref.read(homeCloudSyncPromptPendingProvider)) return;
+        await getContext().push('/cloud_sync_prompt');
+      } finally {
         _promptPushed = false;
-        return;
       }
-      await getContext().push('/cloud_sync_prompt');
-      _promptPushed = false;
     });
   }
 

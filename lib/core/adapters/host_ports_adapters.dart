@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../network/server_api_client.dart';
+import '../state/campus_proxy_provider.dart';
 import '../storage/local_key_value_store.dart';
 import '../utils/app_logger.dart';
 import '../utils/secure_storage_helper.dart';
@@ -90,8 +91,13 @@ final authGatewayProvider = Provider<AuthGateway>((ref) {
     return ServerAuthGateway(ref.watch(serverApiClientProvider));
   }
   final logger = ref.watch(campusLoggerProvider);
+  final proxyController = ref.watch(webVpnProxyControllerProvider);
   return HunauAuthGateway(
-    clientFactory: (jar) => CampusHttpClient(cookieJar: jar, logger: logger),
+    clientFactory: (jar) => CampusHttpClient(
+      cookieJar: jar,
+      logger: logger,
+      proxyController: proxyController,
+    ),
   );
 });
 
@@ -110,6 +116,7 @@ final campusApiProvider = Provider<CampusApi>((ref) {
     keyValueStore: ref.watch(keyValueStoreProvider),
     authGateway: ref.watch(authGatewayProvider),
     credentialStore: ref.watch(credentialStoreProvider),
+    proxyController: ref.watch(webVpnProxyControllerProvider),
     logger: ref.watch(campusLoggerProvider),
   );
 });

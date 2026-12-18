@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -21,7 +24,7 @@ class FunctionsScreen extends ConsumerStatefulWidget {
 }
 
 class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
-  bool _isNavigating = false;
+  bool _isPreparingNavigation = false;
   Widget? _embeddedScreen;
   String? _selectedFunctionId;
   Map<String, dynamic>? _selectedExtra;
@@ -53,13 +56,11 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
   String _resolveRouteId(String id) =>
       id == 'ele_recharge' ? 'electricity_recharge' : id;
 
-  Future<void> _navigateToRoute(
+  void _navigateToRoute(
     String routePath, {
     String? id,
     Map<String, dynamic>? extra,
-  }) async {
-    if (_isNavigating) return;
-
+  }) {
     if (_canSplitScreen()) {
       final builder = ref.read(functionEmbeddedBuilderProvider);
       final embedded = builder?.call(
@@ -76,11 +77,9 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       }
     }
 
-    setState(() => _isNavigating = true);
-    await context.push(routePath, extra: extra);
-    if (mounted) {
-      setState(() => _isNavigating = false);
-    }
+    // 仅在根导航器无已压栈子页面时推进，避免双击重复入栈且不依赖 Future 完成解锁。
+    if (Navigator.of(context, rootNavigator: true).canPop()) return;
+    unawaited(context.push(routePath, extra: extra));
   }
 
   void _showLoginDialog() {
@@ -147,84 +146,77 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         .where((group) => group.items.isNotEmpty)
         .toList();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isLargeScreen = constraints.maxWidth >= 600;
+    final isLargeScreen = _canSplitScreen();
 
-        if (!isLargeScreen &&
-            _embeddedScreen != null &&
-            !_isTransitioningToRoute) {
-          _isTransitioningToRoute = true;
-          final idToOpen = _selectedFunctionId;
-          final extraToOpen = _selectedExtra;
-          final routeId =
-              idToOpen != null ? _resolveRouteId(idToOpen) : null;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            setState(() {
-              _embeddedScreen = null;
-              _selectedFunctionId = null;
-              _selectedExtra = null;
-              _isTransitioningToRoute = false;
-            });
-            if (routeId != null) {
-              context.push('/$routeId', extra: extraToOpen);
-            }
+    if (!isLargeScreen &&
+        _embeddedScreen != null &&
+        !_isTransitioningToRoute) {
+      _isTransitioningToRoute = true;
+      final idToOpen = _selectedFunctionId;
+      final extraToOpen = _selectedExtra;
+      final routeId =
+          idToOpen != null ? _resolveRouteId(idToOpen) : null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _embeddedScreen = null;
+          _selectedFunctionId = null;
+          _selectedExtra = null;
+          _isTransitioningToRoute = false;
+        });
+        if (routeId != null) {
+          context.push('/$routeId', extra: extraToOpen);
+        }
+      });
+    }
+
+    final listContent =
+        _buildFunctionsList(context, config, visibleGroups, isLoggedIn);
+
+    if (isLargeScreen && _embeddedScreen != null) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          setState(() {
+            _embeddedScreen = null;
+            _selectedFunctionId = null;
+            _selectedExtra = null;
           });
-        }
-
-        final listContent =
-            _buildFunctionsList(context, config, visibleGroups, isLoggedIn);
-
-        if (isLargeScreen && _embeddedScreen != null) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          return PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, result) {
-              if (didPop) return;
-              setState(() {
-                _embeddedScreen = null;
-                _selectedFunctionId = null;
-                _selectedExtra = null;
-              });
-            },
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: listContent,
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 0.5,
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : const Color(0x1A000000),
-                ),
-                Expanded(
-                  flex: 1,
-                  child: EmbeddedDetailPane(
-                    key: ValueKey(
-                        _selectedFunctionId ?? _embeddedScreen.runtimeType),
-                    onClose: () {
-                      setState(() {
-                        _embeddedScreen = null;
-                        _selectedFunctionId = null;
-                        _selectedExtra = null;
-                      });
-                    },
-                    child: _embeddedScreen!,
-                  ),
-                ),
-              ],
+        },
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              flex: 1,
+              child: listContent,
             ),
-          );
-        }
+            VerticalDivider(
+              width: 1,
+              thickness: 0.5,
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+            Expanded(
+              flex: 1,
+              child: EmbeddedDetailPane(
+                key: ValueKey(
+                    _selectedFunctionId ?? _embeddedScreen.runtimeType),
+                onClose: () {
+                  setState(() {
+                    _embeddedScreen = null;
+                    _selectedFunctionId = null;
+                    _selectedExtra = null;
+                  });
+                },
+                child: _embeddedScreen!,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
-        return listContent;
-      },
-    );
+    return listContent;
   }
 
   Widget _buildFunctionsList(
@@ -271,6 +263,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
                     context,
                     title: item.getLocalizedTitle(context),
                     icon: item.icon,
+                    svgAsset: item.svgAsset,
                     color: item.color,
                     isSelected: isSelected,
                     onTap: () =>
@@ -287,7 +280,10 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
 
   Future<void> _handleFunctionTap(
       BuildContext context, String id, bool isLoggedIn) async {
-    switch (id) {
+    if (_isPreparingNavigation) return;
+    _isPreparingNavigation = true;
+    try {
+      switch (id) {
       case 'payment_code':
         isLoggedIn
             ? _navigateToRoute('/payment_code', id: id)
@@ -470,6 +466,21 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       case 'exam':
         _navigateToRoute('/exam', id: id);
         break;
+      case 'jwxt':
+        isLoggedIn
+            ? _navigateToRoute('/jwxt', id: id)
+            : _showLoginDialog();
+        break;
+      case 'email_apply':
+        isLoggedIn
+            ? _navigateToRoute('/email_apply', id: id)
+            : _showLoginDialog();
+        break;
+      case 'deepseek':
+        isLoggedIn
+            ? _navigateToRoute('/deepseek', id: id)
+            : _showLoginDialog();
+        break;
       case 'vpn':
         _navigateToRoute('/vpn', id: id);
         break;
@@ -549,6 +560,9 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
           }
         }
         break;
+      }
+    } finally {
+      _isPreparingNavigation = false;
     }
   }
 
@@ -557,6 +571,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     BuildContext context, {
     required String title,
     required IconData icon,
+    String? svgAsset,
     required Color color,
     bool isSelected = false,
     required VoidCallback onTap,
@@ -590,7 +605,15 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
-                Icon(icon, color: color, size: 18),
+                if (svgAsset != null)
+                  SvgPicture.asset(
+                    svgAsset,
+                    width: 18,
+                    height: 18,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  )
+                else
+                  Icon(icon, color: color, size: 18),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

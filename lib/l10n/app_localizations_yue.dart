@@ -898,6 +898,12 @@ class AppLocalizationsYue extends AppLocalizations {
   String get adjustTimetable => '调堂排表';
 
   @override
+  String get switchToThreeDayView => '切换为3天视图';
+
+  @override
+  String get switchToSevenDayView => '切换为7天视图';
+
+  @override
   String get backToToday => '回到今日';
 
   @override

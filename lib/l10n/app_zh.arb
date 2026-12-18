@@ -497,6 +497,8 @@
   "tabAgenda": "日程",
   "tabWeek": "周",
   "adjustTimetable": "调整课表",
+  "switchToThreeDayView": "切换为3天视图",
+  "switchToSevenDayView": "切换为7天视图",
   "backToToday": "回到今天",
   "refreshTimetable": "刷新课表",
   "timetableSettings": "课表",

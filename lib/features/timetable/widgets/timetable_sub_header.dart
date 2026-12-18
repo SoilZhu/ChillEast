@@ -57,6 +57,8 @@ class TimetableSubHeader extends StatelessWidget {
   final TabController tabController;
   final bool hasLocalTimetable;
   final bool isLoading;
+  final bool isThreeDayView;
+  final VoidCallback? onToggleDayView;
   final VoidCallback onModifyRules;
   final VoidCallback onToday;
   final VoidCallback onManualRefresh;
@@ -67,6 +69,8 @@ class TimetableSubHeader extends StatelessWidget {
     required this.tabController,
     required this.hasLocalTimetable,
     required this.isLoading,
+    this.isThreeDayView = false,
+    this.onToggleDayView,
     required this.onModifyRules,
     required this.onToday,
     required this.onManualRefresh,
@@ -112,6 +116,44 @@ class TimetableSubHeader extends StatelessWidget {
             ),
           ),
           // 右侧操作按钮（调整/刷新常驻：无本地课表时也能加课或手动同步）
+          if (hasLocalTimetable && onToggleDayView != null)
+            ListenableBuilder(
+              listenable: tabController,
+              builder: (context, _) {
+                if (tabController.index != 1) {
+                  return const SizedBox.shrink();
+                }
+                return IconButton(
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.8, end: 1.0)
+                              .animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Icon(
+                      isThreeDayView
+                          ? Icons.view_week_outlined
+                          : Icons.calendar_view_week_outlined,
+                      key: ValueKey(isThreeDayView),
+                      size: 22,
+                      color: iconColor,
+                    ),
+                  ),
+                  onPressed: onToggleDayView,
+                  tooltip: isThreeDayView
+                      ? context.l10n.switchToSevenDayView
+                      : context.l10n.switchToThreeDayView,
+                );
+              },
+            ),
           IconButton(
             icon: Icon(Icons.tune_rounded, size: 22, color: iconColor),
             onPressed: onModifyRules,

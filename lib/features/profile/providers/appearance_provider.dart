@@ -44,8 +44,12 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
   static List<FunctionItem> _getDefaultFunctionItems() =>
       AppearanceCatalog.getDefaultFunctionItems();
 
+  bool _isDisposed = false;
+
   @override
   AppearanceState build() {
+    _isDisposed = false;
+    ref.onDispose(() => _isDisposed = true);
     Future.microtask(_loadSettings);
     return AppearanceState(
       homeItems: _getDefaultHomeItems(),
@@ -281,16 +285,12 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
   Future<void> _saveSettings() async {
     final currentState = state;
     final prefs = ref.read(localKeyValueStoreProvider);
-    await prefs.setString(_homeItemsKey,
-        json.encode(currentState.homeItems.map((e) => e.toJson()).toList()));
-    await prefs.setString(
-        _functionItemsKey,
-        json.encode(
-            currentState.functionItems.map((e) => e.toJson()).toList()));
-    await prefs.setString(_feedItemsKey,
-        json.encode(currentState.feedItems.map((e) => e.toJson()).toList()));
-    await prefs.setString(_widgetItemsKey,
-        json.encode(currentState.widgetItems.map((e) => e.toJson()).toList()));
+    String enc(List<FunctionItem> list) =>
+        json.encode(list.map((e) => e.toJson()).toList());
+    await prefs.setString(_homeItemsKey, enc(currentState.homeItems));
+    await prefs.setString(_functionItemsKey, enc(currentState.functionItems));
+    await prefs.setString(_feedItemsKey, enc(currentState.feedItems));
+    await prefs.setString(_widgetItemsKey, enc(currentState.widgetItems));
     await prefs.setString(
         _groupOrderKey, json.encode(currentState.functionGroupOrder));
     await prefs.setString(
@@ -305,6 +305,7 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     } catch (e) {
       debugPrint('Error syncing widget items to HomeWidgetService: $e');
     }
+    if (_isDisposed) return;
     ref.read(profileCloudBackupMarkDirtyProvider)();
   }
 
@@ -466,6 +467,7 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     state = state.copyWith(feedAutoSort: value);
     final prefs = ref.read(localKeyValueStoreProvider);
     await prefs.setBool(_feedAutoSortKey, value);
+    if (_isDisposed) return;
     ref.read(profileCloudBackupMarkDirtyProvider)();
   }
 

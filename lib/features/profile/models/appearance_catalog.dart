@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/home_widget_service.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'appearance_state.dart';
 
 /// Static function/feed pools and default presets for [AppearanceNotifier].
@@ -73,6 +74,22 @@ class AppearanceCatalog {
         label: '学工系统',
         icon: Icons.connect_without_contact_outlined,
         color: Color(0xFF3476E6)),
+    const FunctionItem(
+        id: 'jwxt',
+        label: '教务系统',
+        icon: Icons.school_outlined,
+        color: AppPalette.jwxt),
+    const FunctionItem(
+        id: 'email_apply',
+        label: '邮箱申请',
+        icon: Icons.mark_email_unread_outlined,
+        color: AppPalette.emailApply),
+    const FunctionItem(
+        id: 'deepseek',
+        label: '湘农 DeepSeek',
+        icon: Icons.auto_awesome_outlined,
+        svgAsset: 'assets/images/deepseek_icon.svg',
+        color: AppPalette.deepseek),
     const FunctionItem(
         id: 'repairs',
         label: '报修平台',
@@ -260,6 +277,9 @@ class AppearanceCatalog {
       'teaching_eval',
       'score',
       'exam',
+      'jwxt',
+      'email_apply',
+      'deepseek',
       'vpn',
       'campus_card',
       'bus',

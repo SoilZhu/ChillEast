@@ -158,6 +158,15 @@ Future<void> openFunctionById(
     case 'exam':
       navigate('/exam');
       break;
+    case 'jwxt':
+      requireLogin('/jwxt');
+      break;
+    case 'email_apply':
+      requireLogin('/email_apply');
+      break;
+    case 'deepseek':
+      requireLogin('/deepseek');
+      break;
     case 'vpn':
       navigate('/vpn');
       break;

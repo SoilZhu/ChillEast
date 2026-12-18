@@ -1,0 +1,91 @@
+import 'package:chilleast_core/chilleast_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/state/campus_proxy_provider.dart';
+
+/// 代理设置（自动 / 直连 / WebVPN）
+class CampusProxySettingsScreen extends ConsumerWidget {
+  const CampusProxySettingsScreen({super.key});
+
+  static String labelForMode(CampusProxyMode mode) {
+    switch (mode) {
+      case CampusProxyMode.auto:
+        return '自动';
+      case CampusProxyMode.direct:
+        return '直连';
+      case CampusProxyMode.webvpn:
+        return 'WebVPN';
+    }
+  }
+
+  static String descriptionForMode(CampusProxyMode mode) {
+    switch (mode) {
+      case CampusProxyMode.auto:
+        return '优先直连，失败时自动通过 WebVPN 连接';
+      case CampusProxyMode.direct:
+        return '始终不通过 WebVPN 连接';
+      case CampusProxyMode.webvpn:
+        return '强制通过 WebVPN 连接';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final currentMode = ref.watch(campusProxyModeProvider);
+    final primaryColor = Theme.of(context).primaryColor;
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        title: const Text('代理'),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: cs.onSurface,
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
+        iconTheme: IconThemeData(
+          color: cs.onSurface,
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: [
+          for (final mode in CampusProxyMode.values)
+            ListTile(
+              title: Text(
+                labelForMode(mode),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: currentMode == mode
+                      ? FontWeight.w600
+                      : FontWeight.normal,
+                  color: currentMode == mode ? primaryColor : cs.onSurface,
+                ),
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  descriptionForMode(mode),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              trailing: currentMode == mode
+                  ? Icon(Icons.check_rounded, color: primaryColor)
+                  : null,
+              onTap: () {
+                ref.read(campusProxyModeProvider.notifier).setMode(mode);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}

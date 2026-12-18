@@ -11,23 +11,27 @@ class TimetableDisplaySettings {
   final bool autoSyncEnabled;
   final String? manualFirstWeekMondayIso;
   final bool showEndTime;
+  final bool isThreeDayView;
 
   const TimetableDisplaySettings({
     this.autoSyncEnabled = true,
     this.manualFirstWeekMondayIso,
     this.showEndTime = false,
+    this.isThreeDayView = false,
   });
 
   TimetableDisplaySettings copyWith({
     bool? autoSyncEnabled,
     String? manualFirstWeekMondayIso,
     bool? showEndTime,
+    bool? isThreeDayView,
   }) {
     return TimetableDisplaySettings(
       autoSyncEnabled: autoSyncEnabled ?? this.autoSyncEnabled,
       manualFirstWeekMondayIso:
           manualFirstWeekMondayIso ?? this.manualFirstWeekMondayIso,
       showEndTime: showEndTime ?? this.showEndTime,
+      isThreeDayView: isThreeDayView ?? this.isThreeDayView,
     );
   }
 }
@@ -40,6 +44,7 @@ final timetableDisplaySettingsProvider =
 class TimetableDisplaySettingsNotifier
     extends Notifier<TimetableDisplaySettings> {
   static const String timetableShowEndTimeKey = 'timetable_show_end_time';
+  static const String timetableThreeDayViewKey = 'timetable_three_day_view';
 
   @override
   TimetableDisplaySettings build() {
@@ -53,10 +58,18 @@ class TimetableDisplaySettingsNotifier
     final manualMonday =
         prefs.getString(TimetableStorage.manualFirstWeekMondayKey);
     final showEndTime = prefs.getBool(timetableShowEndTimeKey) ?? false;
+    final isThreeDayView = prefs.getBool(timetableThreeDayViewKey) ?? false;
     state = TimetableDisplaySettings(
       autoSyncEnabled: autoSync,
       manualFirstWeekMondayIso: manualMonday,
       showEndTime: showEndTime,
+      isThreeDayView: isThreeDayView,
     );
+  }
+
+  Future<void> setThreeDayView(bool value) async {
+    state = state.copyWith(isThreeDayView: value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(timetableThreeDayViewKey, value);
   }
 }

@@ -23,6 +23,9 @@ class _CampusNoticeScreenState extends ConsumerState<CampusNoticeScreen> {
   @override
   void initState() {
     super.initState();
+    final initialQuery = ref.read(campusNoticeProvider).searchQuery;
+    _searchController.text = initialQuery;
+    _showSearch = initialQuery.isNotEmpty;
     _scrollController.addListener(_onScroll);
     Future.microtask(() {
       if (!mounted) return;
@@ -93,16 +96,12 @@ class _CampusNoticeScreenState extends ConsumerState<CampusNoticeScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: _accentColor,
-        onRefresh: () => ref.read(campusNoticeProvider.notifier).refresh(),
-        child: ListView(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-          children: [
-            if (_showSearch) ...[
-              TextField(
+      body: Column(
+        children: [
+          if (_showSearch)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: TextField(
                 controller: _searchController,
                 autofocus: true,
                 onChanged: (v) =>
@@ -143,74 +142,87 @@ class _CampusNoticeScreenState extends ConsumerState<CampusNoticeScreen> {
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
-            _buildTabBar(state.group, isDark),
-            const SizedBox(height: 12),
-            _buildSourceFilterRow(state, isDark),
-            const SizedBox(height: 12),
-            if (state.isLoading && state.items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 64),
-                child: Center(
-                  child: CircularProgressIndicator(color: _accentColor),
-                ),
-              )
-            else if (state.errorMessage != null && state.items.isEmpty)
-              _buildErrorCard(state.errorMessage!, isDark)
-            else if (state.visibleItems.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: Text(
-                    state.searchQuery.isNotEmpty ? '没有匹配的公告' : '暂无公告',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDark ? Colors.white38 : Colors.grey,
-                    ),
-                  ),
-                ),
-              )
-            else ...[
-              ...state.visibleItems.map(
-                (item) => _NoticeCard(
-                  item: item,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => CampusNoticeDetailScreen(item: item),
+            ),
+          Expanded(
+            child: RefreshIndicator(
+              color: _accentColor,
+              onRefresh: () =>
+                  ref.read(campusNoticeProvider.notifier).refresh(),
+              child: ListView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(16, _showSearch ? 4 : 12, 16, 40),
+                children: [
+                  _buildTabBar(state.group, isDark),
+                  const SizedBox(height: 12),
+                  _buildSourceFilterRow(state, isDark),
+                  const SizedBox(height: 12),
+                  if (state.isLoading && state.items.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 64),
+                      child: Center(
+                        child: CircularProgressIndicator(color: _accentColor),
                       ),
-                    );
-                  },
-                ),
+                    )
+                  else if (state.errorMessage != null && state.items.isEmpty)
+                    _buildErrorCard(state.errorMessage!, isDark)
+                  else if (state.visibleItems.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 48),
+                      child: Center(
+                        child: Text(
+                          state.searchQuery.isNotEmpty ? '没有匹配的公告' : '暂无公告',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    ...state.visibleItems.map(
+                      (item) => _NoticeCard(
+                        item: item,
+                        isDark: isDark,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  CampusNoticeDetailScreen(item: item),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    if (state.isLoadingMore)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: _accentColor,
+                          ),
+                        ),
+                      )
+                    else if (!state.hasMore)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: Text(
+                            '没有更多公告了',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ],
               ),
-              if (state.isLoadingMore)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: _accentColor,
-                    ),
-                  ),
-                )
-              else if (!state.hasMore)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                    child: Text(
-                      '没有更多公告了',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white38 : Colors.grey[600],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }

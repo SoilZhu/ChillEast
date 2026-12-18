@@ -1829,6 +1829,18 @@ abstract class AppLocalizations {
   /// **'调整课表'**
   String get adjustTimetable;
 
+  /// No description provided for @switchToThreeDayView.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为3天视图'**
+  String get switchToThreeDayView;
+
+  /// No description provided for @switchToSevenDayView.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为7天视图'**
+  String get switchToSevenDayView;
+
   /// No description provided for @backToToday.
   ///
   /// In zh, this message translates to:

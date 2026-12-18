@@ -6,6 +6,7 @@ class FunctionItem {
   final String label;
   final IconData icon;
   final Color color;
+  final String? svgAsset;
   final bool isVisible;
 
   const FunctionItem({
@@ -13,6 +14,7 @@ class FunctionItem {
     required this.label,
     required this.icon,
     required this.color,
+    this.svgAsset,
     this.isVisible = true,
   });
 
@@ -20,6 +22,7 @@ class FunctionItem {
     String? label,
     IconData? icon,
     Color? color,
+    String? svgAsset,
     bool? isVisible,
   }) {
     return FunctionItem(
@@ -27,6 +30,7 @@ class FunctionItem {
       label: label ?? this.label,
       icon: icon ?? this.icon,
       color: color ?? this.color,
+      svgAsset: svgAsset ?? this.svgAsset,
       isVisible: isVisible ?? this.isVisible,
     );
   }
@@ -99,7 +103,7 @@ const List<FunctionGroup> functionGroups = [
       ids: ['payment_code', 'recharge', 'ele_recharge', 'hot_water']),
   FunctionGroup(
       titleKey: 'groupStudy',
-      ids: ['library', 'empty_classroom', 'score', 'exam']),
+      ids: ['library', 'empty_classroom', 'score', 'exam', 'jwxt', 'email_apply']),
   FunctionGroup(
       titleKey: 'groupLife',
       ids: [
@@ -110,6 +114,7 @@ const List<FunctionGroup> functionGroups = [
         'dormitory',
         'semester_report',
         'campus_notice',
+        'deepseek',
       ]),
   FunctionGroup(
       titleKey: 'groupTravel', ids: ['bus', 'cs_bus', 'campus_bus_route']),
@@ -183,6 +188,12 @@ extension FunctionItemLocalization on FunctionItem {
         return l10n.funcScore;
       case 'exam':
         return l10n.examSchedule;
+      case 'jwxt':
+        return '教务系统';
+      case 'email_apply':
+        return '邮箱申请';
+      case 'deepseek':
+        return '湘农 DeepSeek';
       case 'vpn':
         return l10n.funcVpn;
       case 'campus_card':
