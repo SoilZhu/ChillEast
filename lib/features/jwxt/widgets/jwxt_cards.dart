@@ -2,6 +2,7 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_state_views.dart';
 
 /// Flat bordered surface card matching Library / Sunshine design language.
 class JwxtSurfaceCard extends StatelessWidget {
@@ -91,11 +92,15 @@ class JwxtCourseCard extends StatelessWidget {
     required this.entry,
     this.showRowLabel = false,
     this.showDayLabel = false,
+    this.compact = false,
+    this.showDetailOnTap = true,
   });
 
   final JwxtTimetableCellEntry entry;
   final bool showRowLabel;
   final bool showDayLabel;
+  final bool compact;
+  final bool showDetailOnTap;
 
   static const List<String> _dayNames = [
     '',
@@ -115,9 +120,72 @@ class JwxtCourseCard extends StatelessWidget {
     final dayLabel = entry.dayOfWeek >= 1 && entry.dayOfWeek <= 7
         ? _dayNames[entry.dayOfWeek]
         : '';
+    final badgeText = (showDayLabel && dayLabel.isNotEmpty)
+        ? dayLabel
+        : entry.sectionSlot;
+
+    final metaItems = <Widget>[
+      if (showRowLabel && entry.rowLabel.isNotEmpty)
+        _MetaChip(icon: Icons.label_outline, text: entry.rowLabel),
+      if (showDayLabel && entry.sectionSlot.isNotEmpty)
+        _MetaChip(icon: Icons.schedule_outlined, text: entry.sectionSlot),
+      if (entry.teacher.isNotEmpty)
+        _MetaChip(icon: Icons.person_outline, text: entry.teacher),
+      if (entry.weeksText.isNotEmpty)
+        _MetaChip(icon: Icons.date_range_outlined, text: entry.weeksText),
+      if (entry.classroom.isNotEmpty)
+        _MetaChip(icon: Icons.location_on_outlined, text: entry.classroom),
+    ];
+
+    if (compact) {
+      final compactBadgeText = badgeText.split(RegExp(r'\s+')).first;
+      return JwxtSurfaceCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        onTap: showDetailOnTap ? () => _showDetailSheet(context) : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    entry.courseName,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (compactBadgeText.isNotEmpty) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  JwxtBadge(text: compactBadgeText, accent: true),
+                ],
+              ],
+            ),
+            if (metaItems.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.xs,
+                children: metaItems,
+              ),
+            ],
+            if (entry.classesText.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                entry.classesText,
+                style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ],
+        ),
+      );
+    }
 
     return JwxtSurfaceCard(
-      onTap: () => _showDetailSheet(context),
+      onTap: showDetailOnTap ? () => _showDetailSheet(context) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,12 +209,9 @@ class JwxtCourseCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (showDayLabel && dayLabel.isNotEmpty) ...[
+              if (badgeText.isNotEmpty) ...[
                 const SizedBox(width: AppSpacing.sm),
-                JwxtBadge(text: dayLabel, accent: true),
-              ] else if (entry.sectionSlot.isNotEmpty) ...[
-                const SizedBox(width: AppSpacing.sm),
-                JwxtBadge(text: entry.sectionSlot, accent: true),
+                JwxtBadge(text: badgeText, accent: true),
               ],
             ],
           ),
@@ -154,27 +219,7 @@ class JwxtCourseCard extends StatelessWidget {
           Wrap(
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.xs,
-            children: [
-              if (showRowLabel && entry.rowLabel.isNotEmpty)
-                _MetaChip(icon: Icons.label_outline, text: entry.rowLabel),
-              if (showDayLabel && entry.sectionSlot.isNotEmpty)
-                _MetaChip(
-                  icon: Icons.schedule_outlined,
-                  text: entry.sectionSlot,
-                ),
-              if (entry.teacher.isNotEmpty)
-                _MetaChip(icon: Icons.person_outline, text: entry.teacher),
-              if (entry.weeksText.isNotEmpty)
-                _MetaChip(
-                  icon: Icons.date_range_outlined,
-                  text: entry.weeksText,
-                ),
-              if (entry.classroom.isNotEmpty)
-                _MetaChip(
-                  icon: Icons.location_on_outlined,
-                  text: entry.classroom,
-                ),
-            ],
+            children: metaItems,
           ),
           if (entry.classesText.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
@@ -304,6 +349,34 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
+/// Unified outlined input decoration matching the JWXT focused green style.
+InputDecoration jwxtInputDecoration(
+  BuildContext context, {
+  String? labelText,
+  String? hintText,
+  Widget? prefixIcon,
+  Widget? suffixIcon,
+}) {
+  final colors = context.appColors;
+  return InputDecoration(
+    labelText: labelText,
+    hintText: hintText,
+    prefixIcon: prefixIcon,
+    suffixIcon: suffixIcon,
+    isDense: true,
+    floatingLabelStyle: TextStyle(color: colors.brandPrimary),
+    border: const OutlineInputBorder(borderRadius: AppRadius.button),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: AppRadius.button,
+      borderSide: BorderSide(color: colors.borderSubtle),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: AppRadius.button,
+      borderSide: BorderSide(color: colors.brandPrimary, width: 1.5),
+    ),
+  );
+}
+
 /// Compact dropdown bound to [JwxtOption] items.
 class JwxtOptionDropdown extends StatelessWidget {
   const JwxtOptionDropdown({
@@ -326,11 +399,7 @@ class JwxtOptionDropdown extends StatelessWidget {
     return DropdownButtonFormField<String>(
       value: effectiveValue,
       isExpanded: true,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(borderRadius: AppRadius.button),
-        isDense: true,
-      ),
+      decoration: jwxtInputDecoration(context, labelText: label),
       items: [
         for (final opt in options)
           DropdownMenuItem<String>(
@@ -341,6 +410,192 @@ class JwxtOptionDropdown extends StatelessWidget {
       onChanged: (next) {
         if (next != null) onChanged(next);
       },
+    );
+  }
+}
+
+/// Shared weekday-grouped two-column waterfall layout for JWXT timetables.
+class JwxtDayGroupedTimetable extends StatelessWidget {
+  const JwxtDayGroupedTimetable({
+    super.key,
+    required this.entries,
+    this.showRowLabel = false,
+  });
+
+  final List<JwxtTimetableCellEntry> entries;
+  final bool showRowLabel;
+
+  static const Map<int, String> _dayLabels = {
+    0: '无课表课程',
+    1: '星期一',
+    2: '星期二',
+    3: '星期三',
+    4: '星期四',
+    5: '星期五',
+    6: '星期六',
+    7: '星期日',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final grouped = <int, List<JwxtTimetableCellEntry>>{};
+    for (final entry in entries) {
+      grouped.putIfAbsent(entry.dayOfWeek, () => []).add(entry);
+    }
+    for (final list in grouped.values) {
+      list.sort(_compareByTime);
+    }
+    final days = grouped.keys.toList()
+      ..sort((a, b) {
+        if (a == 0) return 1;
+        if (b == 0) return -1;
+        return a.compareTo(b);
+      });
+
+    if (days.length == 1) {
+      return _DayGroupColumn(
+        label: _labelForDay(days.first),
+        entries: grouped[days.first]!,
+        compact: false,
+        showRowLabel: showRowLabel,
+      );
+    }
+
+    final left = <Widget>[];
+    final right = <Widget>[];
+    var leftWeight = 0;
+    var rightWeight = 0;
+
+    for (final day in days) {
+      final dayEntries = grouped[day]!;
+      final section = Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: _DayGroupColumn(
+          label: _labelForDay(day),
+          entries: dayEntries,
+          compact: true,
+          showRowLabel: showRowLabel,
+        ),
+      );
+      final weight = dayEntries.length + 1;
+      if (leftWeight <= rightWeight) {
+        left.add(section);
+        leftWeight += weight;
+      } else {
+        right.add(section);
+        rightWeight += weight;
+      }
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: left,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: right,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _labelForDay(int day) => _dayLabels[day] ?? '第 $day 天';
+
+  static final RegExp _clockRe = RegExp(r'(\d{1,2}):(\d{2})');
+  static final RegExp _sectionRangeRe = RegExp(r'\[(\d{1,2})');
+  static final RegExp _bigSectionRe = RegExp(r'第([一二三四五六七八九十\d]+)大节');
+  static const Map<String, int> _cnDigits = {
+    '一': 1,
+    '二': 2,
+    '三': 3,
+    '四': 4,
+    '五': 5,
+    '六': 6,
+    '七': 7,
+    '八': 8,
+    '九': 9,
+    '十': 10,
+  };
+
+  static int _compareByTime(
+    JwxtTimetableCellEntry a,
+    JwxtTimetableCellEntry b,
+  ) {
+    final timeCmp = _timeSortKey(a).compareTo(_timeSortKey(b));
+    if (timeCmp != 0) return timeCmp;
+    final secCmp = _sectionStartKey(a).compareTo(_sectionStartKey(b));
+    if (secCmp != 0) return secCmp;
+    return a.courseName.compareTo(b.courseName);
+  }
+
+  static int _timeSortKey(JwxtTimetableCellEntry entry) {
+    final sources = [entry.sectionSlot, entry.rowLabel];
+    for (final s in sources) {
+      final match = _clockRe.firstMatch(s);
+      if (match != null) {
+        final h = int.parse(match.group(1)!);
+        final m = int.parse(match.group(2)!);
+        return h * 60 + m;
+      }
+    }
+    final sec = _sectionStartKey(entry);
+    if (sec < 10000) return 10000 + sec;
+    for (final s in sources) {
+      final match = _bigSectionRe.firstMatch(s);
+      if (match != null) {
+        final token = match.group(1)!;
+        final n = int.tryParse(token) ?? _cnDigits[token];
+        if (n != null) return 20000 + n;
+      }
+    }
+    return 1 << 30;
+  }
+
+  static int _sectionStartKey(JwxtTimetableCellEntry entry) {
+    final match = _sectionRangeRe.firstMatch(entry.weeksText);
+    if (match != null) return int.parse(match.group(1)!);
+    return 10000;
+  }
+}
+
+class _DayGroupColumn extends StatelessWidget {
+  const _DayGroupColumn({
+    required this.label,
+    required this.entries,
+    required this.compact,
+    required this.showRowLabel,
+  });
+
+  final String label;
+  final List<JwxtTimetableCellEntry> entries;
+  final bool compact;
+  final bool showRowLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(title: label),
+        for (final item in entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: JwxtCourseCard(
+              entry: item,
+              compact: compact,
+              showRowLabel: showRowLabel,
+              showDetailOnTap: false,
+            ),
+          ),
+      ],
     );
   }
 }
