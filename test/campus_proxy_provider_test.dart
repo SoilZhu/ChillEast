@@ -1,3 +1,4 @@
+import 'package:ChillEast/app/router/app_route_registry.dart';
 import 'package:ChillEast/core/state/campus_proxy_provider.dart';
 import 'package:ChillEast/core/storage/local_key_value_store.dart';
 import 'package:ChillEast/features/profile/screens/campus_proxy_settings_screen.dart';
@@ -124,6 +125,14 @@ void main() {
     expect(
       await store.getString(CampusProxyModeNotifier.storageKey),
       'direct',
+    );
+  });
+
+  test('campus_proxy_settings route is registered in AppRouteRegistry', () {
+    expect(AppRouteRegistry.pages.containsKey('campus_proxy_settings'), isTrue);
+    expect(
+      AppRouteRegistry.createScreenWidget('campus_proxy_settings'),
+      isA<CampusProxySettingsScreen>(),
     );
   });
 }

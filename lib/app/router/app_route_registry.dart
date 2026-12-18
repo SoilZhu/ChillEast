@@ -21,6 +21,7 @@ import '../../features/profile/screens/ai_memory_screen.dart';
 import '../../features/profile/screens/ai_settings_screen.dart';
 import '../../features/profile/screens/appearance_settings_screen.dart';
 import '../../features/profile/screens/button_reorder_screen.dart';
+import '../../features/profile/screens/campus_proxy_settings_screen.dart';
 import '../../features/profile/screens/data_sync_settings_screen.dart';
 import '../../features/profile/screens/help_feedback_screen.dart';
 import '../../features/profile/screens/language_settings_screen.dart';
@@ -251,6 +252,8 @@ class AppRouteRegistry {
         return const AiMemoryScreen();
       case 'data_sync_settings':
         return const DataSyncSettingsScreen();
+      case 'campus_proxy_settings':
+        return const CampusProxySettingsScreen();
       case 'widget_settings':
         return const ButtonReorderScreen(
           title: '桌面小组件设置',
