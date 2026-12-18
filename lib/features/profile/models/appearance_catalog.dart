@@ -74,6 +74,11 @@ class AppearanceCatalog {
         icon: Icons.connect_without_contact_outlined,
         color: Color(0xFF3476E6)),
     const FunctionItem(
+        id: 'jwxt',
+        label: '教务系统',
+        icon: Icons.school_outlined,
+        color: Color(0xFF009688)),
+    const FunctionItem(
         id: 'repairs',
         label: '报修平台',
         icon: Icons.handyman_outlined,
@@ -260,6 +265,7 @@ class AppearanceCatalog {
       'teaching_eval',
       'score',
       'exam',
+      'jwxt',
       'vpn',
       'campus_card',
       'bus',

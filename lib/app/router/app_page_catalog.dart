@@ -160,6 +160,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: 'WebVPN转换',
     description: '校外内网资源 WebVPN 链接转换器',
   ),
+  'jwxt': AppNavPageInfo(
+    id: 'jwxt',
+    title: '教务系统',
+    description: '强智教务学期理论课表、课表查询、调课查询与培养方案',
+  ),
   'xgxt': AppNavPageInfo(
     id: 'xgxt',
     title: '学工系统',
