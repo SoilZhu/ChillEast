@@ -267,6 +267,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: '数据同步设置',
     description: '云端数据备份与恢复',
   ),
+  'campus_proxy_settings': AppNavPageInfo(
+    id: 'campus_proxy_settings',
+    title: '代理设置',
+    description: '校园网络代理模式（自动 / 直连 / WebVPN）',
+  ),
   'widget_settings': AppNavPageInfo(
     id: 'widget_settings',
     title: '桌面小组件设置',
