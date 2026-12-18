@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/l10n_extension.dart';
 import 'package:chilleast_core/chilleast_core.dart';
 import '../services/classroom_service.dart';
+import '../widgets/classroom_borrow_attachment_row.dart';
 
 /// 借教室申请页。
 class ClassroomBorrowScreen extends ConsumerStatefulWidget {
@@ -466,41 +467,14 @@ class _ClassroomBorrowScreenState extends ConsumerState<ClassroomBorrowScreen> {
   }
 
   Widget _buildAttachmentSection(bool isDark) {
-    final l10n = context.l10n;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            _attachmentName ?? l10n.borrowAttachment,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              color: _attachmentName != null
-                  ? (isDark ? Colors.white : const Color(0xFF222222))
-                  : (isDark ? Colors.white60 : Colors.black54),
-            ),
-          ),
-        ),
-        if (_attachmentName != null)
-          IconButton(
-            icon: const Icon(Icons.close, size: 18),
-            onPressed: () => setState(() {
-              _attachmentBytes = null;
-              _attachmentName = null;
-            }),
-          ),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 36),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
-            ),
-          ),
-          onPressed: _pickAttachment,
-          icon: const Icon(Icons.attach_file, size: 16),
-          label: Text(l10n.borrowSelectAttachment),
-        ),
-      ],
+    return ClassroomBorrowAttachmentRow(
+      isDark: isDark,
+      attachmentName: _attachmentName,
+      onClear: () => setState(() {
+        _attachmentBytes = null;
+        _attachmentName = null;
+      }),
+      onPick: _pickAttachment,
     );
   }
 }

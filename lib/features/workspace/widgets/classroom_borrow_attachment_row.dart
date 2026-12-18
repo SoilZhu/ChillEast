@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/utils/l10n_extension.dart';
+
+class ClassroomBorrowAttachmentRow extends StatelessWidget {
+  const ClassroomBorrowAttachmentRow({
+    super.key,
+    required this.isDark,
+    required this.attachmentName,
+    required this.onClear,
+    required this.onPick,
+  });
+
+  final bool isDark;
+  final String? attachmentName;
+  final VoidCallback onClear;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            attachmentName ?? l10n.borrowAttachment,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              color: attachmentName != null
+                  ? (isDark ? Colors.white : const Color(0xFF222222))
+                  : (isDark ? Colors.white60 : Colors.black54),
+            ),
+          ),
+        ),
+        if (attachmentName != null)
+          IconButton(
+            icon: const Icon(Icons.close, size: 18),
+            onPressed: onClear,
+          ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 36),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          onPressed: onPick,
+          icon: const Icon(Icons.attach_file, size: 16),
+          label: Text(l10n.borrowSelectAttachment),
+        ),
+      ],
+    );
+  }
+}

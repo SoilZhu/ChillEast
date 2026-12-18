@@ -7,6 +7,7 @@ import '../providers/library_provider.dart';
 import '../utils/library_time_utils.dart';
 import '../widgets/library_time_range_picker.dart';
 import '../widgets/quick_reserve_location_card.dart';
+import '../widgets/quick_reserve_match_button.dart';
 import '../widgets/quick_reserve_result_cards.dart';
 import '../widgets/quick_reserve_time_card.dart';
 
@@ -446,39 +447,10 @@ class _LibraryQuickReserveScreenState
                   },
                 ),
                 const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF09C489),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 10),
-                      minimumSize: const Size(80, 40),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6)),
-                    ),
-                    onPressed: (_isMatching || _isSubmitting)
-                        ? null
-                        : () => _handleMatchSeat(isReMatch: false),
-                    child: _isMatching
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : Text(
-                            context.l10n.reserve,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                  ),
+                QuickReserveMatchButton(
+                  isMatching: _isMatching,
+                  isDisabled: _isMatching || _isSubmitting,
+                  onPressed: () => _handleMatchSeat(isReMatch: false),
                 ),
                 const SizedBox(height: 20),
                 if (_matchedSeat != null)
