@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/state/campus_proxy_provider.dart';
 
-/// 校内网络代理设置（自动 / 直连 / WebVPN）
+/// 代理设置（自动 / 直连 / WebVPN）
 class CampusProxySettingsScreen extends ConsumerWidget {
   const CampusProxySettingsScreen({super.key});
 
@@ -22,11 +22,11 @@ class CampusProxySettingsScreen extends ConsumerWidget {
   static String descriptionForMode(CampusProxyMode mode) {
     switch (mode) {
       case CampusProxyMode.auto:
-        return '校内直接连，校外连不上时自动切 WebVPN（推荐）';
+        return '优先直连，失败时自动通过 WebVPN 连接';
       case CampusProxyMode.direct:
-        return '始终直接访问，不走 WebVPN，适合在校园网内使用';
+        return '始终不通过 WebVPN 连接';
       case CampusProxyMode.webvpn:
-        return '校外始终通过学校 WebVPN 访问校内服务';
+        return '强制通过 WebVPN 连接';
     }
   }
 
@@ -39,7 +39,7 @@ class CampusProxySettingsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('校内网络代理'),
+        title: const Text('代理'),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         centerTitle: false,

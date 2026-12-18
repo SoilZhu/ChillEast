@@ -272,7 +272,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildSettingItem(
             context,
             icon: Icons.vpn_lock_outlined,
-            title: '校内网络代理',
+            title: '代理',
             isSelected:
                 isLargeScreen && _selectedSettingKey == 'campus_proxy_settings',
             isLargeScreen: isLargeScreen,
