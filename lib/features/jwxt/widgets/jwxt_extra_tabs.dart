@@ -15,7 +15,11 @@ class JwxtAdjustmentsTab extends ConsumerStatefulWidget {
   ConsumerState<JwxtAdjustmentsTab> createState() => _JwxtAdjustmentsTabState();
 }
 
-class _JwxtAdjustmentsTabState extends ConsumerState<JwxtAdjustmentsTab> {
+class _JwxtAdjustmentsTabState extends ConsumerState<JwxtAdjustmentsTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   String _semester = '2026-2027-1';
   List<JwxtOption> _semesters = const [];
   bool _loading = false;
@@ -69,6 +73,8 @@ class _JwxtAdjustmentsTabState extends ConsumerState<JwxtAdjustmentsTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    ref.listen<int>(jwxtRefreshTickProvider, (_, __) => _load());
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final semesters = _semesters.isNotEmpty
@@ -181,7 +187,11 @@ class JwxtTrainingProgramTab extends ConsumerStatefulWidget {
 }
 
 class _JwxtTrainingProgramTabState
-    extends ConsumerState<JwxtTrainingProgramTab> {
+    extends ConsumerState<JwxtTrainingProgramTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   final _searchController = TextEditingController();
   String _query = '';
 
@@ -193,6 +203,7 @@ class _JwxtTrainingProgramTabState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final asyncData = ref.watch(jwxtTrainingProgramProvider);
     final colors = context.appColors;
 
@@ -445,7 +456,11 @@ class JwxtTrainingPlanExecutionTab extends ConsumerStatefulWidget {
 }
 
 class _JwxtTrainingPlanExecutionTabState
-    extends ConsumerState<JwxtTrainingPlanExecutionTab> {
+    extends ConsumerState<JwxtTrainingPlanExecutionTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   final _searchController = TextEditingController();
   _ExecutionFilter _filter = _ExecutionFilter.all;
   String _query = '';
@@ -490,6 +505,8 @@ class _JwxtTrainingPlanExecutionTabState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    ref.listen<int>(jwxtRefreshTickProvider, (_, __) => _load());
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final q = _query.trim().toLowerCase();

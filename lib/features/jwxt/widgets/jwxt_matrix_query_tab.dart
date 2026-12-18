@@ -50,7 +50,11 @@ class JwxtMatrixQueryTab extends ConsumerStatefulWidget {
   ConsumerState<JwxtMatrixQueryTab> createState() => _JwxtMatrixQueryTabState();
 }
 
-class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
+class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   final _keywordController = TextEditingController();
   final Map<JwxtMatrixQueryType, JwxtQueryOptions> _optionsCache = {};
 
@@ -267,6 +271,12 @@ class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    ref.listen<int>(jwxtRefreshTickProvider, (_, __) {
+      _optionsCache.remove(_kind.type);
+      _loadOptionsFor(_kind);
+      if (_results != null) _query();
+    });
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final opts = _optionsCache[_kind.type] ?? const JwxtQueryOptions();

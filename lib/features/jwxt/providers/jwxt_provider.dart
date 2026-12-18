@@ -7,6 +7,9 @@ final jwxtGatewayProvider = Provider<JwxtGateway>((ref) {
   return ref.watch(campusApiProvider).jwxt;
 });
 
+/// Incremented when the user taps the JWXT AppBar refresh button so kept-alive tabs re-fetch.
+final jwxtRefreshTickProvider = StateProvider<int>((ref) => 0);
+
 final jwxtPersonalTimetableProvider =
     FutureProvider.autoDispose<List<JwxtTimetableCellEntry>>((ref) {
   return ref.watch(jwxtGatewayProvider).fetchPersonalTimetable();

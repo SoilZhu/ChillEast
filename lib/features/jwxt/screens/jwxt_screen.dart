@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../providers/jwxt_provider.dart';
 import '../widgets/jwxt_extra_tabs.dart';
 import '../widgets/jwxt_matrix_query_tab.dart';
 import '../widgets/jwxt_personal_tab.dart';
@@ -24,6 +25,16 @@ class JwxtScreen extends ConsumerWidget {
           backgroundColor: theme.scaffoldBackgroundColor,
           surfaceTintColor: theme.scaffoldBackgroundColor,
           elevation: 0,
+          actions: [
+            IconButton(
+              tooltip: '刷新',
+              icon: const Icon(Icons.refresh_rounded),
+              onPressed: () {
+                ref.read(jwxtRefreshTickProvider.notifier).state++;
+                ref.invalidate(jwxtTrainingProgramProvider);
+              },
+            ),
+          ],
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,

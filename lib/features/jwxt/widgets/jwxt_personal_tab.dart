@@ -17,7 +17,11 @@ class JwxtPersonalTimetableTab extends ConsumerStatefulWidget {
 }
 
 class _JwxtPersonalTimetableTabState
-    extends ConsumerState<JwxtPersonalTimetableTab> {
+    extends ConsumerState<JwxtPersonalTimetableTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   JwxtQueryOptions _options = const JwxtQueryOptions();
   String? _semester;
   String _week = '';
@@ -75,6 +79,8 @@ class _JwxtPersonalTimetableTabState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    ref.listen<int>(jwxtRefreshTickProvider, (_, __) => _load());
     final colors = context.appColors;
 
     return RefreshIndicator(
