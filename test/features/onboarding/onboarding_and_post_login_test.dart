@@ -194,10 +194,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('更多'), findsOneWidget);
-      await tester.tap(find.text('更多'));
-      await tester.pumpAndSettle();
-
       expect(find.text('开始引导'), findsOneWidget);
       await tester.tap(find.text('开始引导'));
       await tester.pumpAndSettle();

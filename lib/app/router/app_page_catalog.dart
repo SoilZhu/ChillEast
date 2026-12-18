@@ -310,7 +310,12 @@ const Map<String, AppNavPageInfo> appNavPages = {
   'profile': AppNavPageInfo(
     id: 'profile',
     title: '个人中心',
-    description: '个人资料与账户页面',
+    description: '个人资料入口、设置、帮助与反馈、开始引导、关于与退出登录',
+  ),
+  'profile_info': AppNavPageInfo(
+    id: 'profile_info',
+    title: '个人信息',
+    description: '学籍与寝室信息',
   ),
   'profile_more': AppNavPageInfo(
     id: 'profile_more',
