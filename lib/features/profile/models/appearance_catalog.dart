@@ -87,6 +87,7 @@ class AppearanceCatalog {
         id: 'deepseek',
         label: 'DeepSeek',
         icon: Icons.auto_awesome_outlined,
+        svgAsset: 'assets/images/deepseek_icon.svg',
         color: Color(0xFF4F46E5)),
     const FunctionItem(
         id: 'repairs',

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -269,6 +270,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
                     context,
                     title: item.getLocalizedTitle(context),
                     icon: item.icon,
+                    svgAsset: item.svgAsset,
                     color: item.color,
                     isSelected: isSelected,
                     onTap: () =>
@@ -576,6 +578,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     BuildContext context, {
     required String title,
     required IconData icon,
+    String? svgAsset,
     required Color color,
     bool isSelected = false,
     required VoidCallback onTap,
@@ -609,7 +612,15 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
-                Icon(icon, color: color, size: 18),
+                if (svgAsset != null)
+                  SvgPicture.asset(
+                    svgAsset,
+                    width: 18,
+                    height: 18,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  )
+                else
+                  Icon(icon, color: color, size: 18),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

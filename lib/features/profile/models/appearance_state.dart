@@ -6,6 +6,7 @@ class FunctionItem {
   final String label;
   final IconData icon;
   final Color color;
+  final String? svgAsset;
   final bool isVisible;
 
   const FunctionItem({
@@ -13,6 +14,7 @@ class FunctionItem {
     required this.label,
     required this.icon,
     required this.color,
+    this.svgAsset,
     this.isVisible = true,
   });
 
@@ -20,6 +22,7 @@ class FunctionItem {
     String? label,
     IconData? icon,
     Color? color,
+    String? svgAsset,
     bool? isVisible,
   }) {
     return FunctionItem(
@@ -27,6 +30,7 @@ class FunctionItem {
       label: label ?? this.label,
       icon: icon ?? this.icon,
       color: color ?? this.color,
+      svgAsset: svgAsset ?? this.svgAsset,
       isVisible: isVisible ?? this.isVisible,
     );
   }
