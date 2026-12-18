@@ -146,84 +146,80 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         .where((group) => group.items.isNotEmpty)
         .toList();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isLargeScreen = constraints.maxWidth >= 600;
+    final isLargeScreen = _canSplitScreen();
 
-        if (!isLargeScreen &&
-            _embeddedScreen != null &&
-            !_isTransitioningToRoute) {
-          _isTransitioningToRoute = true;
-          final idToOpen = _selectedFunctionId;
-          final extraToOpen = _selectedExtra;
-          final routeId =
-              idToOpen != null ? _resolveRouteId(idToOpen) : null;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            setState(() {
-              _embeddedScreen = null;
-              _selectedFunctionId = null;
-              _selectedExtra = null;
-              _isTransitioningToRoute = false;
-            });
-            if (routeId != null) {
-              context.push('/$routeId', extra: extraToOpen);
-            }
+    if (!isLargeScreen &&
+        _embeddedScreen != null &&
+        !_isTransitioningToRoute) {
+      _isTransitioningToRoute = true;
+      final idToOpen = _selectedFunctionId;
+      final extraToOpen = _selectedExtra;
+      final routeId =
+          idToOpen != null ? _resolveRouteId(idToOpen) : null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() {
+          _embeddedScreen = null;
+          _selectedFunctionId = null;
+          _selectedExtra = null;
+          _isTransitioningToRoute = false;
+        });
+        if (routeId != null) {
+          context.push('/$routeId', extra: extraToOpen);
+        }
+      });
+    }
+
+    final listContent =
+        _buildFunctionsList(context, config, visibleGroups, isLoggedIn);
+
+    if (isLargeScreen && _embeddedScreen != null) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          setState(() {
+            _embeddedScreen = null;
+            _selectedFunctionId = null;
+            _selectedExtra = null;
           });
-        }
-
-        final listContent =
-            _buildFunctionsList(context, config, visibleGroups, isLoggedIn);
-
-        if (isLargeScreen && _embeddedScreen != null) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          return PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, result) {
-              if (didPop) return;
-              setState(() {
-                _embeddedScreen = null;
-                _selectedFunctionId = null;
-                _selectedExtra = null;
-              });
-            },
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: listContent,
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 0.5,
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : const Color(0x1A000000),
-                ),
-                Expanded(
-                  flex: 1,
-                  child: EmbeddedDetailPane(
-                    key: ValueKey(
-                        _selectedFunctionId ?? _embeddedScreen.runtimeType),
-                    onClose: () {
-                      setState(() {
-                        _embeddedScreen = null;
-                        _selectedFunctionId = null;
-                        _selectedExtra = null;
-                      });
-                    },
-                    child: _embeddedScreen!,
-                  ),
-                ),
-              ],
+        },
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              flex: 1,
+              child: listContent,
             ),
-          );
-        }
+            VerticalDivider(
+              width: 1,
+              thickness: 0.5,
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : const Color(0x1A000000),
+            ),
+            Expanded(
+              flex: 1,
+              child: EmbeddedDetailPane(
+                key: ValueKey(
+                    _selectedFunctionId ?? _embeddedScreen.runtimeType),
+                onClose: () {
+                  setState(() {
+                    _embeddedScreen = null;
+                    _selectedFunctionId = null;
+                    _selectedExtra = null;
+                  });
+                },
+                child: _embeddedScreen!,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
-        return listContent;
-      },
-    );
+    return listContent;
   }
 
   Widget _buildFunctionsList(
