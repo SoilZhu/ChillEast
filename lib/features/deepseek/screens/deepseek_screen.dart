@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../providers/deepseek_provider.dart';
+import '../widgets/deepseek_drawer.dart';
+import '../widgets/deepseek_markdown.dart';
 
 class _ChatTurn {
   _ChatTurn({
@@ -34,6 +35,7 @@ class DeepSeekScreen extends ConsumerStatefulWidget {
 }
 
 class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
 
@@ -41,14 +43,27 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
   String _conversationId = '';
   String _conversationTitle = 'DeepSeek';
   String? _lastMessageId;
+  String? _currentTaskId;
   bool _isStreaming = false;
   bool _isLoadingHistory = false;
   String? _historyError;
   StreamSubscription<DeepSeekStreamEvent>? _streamSub;
+  Completer<void>? _activeStreamCompleter;
+
+  @override
+  void initState() {
+    super.initState();
+    _inputController.addListener(_onInputChanged);
+  }
+
+  void _onInputChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
     _streamSub?.cancel();
+    _inputController.removeListener(_onInputChanged);
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -56,14 +71,46 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
 
   void _startNewChat() {
     _streamSub?.cancel();
+    _streamSub = null;
+    if (_activeStreamCompleter != null &&
+        !_activeStreamCompleter!.isCompleted) {
+      _activeStreamCompleter!.complete();
+    }
+    _activeStreamCompleter = null;
     setState(() {
       _turns.clear();
       _conversationId = '';
       _conversationTitle = 'DeepSeek';
       _lastMessageId = null;
+      _currentTaskId = null;
       _isStreaming = false;
       _historyError = null;
     });
+  }
+
+  Future<void> _stopStreaming() async {
+    final taskId = _currentTaskId;
+    await _streamSub?.cancel();
+    _streamSub = null;
+    if (_activeStreamCompleter != null &&
+        !_activeStreamCompleter!.isCompleted) {
+      _activeStreamCompleter!.complete();
+    }
+    _activeStreamCompleter = null;
+    if (mounted) {
+      setState(() {
+        _isStreaming = false;
+        _currentTaskId = null;
+        if (_turns.isNotEmpty) {
+          _turns.last.isStreaming = false;
+        }
+      });
+    }
+    if (taskId != null && taskId.isNotEmpty) {
+      try {
+        await ref.read(deepSeekGatewayProvider).stopMessage(taskId: taskId);
+      } catch (_) {}
+    }
   }
 
   void _scrollToBottom() {
@@ -109,6 +156,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
       );
 
       final completer = Completer<void>();
+      _activeStreamCompleter = completer;
       _streamSub = stream.listen(
         (event) {
           if (!mounted) return;
@@ -119,6 +167,9 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
             if (event.messageId.isNotEmpty) {
               turn.id = event.messageId;
               _lastMessageId = event.messageId;
+            }
+            if (event.taskId.isNotEmpty) {
+              _currentTaskId = event.taskId;
             }
             if (event.type == DeepSeekStreamEventType.messageDelta) {
               turn.answer += event.answerDelta;
@@ -134,6 +185,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
             turn.isStreaming = false;
             turn.error = '请求失败：$err';
             _isStreaming = false;
+            _currentTaskId = null;
           });
           if (!completer.isCompleted) completer.complete();
         },
@@ -142,6 +194,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
           setState(() {
             turn.isStreaming = false;
             _isStreaming = false;
+            _currentTaskId = null;
           });
           if (!completer.isCompleted) completer.complete();
         },
@@ -149,6 +202,9 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
       );
 
       await completer.future;
+      if (identical(_activeStreamCompleter, completer)) {
+        _activeStreamCompleter = null;
+      }
 
       if (isNewConversation && _conversationId.isNotEmpty) {
         final suggestedTitle =
@@ -265,110 +321,9 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
     }
   }
 
-  void _showHistorySheet() {
+  void _openDrawer() {
     ref.invalidate(deepSeekConversationsProvider);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheet),
-      builder: (sheetContext) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.6,
-          minChildSize: 0.4,
-          maxChildSize: 0.85,
-          builder: (_, scrollController) {
-            return Consumer(
-              builder: (context, ref, _) {
-                final convsAsync = ref.watch(deepSeekConversationsProvider);
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        AppSpacing.sm,
-                        AppSpacing.sm,
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            '历史对话',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const Spacer(),
-                          TextButton.icon(
-                            onPressed: () {
-                              Navigator.of(sheetContext).pop();
-                              _startNewChat();
-                            },
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: const Text('新对话'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Expanded(
-                      child: convsAsync.when(
-                        loading: () =>
-                            const AppLoadingState(label: '正在加载会话列表...'),
-                        error: (err, _) => AppErrorState(
-                          message: '加载会话失败\n$err',
-                          retryLabel: '重试',
-                          onRetry: () =>
-                              ref.invalidate(deepSeekConversationsProvider),
-                        ),
-                        data: (convs) {
-                          if (convs.isEmpty) {
-                            return const AppEmptyState(
-                              icon: Icons.chat_bubble_outline_rounded,
-                              title: '暂无历史对话',
-                            );
-                          }
-                          return ListView.separated(
-                            controller: scrollController,
-                            itemCount: convs.length,
-                            separatorBuilder: (_, __) =>
-                                const Divider(height: 1),
-                            itemBuilder: (_, index) {
-                              final conv = convs[index];
-                              final selected = conv.id == _conversationId;
-                              return ListTile(
-                                selected: selected,
-                                leading: Icon(
-                                  conv.pinned
-                                      ? Icons.push_pin_rounded
-                                      : Icons.chat_bubble_outline_rounded,
-                                ),
-                                title: Text(
-                                  conv.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                trailing: IconButton(
-                                  tooltip: '重命名',
-                                  icon: const Icon(Icons.edit_outlined, size: 18),
-                                  onPressed: () => _showRenameDialog(conv),
-                                ),
-                                onTap: () {
-                                  Navigator.of(sheetContext).pop();
-                                  _loadConversation(conv);
-                                },
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
-        );
-      },
-    );
+    _scaffoldKey.currentState?.openDrawer();
   }
 
   Future<void> _copyText(String text) async {
@@ -384,25 +339,91 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final siteAsync = ref.watch(deepSeekSiteInfoProvider);
-    final opening = siteAsync.valueOrNull?.openingStatement ??
-        '我是湖南农业大学DeepSeek机器人，请问有什么可以帮您的吗？';
     final cs = Theme.of(context).colorScheme;
+    final colors = context.appColors;
+    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final hasInput = _inputController.text.trim().isNotEmpty;
 
-    return AppPageScaffold(
-      title: _conversationTitle,
-      actions: [
-        IconButton(
-          tooltip: '历史对话',
-          icon: const Icon(Icons.history_rounded),
-          onPressed: _showHistorySheet,
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: scaffoldBg,
+      drawer: DeepSeekDrawer(
+        activeConversationId: _conversationId,
+        onSelectConversation: _loadConversation,
+        onRenameConversation: _showRenameDialog,
+        onNewChat: _startNewChat,
+      ),
+      appBar: AppBar(
+        backgroundColor: scaffoldBg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leadingWidth: 72,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.md),
+          child: Center(
+            child: Material(
+              color: colors.surfaceElevated,
+              shape: CircleBorder(
+                side: BorderSide(color: colors.borderSubtle, width: 0.6),
+              ),
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: IconButton(
+                  tooltip: '历史对话',
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(Icons.drag_handle_rounded, size: 20),
+                  onPressed: _openDrawer,
+                ),
+              ),
+            ),
+          ),
         ),
-        IconButton(
-          tooltip: '新对话',
-          icon: const Icon(Icons.add_comment_outlined),
-          onPressed: _startNewChat,
+        title: Text(
+          _conversationTitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-      ],
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.lg),
+            child: Center(
+              child: Material(
+                color: colors.surfaceElevated,
+                shape: StadiumBorder(
+                  side: BorderSide(color: colors.borderSubtle, width: 0.6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: '新对话',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      onPressed: _startNewChat,
+                    ),
+                    IconButton(
+                      tooltip: '关闭',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -415,79 +436,101 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
                         onRetry: _startNewChat,
                       )
                     : _turns.isEmpty
-                        ? _EmptyOpeningView(
-                            openingStatement: opening,
-                            onPromptTap: _sendPrompt,
-                          )
+                        ? const SizedBox.shrink()
                         : ListView.builder(
                             controller: _scrollController,
-                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.md,
+                              AppSpacing.lg,
+                              AppSpacing.xl,
+                            ),
                             itemCount: _turns.length,
                             itemBuilder: (_, index) {
                               final turn = _turns[index];
-                              return _TurnWidget(
+                              final isLast = index == _turns.length - 1;
+                              return _GeminiTurnWidget(
                                 turn: turn,
+                                isLast: isLast,
                                 onCopy: _copyText,
+                                onRegenerate: _isStreaming
+                                    ? null
+                                    : () => _sendPrompt(turn.query),
                               );
                             },
                           ),
           ),
+          // Floating Gemini-style pill input bar (only real actions)
           SafeArea(
             top: false,
-            child: Container(
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                AppSpacing.sm,
+                AppSpacing.xs,
                 AppSpacing.lg,
                 AppSpacing.md,
               ),
-              decoration: BoxDecoration(
-                color: cs.surface,
-                border: Border(
-                  top: BorderSide(color: cs.outlineVariant, width: 0.5),
+              child: Material(
+                color: colors.surfaceElevated,
+                elevation: 1,
+                shadowColor: cs.shadow.withValues(alpha: 0.08),
+                shape: StadiumBorder(
+                  side: BorderSide(color: colors.borderSubtle, width: 0.6),
                 ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _inputController,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _sendPrompt(),
-                      decoration: const InputDecoration(
-                        hintText: '输入问题，默认直连校园网（失败自动切 WebVPN）',
-                        isDense: true,
-                        border: OutlineInputBorder(
-                          borderRadius: AppRadius.button,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    AppSpacing.xs,
+                    AppSpacing.sm,
+                    AppSpacing.xs,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _inputController,
+                          minLines: 1,
+                          maxLines: 4,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          decoration: const InputDecoration(
+                            hintText: '问问 DeepSeek',
+                            filled: false,
+                            fillColor: Colors.transparent,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            isDense: true,
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: AppSpacing.xs),
+                      if (_isStreaming)
+                        IconButton.filledTonal(
+                          tooltip: '停止生成',
+                          onPressed: _stopStreaming,
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.surfaceSubtle,
+                            foregroundColor: cs.onSurface,
+                          ),
+                          icon: const Icon(Icons.stop_rounded, size: 20),
+                        )
+                      else
+                        IconButton.filled(
+                          tooltip: '发送',
+                          onPressed: hasInput ? () => _sendPrompt() : null,
+                          style: IconButton.styleFrom(
+                            backgroundColor: cs.primary,
+                            foregroundColor: cs.onPrimary,
+                            disabledBackgroundColor: colors.surfaceSubtle,
+                            disabledForegroundColor: colors.textMuted,
+                          ),
+                          icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  FilledButton(
-                    onPressed: _isStreaming ? null : () => _sendPrompt(),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 44),
-                      padding: EdgeInsets.zero,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: AppRadius.button,
-                      ),
-                    ),
-                    child: _isStreaming
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          )
-                        : const Icon(Icons.send_rounded),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -497,174 +540,113 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
   }
 }
 
-class _EmptyOpeningView extends StatelessWidget {
-  const _EmptyOpeningView({
-    required this.openingStatement,
-    required this.onPromptTap,
-  });
-
-  final String openingStatement;
-  final void Function(String prompt) onPromptTap;
-
-  static const _quickPrompts = [
-    '帮我写一段请假说明',
-    '图书馆开放时间是什么时候？',
-    '帮我润色一段实验报告总结',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      children: [
-        const SizedBox(height: AppSpacing.xl),
-        Center(
-          child: Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: cs.primaryContainer,
-              borderRadius: AppRadius.card,
-            ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: cs.onPrimaryContainer,
-              size: 28,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          '湖南农业大学 DeepSeek',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          openingStatement,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: _quickPrompts
-              .map(
-                (prompt) => ActionChip(
-                  label: Text(prompt),
-                  onPressed: () => onPromptTap(prompt),
-                ),
-              )
-              .toList(growable: false),
-        ),
-      ],
-    );
-  }
-}
-
-class _TurnWidget extends StatelessWidget {
-  const _TurnWidget({
+class _GeminiTurnWidget extends StatelessWidget {
+  const _GeminiTurnWidget({
     required this.turn,
+    required this.isLast,
     required this.onCopy,
+    this.onRegenerate,
   });
 
   final _ChatTurn turn;
+  final bool isLast;
   final Future<void> Function(String text) onCopy;
+  final VoidCallback? onRegenerate;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Right-aligned rounded pill user bubble (matches Gemini)
           Align(
             alignment: Alignment.centerRight,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 300),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
+            child: Material(
+              color: colors.surfaceElevated,
+              shape: StadiumBorder(
+                side: BorderSide(color: colors.borderSubtle, width: 0.6),
               ),
-              decoration: BoxDecoration(
-                color: cs.primaryContainer,
-                borderRadius: AppRadius.card,
-              ),
-              child: SelectableText(
-                turn.query,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: cs.onPrimaryContainer,
-                    ),
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 280),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xl,
+                  vertical: AppSpacing.md,
+                ),
+                child: SelectableText(
+                  turn.query,
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: cs.onSurface,
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: AppSpacing.lg),
+          // Borderless assistant response directly on canvas (matches Gemini)
+          if (turn.answer.isNotEmpty)
+            DeepSeekMarkdownBody(data: turn.answer)
+          else if (turn.isStreaming)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 28,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+          if (turn.error != null) ...[
+            if (turn.answer.isNotEmpty) const SizedBox(height: AppSpacing.sm),
+            Text(
+              turn.error!,
+              style: textTheme.bodySmall?.copyWith(color: cs.error),
+            ),
+          ],
+          if (!turn.isStreaming && turn.answer.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
               children: [
-                if (turn.answer.isNotEmpty)
-                  MarkdownBody(
-                    data: turn.answer,
-                    selectable: true,
-                  )
-                else if (turn.isStreaming)
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: cs.primary,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        '正在思考...',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                      ),
-                    ],
-                  ),
-                if (turn.error != null) ...[
-                  if (turn.answer.isNotEmpty)
-                    const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    turn.error!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: cs.error,
-                        ),
-                  ),
-                ],
-                if (turn.answer.isNotEmpty && !turn.isStreaming) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      tooltip: '复制回答',
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        Icons.copy_rounded,
-                        size: 16,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      onPressed: () => onCopy(turn.answer),
+                if (onRegenerate != null)
+                  IconButton(
+                    tooltip: '重新生成',
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Icons.refresh_rounded,
+                      size: 18,
+                      color: cs.onSurfaceVariant,
                     ),
+                    onPressed: onRegenerate,
                   ),
-                ],
+                IconButton(
+                  tooltip: '复制回答',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    Icons.copy_rounded,
+                    size: 18,
+                    color: cs.onSurfaceVariant,
+                  ),
+                  onPressed: () => onCopy(turn.answer),
+                ),
               ],
             ),
-          ),
+            if (isLast) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'DeepSeek 是一款 AI 工具，其回答未必正确无误。',
+                style: textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
         ],
       ),
     );
