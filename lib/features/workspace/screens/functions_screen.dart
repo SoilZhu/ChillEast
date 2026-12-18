@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +23,7 @@ class FunctionsScreen extends ConsumerStatefulWidget {
 }
 
 class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
-  bool _isNavigating = false;
+  bool _isPreparingNavigation = false;
   Widget? _embeddedScreen;
   String? _selectedFunctionId;
   Map<String, dynamic>? _selectedExtra;
@@ -53,13 +55,11 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
   String _resolveRouteId(String id) =>
       id == 'ele_recharge' ? 'electricity_recharge' : id;
 
-  Future<void> _navigateToRoute(
+  void _navigateToRoute(
     String routePath, {
     String? id,
     Map<String, dynamic>? extra,
-  }) async {
-    if (_isNavigating) return;
-
+  }) {
     if (_canSplitScreen()) {
       final builder = ref.read(functionEmbeddedBuilderProvider);
       final embedded = builder?.call(
@@ -76,11 +76,9 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       }
     }
 
-    setState(() => _isNavigating = true);
-    await context.push(routePath, extra: extra);
-    if (mounted) {
-      setState(() => _isNavigating = false);
-    }
+    // 仅在根导航器无已压栈子页面时推进，避免双击重复入栈且不依赖 Future 完成解锁。
+    if (Navigator.of(context, rootNavigator: true).canPop()) return;
+    unawaited(context.push(routePath, extra: extra));
   }
 
   void _showLoginDialog() {
@@ -287,7 +285,10 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
 
   Future<void> _handleFunctionTap(
       BuildContext context, String id, bool isLoggedIn) async {
-    switch (id) {
+    if (_isPreparingNavigation) return;
+    _isPreparingNavigation = true;
+    try {
+      switch (id) {
       case 'payment_code':
         isLoggedIn
             ? _navigateToRoute('/payment_code', id: id)
@@ -554,6 +555,9 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
           }
         }
         break;
+      }
+    } finally {
+      _isPreparingNavigation = false;
     }
   }
 

@@ -60,16 +60,26 @@ Page<void> _buildRegistryPage(GoRouterState state, String pageId) {
   );
 }
 
-/// 监听认证状态变化以触发 GoRouter redirect 刷新
+typedef _AuthRedirectGate = ({bool isBootstrapping, bool hasAccount});
+
+/// 监听认证状态中影响重定向的字段变化，避免后台状态更新触发 GoRouter 重建栈。
 class _AuthRouterRefreshNotifier extends ChangeNotifier {
   _AuthRouterRefreshNotifier(Ref ref) {
-    _subscription = ref.listen<AuthState>(
-      authStateProvider,
-      (_, __) => notifyListeners(),
+    _subscription = ref.listen<_AuthRedirectGate>(
+      authStateProvider.select(
+        (auth) => (
+          isBootstrapping:
+              !auth.isInitialized && auth.status == AuthStatus.authenticating,
+          hasAccount: auth.hasAccount,
+        ),
+      ),
+      (previous, next) {
+        if (previous != next) notifyListeners();
+      },
     );
   }
 
-  late final ProviderSubscription<AuthState> _subscription;
+  late final ProviderSubscription<_AuthRedirectGate> _subscription;
 
   @override
   void dispose() {
