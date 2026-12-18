@@ -40,9 +40,11 @@ enum JwxtMatrixKind {
   final String hint;
 }
 
-/// 班级 / 教师 / 教室 / 课程四合一课表查询 Tab
+/// 班级 / 教师 / 教室 / 课程课表查询 Tab（传入 [kind] 时锁定为单个课表类型）
 class JwxtMatrixQueryTab extends ConsumerStatefulWidget {
-  const JwxtMatrixQueryTab({super.key});
+  const JwxtMatrixQueryTab({super.key, this.kind});
+
+  final JwxtMatrixKind? kind;
 
   @override
   ConsumerState<JwxtMatrixQueryTab> createState() => _JwxtMatrixQueryTabState();
@@ -52,8 +54,7 @@ class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
   final _keywordController = TextEditingController();
   final Map<JwxtMatrixQueryType, JwxtQueryOptions> _optionsCache = {};
 
-  JwxtMatrixKind _kind = JwxtMatrixKind.classRoom;
-  bool _loadingOptions = false;
+  late JwxtMatrixKind _kind;
   bool _loading = false;
   String? _error;
   List<JwxtTimetableCellEntry>? _results;
@@ -81,6 +82,7 @@ class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
   @override
   void initState() {
     super.initState();
+    _kind = widget.kind ?? JwxtMatrixKind.classRoom;
     Future.microtask(() => _loadOptionsFor(_kind));
   }
 
@@ -96,7 +98,6 @@ class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
       _applyLoadedOptions(cached);
       return;
     }
-    setState(() => _loadingOptions = true);
     try {
       final gateway = ref.read(jwxtGatewayProvider);
       final opts = await gateway.fetchMatrixFilterOptions(kind.type);
@@ -110,8 +111,6 @@ class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
       _applyLoadedOptions(opts);
     } catch (_) {
       // Keep defaults on error.
-    } finally {
-      if (mounted) setState(() => _loadingOptions = false);
     }
   }
 
@@ -283,80 +282,84 @@ class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
         AppSpacing.xxl,
       ),
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final kind in JwxtMatrixKind.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: ChoiceChip(
-                    label: Text(kind.label),
-                    selected: _kind == kind,
-                    onSelected: (_) {
-                      setState(() {
-                        _kind = kind;
-                        _results = null;
-                        _error = null;
-                      });
-                      _loadOptionsFor(kind);
-                    },
+        if (widget.kind == null) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final kind in JwxtMatrixKind.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: ChoiceChip(
+                      label: Text(kind.label),
+                      selected: _kind == kind,
+                      onSelected: (_) {
+                        setState(() {
+                          _kind = kind;
+                          _results = null;
+                          _error = null;
+                        });
+                        _loadOptionsFor(kind);
+                      },
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        JwxtSurfaceCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: JwxtOptionDropdown(
-                      label: '学年学期',
-                      value: semesters.any((s) => s.value == _semester)
-                          ? _semester
-                          : semesters.first.value,
-                      options: semesters,
-                      onChanged: (v) => setState(() => _semester = v),
-                    ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: JwxtOptionDropdown(
+                    label: '学年学期',
+                    value: semesters.any((s) => s.value == _semester)
+                        ? _semester
+                        : semesters.first.value,
+                    options: semesters,
+                    onChanged: (v) => setState(() => _semester = v),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    flex: 3,
-                    child: TextField(
-                      controller: _keywordController,
-                      decoration: InputDecoration(
-                        labelText: _kind.keywordLabel,
-                        hintText: _kind.hint,
-                        border: const OutlineInputBorder(
-                          borderRadius: AppRadius.button,
-                        ),
-                        isDense: true,
-                      ),
-                      onSubmitted: (_) => _query(),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: const EdgeInsets.only(top: AppSpacing.sm),
-                  title: Text(
-                    _loadingOptions ? '正在加载筛选选项...' : '更多筛选条件',
-                    style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
-                  ),
-                  children: _buildExtraFilters(opts),
                 ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    controller: _keywordController,
+                    cursorColor: colors.brandPrimary,
+                    decoration: jwxtInputDecoration(
+                      context,
+                      labelText: _kind.keywordLabel,
+                      hintText: _kind.hint,
+                    ),
+                    onSubmitted: (_) => _query(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                minTileHeight: 36,
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(top: AppSpacing.sm),
+                title: Text(
+                  '更多筛选条件',
+                  style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
+                ),
+                children: _buildExtraFilters(opts),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              FilledButton.icon(
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: colors.brandPrimary,
                   shape: const RoundedRectangleBorder(
@@ -364,11 +367,10 @@ class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
                   ),
                 ),
                 onPressed: _loading ? null : _query,
-                icon: const Icon(Icons.search_rounded),
-                label: Text(_loading ? '查询中...' : '查询${_kind.label}'),
+                child: Text(_loading ? '查询中...' : '查询'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.lg),
         if (_loading)
@@ -382,21 +384,11 @@ class _JwxtMatrixQueryTabState extends ConsumerState<JwxtMatrixQueryTab> {
           )
         else if (_results!.isEmpty)
           const AppEmptyState(title: '未查询到匹配的课表记录')
-        else ...[
-          AppSectionHeader(
-            title: '查询结果',
-            trailing: JwxtBadge(text: '${_results!.length} 条', accent: true),
+        else
+          JwxtDayGroupedTimetable(
+            entries: _results!,
+            showRowLabel: true,
           ),
-          for (final item in _results!)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: JwxtCourseCard(
-                entry: item,
-                showRowLabel: true,
-                showDayLabel: true,
-              ),
-            ),
-        ],
       ],
     );
   }

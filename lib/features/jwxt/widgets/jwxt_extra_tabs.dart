@@ -87,33 +87,27 @@ class _JwxtAdjustmentsTabState extends ConsumerState<JwxtAdjustmentsTab> {
           AppSpacing.xxl,
         ),
         children: [
-          JwxtSurfaceCard(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                Expanded(
-                  child: JwxtOptionDropdown(
-                    label: '学年学期',
-                    value: _semester,
-                    options: semesters,
-                    onChanged: (v) {
-                      setState(() => _semester = v);
-                      _load();
-                    },
-                  ),
+          JwxtOptionDropdown(
+            label: '学年学期',
+            value: _semester,
+            options: semesters,
+            onChanged: (v) {
+              setState(() => _semester = v);
+              _load();
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.brandPrimary,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AppRadius.button,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.brandPrimary,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.button,
-                    ),
-                  ),
-                  onPressed: _loading ? null : _load,
-                  child: const Text('查询'),
-                ),
-              ],
+              ),
+              onPressed: _loading ? null : _load,
+              child: const Text('查询'),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -197,20 +191,10 @@ class _JwxtTrainingProgramTabState
     super.dispose();
   }
 
-  static double? _extractProgress(String title) {
-    final m = RegExp(r'应修\s*([\d.]+)\s*/\s*已修\s*([\d.]+)').firstMatch(title);
-    if (m == null) return null;
-    final req = double.tryParse(m.group(1)!) ?? 0;
-    final done = double.tryParse(m.group(2)!) ?? 0;
-    if (req <= 0) return null;
-    return (done / req).clamp(0.0, 1.0);
-  }
-
   @override
   Widget build(BuildContext context) {
     final asyncData = ref.watch(jwxtTrainingProgramProvider);
     final colors = context.appColors;
-    final textTheme = Theme.of(context).textTheme;
 
     return asyncData.when(
       loading: () => const AppLoadingState(label: '正在加载培养方案...'),
@@ -219,7 +203,7 @@ class _JwxtTrainingProgramTabState
         onRetry: () => ref.invalidate(jwxtTrainingProgramProvider),
       ),
       data: (program) {
-        if (program.groups.isEmpty && program.objectives.isEmpty) {
+        if (program.groups.isEmpty) {
           return const AppEmptyState(title: '暂无培养方案内容');
         }
         final q = _query.trim().toLowerCase();
@@ -237,13 +221,11 @@ class _JwxtTrainingProgramTabState
             children: [
               TextField(
                 controller: _searchController,
-                decoration: InputDecoration(
+                cursorColor: colors.brandPrimary,
+                decoration: jwxtInputDecoration(
+                  context,
                   prefixIcon: const Icon(Icons.search_rounded),
                   hintText: '搜索课程名称、编号或课程性质',
-                  border: const OutlineInputBorder(
-                    borderRadius: AppRadius.button,
-                  ),
-                  isDense: true,
                   suffixIcon: q.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.close_rounded),
@@ -257,53 +239,11 @@ class _JwxtTrainingProgramTabState
                 onChanged: (v) => setState(() => _query = v),
               ),
               const SizedBox(height: AppSpacing.md),
-              if (program.objectives.isNotEmpty && q.isEmpty) ...[
-                JwxtSurfaceCard(
-                  padding: EdgeInsets.zero,
-                  child: Theme(
-                    data: Theme.of(context)
-                        .copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      title: Text(
-                        '培养目标与说明',
-                        style: textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      childrenPadding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        0,
-                        AppSpacing.lg,
-                        AppSpacing.md,
-                      ),
-                      children: [
-                        for (final line in program.objectives)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                line,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: colors.textMuted,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              for (final group in program.groups) ...[
-                _ProgramGroupCard(
+              for (final group in program.groups)
+                _ProgramGroupSection(
                   group: group,
                   query: q,
-                  progress: _extractProgress(group.title),
                 ),
-                const SizedBox(height: AppSpacing.md),
-              ],
             ],
           ),
         );
@@ -312,24 +252,46 @@ class _JwxtTrainingProgramTabState
   }
 }
 
-class _ProgramGroupCard extends StatelessWidget {
-  const _ProgramGroupCard({
+class _ProgramGroupSection extends StatefulWidget {
+  const _ProgramGroupSection({
     required this.group,
     required this.query,
-    required this.progress,
   });
 
   final JwxtTrainingProgramGroup group;
   final String query;
-  final double? progress;
+
+  @override
+  State<_ProgramGroupSection> createState() => _ProgramGroupSectionState();
+}
+
+class _ProgramGroupSectionState extends State<_ProgramGroupSection> {
+  static final RegExp _parenRe = RegExp(r'^(.*?)\s*[（(]([^）)]+)[）)]\s*$');
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded =
+        widget.query.isNotEmpty || widget.group.title.contains('必修');
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProgramGroupSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.query.isNotEmpty && !_expanded) {
+      _expanded = true;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
+    final query = widget.query;
     final courses = query.isEmpty
-        ? group.courses
-        : group.courses.where((c) {
+        ? widget.group.courses
+        : widget.group.courses.where((c) {
             return c.courseName.toLowerCase().contains(query) ||
                 c.courseCode.toLowerCase().contains(query) ||
                 c.courseNature.toLowerCase().contains(query);
@@ -339,58 +301,78 @@ class _ProgramGroupCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return JwxtSurfaceCard(
-      padding: EdgeInsets.zero,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: query.isNotEmpty || group.title.contains('必修'),
-          title: Text(
-            group.title,
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '共 ${courses.length} 门${group.summaryCredits.isNotEmpty ? ' · 总计 ${group.summaryCredits} 学分' : ''}',
-                style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
-              ),
-              if (progress != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                ClipRRect(
-                  borderRadius: AppRadius.card,
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 5,
-                    backgroundColor: colors.surfaceSubtle,
-                    color: colors.brandPrimary,
+    final match = _parenRe.firstMatch(widget.group.title.trim());
+    final mainTitle = match?.group(1)?.trim().isNotEmpty == true
+        ? match!.group(1)!.trim()
+        : widget.group.title;
+    final subtitle = match?.group(2)?.trim() ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          borderRadius: AppRadius.card,
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    mainTitle,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _expanded ? 0.5 : 0.0,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: colors.textMuted,
                   ),
                 ),
               ],
-            ],
+            ),
           ),
-          childrenPadding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            0,
-            AppSpacing.md,
-            AppSpacing.md,
-          ),
-          children: [
-            for (var i = 0; i < courses.length; i++) ...[
-              if (i > 0) Divider(height: 1, color: colors.borderSubtle),
-              _ProgramCourseRow(course: courses[i]),
-            ],
-          ],
         ),
-      ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _expanded
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (subtitle.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Text(
+                          subtitle,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ),
+                    for (final course in courses)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: _ProgramCourseCard(course: course),
+                      ),
+                  ],
+                )
+              : const SizedBox.shrink(),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+      ],
     );
   }
 }
 
-class _ProgramCourseRow extends StatelessWidget {
-  const _ProgramCourseRow({required this.course});
+class _ProgramCourseCard extends StatelessWidget {
+  const _ProgramCourseCard({required this.course});
 
   final JwxtTrainingProgramCourse course;
 
@@ -400,8 +382,7 @@ class _ProgramCourseRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final done = course.completionStatus.contains('已修');
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+    return JwxtSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -410,7 +391,7 @@ class _ProgramCourseRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   course.courseName,
-                  style: textTheme.bodyMedium?.copyWith(
+                  style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -426,10 +407,18 @@ class _ProgramCourseRow extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '${course.courseCode} · ${course.credits} 学分 · ${course.totalHours} 学时'
-            '${course.semester.isNotEmpty ? ' · 第${course.semester}学期' : ''}',
+            '${course.semester.isNotEmpty ? '第${course.semester}学期 · ' : ''}'
+            '${course.courseNature.isNotEmpty ? '${course.courseNature} · ' : ''}'
+            '${course.credits} 学分 · ${course.totalHours} 学时',
             style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
           ),
+          if (course.courseCode.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              course.courseCode,
+              style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
+            ),
+          ],
         ],
       ),
     );
@@ -548,11 +537,11 @@ class _JwxtTrainingPlanExecutionTabState
           const SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _searchController,
-            decoration: InputDecoration(
+            cursorColor: colors.brandPrimary,
+            decoration: jwxtInputDecoration(
+              context,
               prefixIcon: const Icon(Icons.search_rounded),
               hintText: '搜索课程名称、编号、学期或开课单位',
-              border: const OutlineInputBorder(borderRadius: AppRadius.button),
-              isDense: true,
               suffixIcon: q.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.close_rounded),
@@ -573,10 +562,7 @@ class _JwxtTrainingPlanExecutionTabState
           else if (visible.isEmpty)
             const AppEmptyState(title: '暂无符合条件的执行计划课程')
           else ...[
-            AppSectionHeader(
-              title: _filter.label,
-              trailing: JwxtBadge(text: '${visible.length} 门', accent: true),
-            ),
+            AppSectionHeader(title: _filter.label),
             for (final c in visible)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),

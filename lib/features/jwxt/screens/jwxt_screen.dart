@@ -6,7 +6,7 @@ import '../widgets/jwxt_extra_tabs.dart';
 import '../widgets/jwxt_matrix_query_tab.dart';
 import '../widgets/jwxt_personal_tab.dart';
 
-/// 强智教务系统原生入口（学期理论课表、课表查询、调课查询、培养方案、计划执行）
+/// 强智教务系统原生入口（学期理论课表、班级/教师/教室/课程课表、调课查询、培养方案、计划执行）
 class JwxtScreen extends ConsumerWidget {
   const JwxtScreen({super.key});
 
@@ -16,7 +16,7 @@ class JwxtScreen extends ConsumerWidget {
     final colors = context.appColors;
 
     return DefaultTabController(
-      length: 5,
+      length: 8,
       child: Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
         appBar: AppBar(
@@ -33,7 +33,10 @@ class JwxtScreen extends ConsumerWidget {
             dividerColor: colors.borderSubtle,
             tabs: const [
               Tab(text: '理论课表'),
-              Tab(text: '课表查询'),
+              Tab(text: '班级课表'),
+              Tab(text: '教师课表'),
+              Tab(text: '教室课表'),
+              Tab(text: '课程课表'),
               Tab(text: '调课查询'),
               Tab(text: '培养方案'),
               Tab(text: '计划执行'),
@@ -43,7 +46,10 @@ class JwxtScreen extends ConsumerWidget {
         body: const TabBarView(
           children: [
             JwxtPersonalTimetableTab(),
-            JwxtMatrixQueryTab(),
+            JwxtMatrixQueryTab(kind: JwxtMatrixKind.classRoom),
+            JwxtMatrixQueryTab(kind: JwxtMatrixKind.teacher),
+            JwxtMatrixQueryTab(kind: JwxtMatrixKind.classroom),
+            JwxtMatrixQueryTab(kind: JwxtMatrixKind.course),
             JwxtAdjustmentsTab(),
             JwxtTrainingProgramTab(),
             JwxtTrainingPlanExecutionTab(),
