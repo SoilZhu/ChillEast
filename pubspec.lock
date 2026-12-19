@@ -101,8 +101,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.2.9"
-      resolved-ref: "22326b18cdeb8f8f586a6454b69dd452f333db1d"
+      ref: "v0.2.11"
+      resolved-ref: "1be4d3f78b5fb8e4d613dcf4465709900731a6a5"
       url: "https://github.com/SoilZhu/chilleast_core.git"
     source: git
     version: "0.2.0"
