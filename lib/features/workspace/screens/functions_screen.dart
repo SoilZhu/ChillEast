@@ -391,18 +391,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         break;
       case 'ehall':
         isLoggedIn
-            ? _navigateToRoute(
-                '/webview',
-                id: id,
-                extra: {
-                  'title': context.l10n.funcEhall,
-                  'url': AppConstants.ehallUrl,
-                  'userAgent': AppConstants.ehallUA,
-                  'showAppBar': false,
-                  'showWebBack': false,
-                  'appBarColor': const Color(0xFF1E88E5),
-                },
-              )
+            ? _navigateToRoute('/ehall', id: id)
             : _showLoginDialog();
         break;
       case 'info_portal':
