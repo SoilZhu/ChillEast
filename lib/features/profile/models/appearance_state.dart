@@ -115,12 +115,12 @@ const List<FunctionGroup> functionGroups = [
         'semester_report',
         'campus_notice',
         'deepseek',
+        'ehall',
       ]),
   FunctionGroup(
       titleKey: 'groupTravel', ids: ['bus', 'cs_bus', 'campus_bus_route']),
   FunctionGroup(titleKey: 'groupTools', ids: ['vpn']),
   FunctionGroup(titleKey: 'groupMiniApps', ids: [
-    'ehall',
     'xgxt',
     'teaching_eval',
     'gym',
@@ -193,7 +193,7 @@ extension FunctionItemLocalization on FunctionItem {
       case 'email_apply':
         return '邮箱申请';
       case 'deepseek':
-        return '湘农 DeepSeek';
+        return '湘农 LLM';
       case 'vpn':
         return l10n.funcVpn;
       case 'campus_card':
@@ -226,6 +226,8 @@ extension FunctionItemLocalization on FunctionItem {
         return l10n.funcLeave;
       case 'feed_repair':
         return l10n.repairWorkOrders;
+      case 'feed_ehall_order':
+        return l10n.ehallWorkOrders;
       case 'feed_balance':
         return l10n.feedBalance;
       case 'feed_campus_card':

@@ -90,17 +90,7 @@ Future<void> openFunctionById(
       requireLogin('/dormitory');
       break;
     case 'ehall':
-      requireLogin(
-        '/webview',
-        extra: {
-          'title': context.l10n.funcEhall,
-          'url': AppConstants.ehallUrl,
-          'userAgent': AppConstants.ehallUA,
-          'showAppBar': false,
-          'showWebBack': false,
-          'appBarColor': const Color(0xFF1E88E5),
-        },
-      );
+      requireLogin('/ehall');
       break;
     case 'info_portal':
       requireLogin(

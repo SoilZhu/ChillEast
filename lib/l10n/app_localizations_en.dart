@@ -202,6 +202,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repairWorkOrders => 'Repair work orders';
 
   @override
+  String get ehallWorkOrders => 'Service work orders';
+
+  @override
   String get feedBalance => 'Balance';
 
   @override
@@ -3301,14 +3304,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analyticsAnonymousSubtitle =>
-      'Counts your app version using an absolutely anonymous method.';
+      'Uses only an anonymous identifier to count non-personal information such as app version and platform.';
 
   @override
   String get analyticsPromptTitle => 'Allow Anonymous Statistics';
 
   @override
   String get analyticsPromptSubtitle =>
-      'Counts your app version using an absolutely anonymous method.';
+      'Uses only an anonymous identifier to count non-personal information such as app version and platform.';
 
   @override
   String get setReminder => 'Set Reminder';

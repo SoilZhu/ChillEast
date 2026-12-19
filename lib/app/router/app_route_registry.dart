@@ -5,6 +5,8 @@ import '../../features/campus_bus/screens/campus_bus_map_screen.dart';
 import '../../features/campus_notice/screens/campus_notice_screen.dart';
 import '../../features/deepseek/screens/deepseek_screen.dart';
 import '../../features/dormitory/screens/dormitory_screen.dart';
+import '../../features/ehall/screens/ehall_home_screen.dart';
+import '../../features/ehall/screens/ehall_orders_screen.dart';
 import '../../features/email_apply/screens/email_apply_screen.dart';
 import '../../features/exam/screens/exam_screen.dart';
 import '../../features/campus_bus/screens/bus_tracking_screen.dart';
@@ -184,14 +186,9 @@ class AppRouteRegistry {
           appBarColor: Color(0xFF3C8DBC),
         );
       case 'ehall':
-        return const WebViewDetailScreen(
-          title: '办事大厅',
-          url: AppConstants.ehallUrl,
-          userAgent: AppConstants.ehallUA,
-          showAppBar: false,
-          showWebBack: false,
-          appBarColor: Color(0xFF1E88E5),
-        );
+        return const EhallHomeScreen();
+      case 'ehall_orders':
+        return const EhallOrdersScreen();
       case 'gym':
         return const WebViewDetailScreen(
           title: '场馆预约',

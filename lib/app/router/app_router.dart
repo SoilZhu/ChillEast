@@ -7,6 +7,7 @@ import '../../core/utils/l10n_extension.dart';
 import '../../core/utils/route_utils.dart';
 import '../../core/widgets/update_screen.dart';
 import '../../features/cloudisk/screens/cloud_sync_prompt_screen.dart';
+import '../../features/ehall/screens/ehall_order_detail_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/home/screens/main_scaffold.dart';
 import '../../features/homework/screens/homework_screen.dart';
@@ -340,6 +341,25 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: RepairDetailScreen(order: state.extra as RepairOrder),
         ),
+      ),
+      GoRoute(
+        path: '/ehall_order_detail',
+        name: 'ehall_order_detail',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) {
+          final order = state.extra as EhallOrderItem;
+          return buildSlideUpPage(
+            key: state.pageKey,
+            child: EhallOrderDetailScreen(
+              orderId: order.id,
+              orderType: order.type,
+              processInstanceId: order.processInstanceId,
+              fallbackTitle: order.title.isNotEmpty
+                  ? order.title
+                  : order.serviceCatalogName,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/questionnaire_detail',

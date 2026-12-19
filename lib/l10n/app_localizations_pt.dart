@@ -202,6 +202,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get repairWorkOrders => 'Chamados de reparo';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => 'Saldo';
 
   @override
@@ -3337,14 +3340,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get analyticsAnonymousSubtitle =>
-      'Contabiliza a versão do seu aplicativo de forma estritamente anônima.';
+      'Usa apenas um identificador anônimo para contabilizar informações não pessoais, como a versão do aplicativo e a plataforma.';
 
   @override
   String get analyticsPromptTitle => 'Permitir estatísticas anônimas';
 
   @override
   String get analyticsPromptSubtitle =>
-      'Contabiliza a versão do seu aplicativo de forma estritamente anônima.';
+      'Usa apenas um identificador anônimo para contabilizar informações não pessoais, como a versão do aplicativo e a plataforma.';
 
   @override
   String get setReminder => '设置提醒';

@@ -121,7 +121,8 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 abstract final class AppPalette {
   static const Color jwxt = Color(0xFF009688);
   static const Color emailApply = Color(0xFF5C6BC0);
-  static const Color deepseek = Color(0xFF4F46E5);
+  static const Color deepseek = Color(0xFFE53935);
+  static const Color neutralSlate = Color(0xFF607D8B);
 }
 
 /// Convenience accessor for [AppSemanticColors] from [BuildContext].

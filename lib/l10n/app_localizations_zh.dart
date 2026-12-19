@@ -201,6 +201,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repairWorkOrders => '报修工单';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => '余额';
 
   @override
@@ -3193,13 +3196,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get analyticsAnonymousTitle => '允许匿名统计';
 
   @override
-  String get analyticsAnonymousSubtitle => '仅使用绝对匿名方式，统计您的使用版本。';
+  String get analyticsAnonymousSubtitle => '仅以匿名标识的方式，统计应用版本与平台等非隐私信息。';
 
   @override
   String get analyticsPromptTitle => '允许匿名统计';
 
   @override
-  String get analyticsPromptSubtitle => '仅使用绝对匿名方式，统计您的使用版本。';
+  String get analyticsPromptSubtitle => '仅以匿名标识的方式，统计应用版本与平台等非隐私信息。';
 
   @override
   String get setReminder => '设置提醒';
@@ -6718,13 +6721,13 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get analyticsAnonymousTitle => '允許匿名統計';
 
   @override
-  String get analyticsAnonymousSubtitle => '僅使用絕對匿名方式，統計您的使用版本。';
+  String get analyticsAnonymousSubtitle => '僅以匿名標識的方式，統計應用版本與平台等非隱私資訊。';
 
   @override
   String get analyticsPromptTitle => '允許匿名統計';
 
   @override
-  String get analyticsPromptSubtitle => '僅使用絕對匿名方式，統計您的使用版本。';
+  String get analyticsPromptSubtitle => '僅以匿名標識的方式，統計應用版本與平台等非隱私資訊。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -9874,13 +9877,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get analyticsAnonymousTitle => '允許匿名統計';
 
   @override
-  String get analyticsAnonymousSubtitle => '僅使用絕對匿名方式，統計您的使用版本。';
+  String get analyticsAnonymousSubtitle => '僅以匿名標識的方式，統計應用版本與平台等非隱私資訊。';
 
   @override
   String get analyticsPromptTitle => '允許匿名統計';
 
   @override
-  String get analyticsPromptSubtitle => '僅使用絕對匿名方式，統計您的使用版本。';
+  String get analyticsPromptSubtitle => '僅以匿名標識的方式，統計應用版本與平台等非隱私資訊。';
 }
 
 /// The translations for Chinese (`zh_hefei`).
@@ -12881,11 +12884,11 @@ class AppLocalizationsZhHefei extends AppLocalizationsZh {
   String get analyticsAnonymousTitle => '准许匿名统计';
 
   @override
-  String get analyticsAnonymousSubtitle => '只用绝对匿名法子，统计你用滴版本。';
+  String get analyticsAnonymousSubtitle => '只用匿名标识滴法子，统计应用版本跟平台等非隐私信息。';
 
   @override
   String get analyticsPromptTitle => '准许匿名统计';
 
   @override
-  String get analyticsPromptSubtitle => '只用绝对匿名法子，统计你用滴版本。';
+  String get analyticsPromptSubtitle => '只用匿名标识滴法子，统计应用版本跟平台等非隐私信息。';
 }

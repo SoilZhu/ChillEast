@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/state/auth_state.dart';
 import '../../features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import '../../features/cloudisk/services/cloud_backup_manager.dart';
+import '../../features/ehall/providers/ehall_order_cache_provider.dart';
+import '../../features/ehall/screens/ehall_order_detail_screen.dart';
 import '../../features/exam/providers/exam_provider.dart';
 import '../../features/home/models/home_feed_models.dart';
 import '../../features/home/providers/home_hooks.dart';
@@ -45,6 +47,16 @@ List<Override> buildHomeOverrides() {
         final id = routePath.startsWith('/') ? routePath.substring(1) : routePath;
         if (id == 'repair_detail' && extra is RepairOrder) {
           return RepairDetailScreen(order: extra);
+        }
+        if (id == 'ehall_order_detail' && extra is EhallOrderItem) {
+          return EhallOrderDetailScreen(
+            orderId: extra.id,
+            orderType: extra.type,
+            processInstanceId: extra.processInstanceId,
+            fallbackTitle: extra.title.isNotEmpty
+                ? extra.title
+                : extra.serviceCatalogName,
+          );
         }
         if (id == 'leave_detail' && extra is LeaveRecord) {
           return LeaveDetailScreen(item: extra);
@@ -109,6 +121,7 @@ List<Override> buildHomeOverrides() {
         ref.read(electricityCacheProvider.notifier).refresh();
         ref.read(leaveCacheProvider.notifier).refresh();
         ref.read(repairCacheProvider.notifier).refresh();
+        ref.read(ehallOrderCacheProvider.notifier).refresh();
         ref.read(questionnaireCacheProvider.notifier).refresh();
       },
     ),
@@ -123,6 +136,7 @@ List<Override> buildHomeOverrides() {
           ref.read(cachedLibraryReserveProvider.notifier).refresh(),
           ref.read(leaveCacheProvider.notifier).refresh(),
           ref.read(repairCacheProvider.notifier).refresh(),
+          ref.read(ehallOrderCacheProvider.notifier).refresh(),
           ref.read(questionnaireCacheProvider.notifier).refresh(),
           ref.read(campusCardCacheProvider.notifier).refresh(),
           ref.read(electricityCacheProvider.notifier).refresh(),
@@ -260,6 +274,25 @@ List<Override> buildHomeOverrides() {
                     submitTime: r.createdAt?.toIso8601String() ?? '',
                     createdAt: r.createdAt,
                     rawPayload: r,
+                  ),
+                )
+                .toList(),
+          );
+    }),
+    homeEhallOrdersProvider.overrideWith((ref) {
+      return ref.watch(ehallOrderCacheProvider).whenData(
+            (orders) => orders
+                .map(
+                  (o) => HomeEhallOrderItem(
+                    id: o.id,
+                    title: o.title.isNotEmpty
+                        ? o.title
+                        : o.serviceCatalogName,
+                    statusName: o.flowStatusDisplayName,
+                    submitTime:
+                        (o.startTime ?? o.createTime)?.toIso8601String() ?? '',
+                    createdAt: o.startTime ?? o.createTime,
+                    rawPayload: o,
                   ),
                 )
                 .toList(),

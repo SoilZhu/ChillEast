@@ -86,7 +86,7 @@ class AppearanceCatalog {
         color: AppPalette.emailApply),
     const FunctionItem(
         id: 'deepseek',
-        label: '湘农 DeepSeek',
+        label: '湘农 LLM',
         icon: Icons.auto_awesome_outlined,
         svgAsset: 'assets/images/deepseek_icon.svg',
         color: AppPalette.deepseek),
@@ -203,6 +203,11 @@ class AppearanceCatalog {
         label: '报修工单',
         icon: Icons.handyman_outlined,
         color: Colors.blueGrey),
+    const FunctionItem(
+        id: 'feed_ehall_order',
+        label: '办事工单',
+        icon: Icons.description_outlined,
+        color: AppPalette.neutralSlate),
     const FunctionItem(
         id: 'feed_questionnaire',
         label: '待完成的问卷',

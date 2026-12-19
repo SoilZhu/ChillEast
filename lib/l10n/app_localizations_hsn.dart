@@ -201,6 +201,9 @@ class AppLocalizationsHsn extends AppLocalizations {
   String get repairWorkOrders => '喊修单子';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => '结余盘头';
 
   @override
@@ -3193,13 +3196,13 @@ class AppLocalizationsHsn extends AppLocalizations {
   String get analyticsAnonymousTitle => '允许匿名统计';
 
   @override
-  String get analyticsAnonymousSubtitle => '光用绝对匿名方式，统计你用的版本。';
+  String get analyticsAnonymousSubtitle => '光用匿名标识的方式，统计应用版本和平台等非隐私信息。';
 
   @override
   String get analyticsPromptTitle => '允许匿名统计';
 
   @override
-  String get analyticsPromptSubtitle => '光用绝对匿名方式，统计你用的版本。';
+  String get analyticsPromptSubtitle => '光用匿名标识的方式，统计应用版本和平台等非隐私信息。';
 
   @override
   String get setReminder => '设置提醒';

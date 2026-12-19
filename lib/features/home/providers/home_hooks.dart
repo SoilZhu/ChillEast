@@ -85,6 +85,11 @@ final homeRepairsProvider = Provider<AsyncValue<List<HomeRepairItem>>>(
   (ref) => const AsyncValue.data([]),
 );
 
+final homeEhallOrdersProvider =
+    Provider<AsyncValue<List<HomeEhallOrderItem>>>(
+  (ref) => const AsyncValue.data([]),
+);
+
 final homeQuestionnairesProvider =
     Provider<AsyncValue<List<HomeQuestionnaireItem>>>(
   (ref) => const AsyncValue.data([]),

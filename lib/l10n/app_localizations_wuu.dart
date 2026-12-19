@@ -201,6 +201,9 @@ class AppLocalizationsWuu extends AppLocalizations {
   String get repairWorkOrders => '报修个工单';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => '剩底铜钿';
 
   @override
@@ -3195,13 +3198,13 @@ class AppLocalizationsWuu extends AppLocalizations {
   String get analyticsAnonymousTitle => '允许匿名统计';
 
   @override
-  String get analyticsAnonymousSubtitle => '只用绝对匿名方式，统计侬用个版本。';
+  String get analyticsAnonymousSubtitle => '只用匿名标识个方式，统计应用版本搭平台等非隐私信息。';
 
   @override
   String get analyticsPromptTitle => '允许匿名统计';
 
   @override
-  String get analyticsPromptSubtitle => '只用绝对匿名方式，统计侬用个版本。';
+  String get analyticsPromptSubtitle => '只用匿名标识个方式，统计应用版本搭平台等非隐私信息。';
 
   @override
   String get setReminder => '设置提醒';

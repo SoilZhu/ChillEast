@@ -503,6 +503,12 @@ abstract class AppLocalizations {
   /// **'报修工单'**
   String get repairWorkOrders;
 
+  /// No description provided for @ehallWorkOrders.
+  ///
+  /// In zh, this message translates to:
+  /// **'办事工单'**
+  String get ehallWorkOrders;
+
   /// No description provided for @feedBalance.
   ///
   /// In zh, this message translates to:
@@ -6102,7 +6108,7 @@ abstract class AppLocalizations {
   /// No description provided for @analyticsAnonymousSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'仅使用绝对匿名方式，统计您的使用版本。'**
+  /// **'仅以匿名标识的方式，统计应用版本与平台等非隐私信息。'**
   String get analyticsAnonymousSubtitle;
 
   /// No description provided for @analyticsPromptTitle.
@@ -6114,7 +6120,7 @@ abstract class AppLocalizations {
   /// No description provided for @analyticsPromptSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'仅使用绝对匿名方式，统计您的使用版本。'**
+  /// **'仅以匿名标识的方式，统计应用版本与平台等非隐私信息。'**
   String get analyticsPromptSubtitle;
 
   /// No description provided for @setReminder.
