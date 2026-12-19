@@ -3356,14 +3356,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get analyticsAnonymousSubtitle =>
-      'Comptabilise la version de votre application de manière strictement anonyme.';
+      'Utilise uniquement un identifiant anonyme pour comptabiliser des informations non personnelles telles que la version de l\'application et la plateforme.';
 
   @override
   String get analyticsPromptTitle => 'Autoriser les statistiques anonymes';
 
   @override
   String get analyticsPromptSubtitle =>
-      'Comptabilise la version de votre application de manière strictement anonyme.';
+      'Utilise uniquement un identifiant anonyme pour comptabiliser des informations non personnelles telles que la version de l\'application et la plateforme.';
 
   @override
   String get setReminder => '设置提醒';

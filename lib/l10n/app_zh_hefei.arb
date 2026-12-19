@@ -1787,7 +1787,7 @@
   "postLoginDoneMessage": "欢迎使「自在东湖」，还要别滴选项请奔「设定」里去。",
   "postLoginDoneButton": "搞定",
   "analyticsAnonymousTitle": "准许匿名统计",
-  "analyticsAnonymousSubtitle": "只用绝对匿名法子，统计你用滴版本。",
+  "analyticsAnonymousSubtitle": "只用匿名标识滴法子，统计应用版本跟平台等非隐私信息。",
   "analyticsPromptTitle": "准许匿名统计",
-  "analyticsPromptSubtitle": "只用绝对匿名法子，统计你用滴版本。"
+  "analyticsPromptSubtitle": "只用匿名标识滴法子，统计应用版本跟平台等非隐私信息。"
 }

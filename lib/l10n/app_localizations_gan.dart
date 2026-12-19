@@ -3194,13 +3194,13 @@ class AppLocalizationsGan extends AppLocalizations {
   String get analyticsAnonymousTitle => '准许匿名统计';
 
   @override
-  String get analyticsAnonymousSubtitle => '只用绝对匿名法子，统计你用哩版本。';
+  String get analyticsAnonymousSubtitle => '只用匿名标识个法子，统计应用版本同平台等非隐私信息。';
 
   @override
   String get analyticsPromptTitle => '准许匿名统计';
 
   @override
-  String get analyticsPromptSubtitle => '只用绝对匿名法子，统计你用哩版本。';
+  String get analyticsPromptSubtitle => '只用匿名标识个法子，统计应用版本同平台等非隐私信息。';
 
   @override
   String get setReminder => '设置提醒';

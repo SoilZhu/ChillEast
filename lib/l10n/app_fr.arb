@@ -993,7 +993,7 @@
   "postLoginDoneMessage": "Bienvenue sur ChillEast. Pour plus d'options, rendez-vous dans les « Paramètres ».",
   "postLoginDoneButton": "Terminer",
   "analyticsAnonymousTitle": "Autoriser les statistiques anonymes",
-  "analyticsAnonymousSubtitle": "Comptabilise la version de votre application de manière strictement anonyme.",
+  "analyticsAnonymousSubtitle": "Utilise uniquement un identifiant anonyme pour comptabiliser des informations non personnelles telles que la version de l'application et la plateforme.",
   "analyticsPromptTitle": "Autoriser les statistiques anonymes",
-  "analyticsPromptSubtitle": "Comptabilise la version de votre application de manière strictement anonyme."
+  "analyticsPromptSubtitle": "Utilise uniquement un identifiant anonyme pour comptabiliser des informations non personnelles telles que la version de l'application et la plateforme."
 }

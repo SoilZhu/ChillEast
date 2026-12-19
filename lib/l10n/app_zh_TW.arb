@@ -989,7 +989,7 @@
   "postLoginDoneMessage": "歡迎使用「自在東湖」，更多選項請前往「設定」。",
   "postLoginDoneButton": "完成",
   "analyticsAnonymousTitle": "允許匿名統計",
-  "analyticsAnonymousSubtitle": "僅使用絕對匿名方式，統計您的使用版本。",
+  "analyticsAnonymousSubtitle": "僅以匿名標識的方式，統計應用版本與平台等非隱私資訊。",
   "analyticsPromptTitle": "允許匿名統計",
-  "analyticsPromptSubtitle": "僅使用絕對匿名方式，統計您的使用版本。"
+  "analyticsPromptSubtitle": "僅以匿名標識的方式，統計應用版本與平台等非隱私資訊。"
 }

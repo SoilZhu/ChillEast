@@ -3323,14 +3323,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get analyticsAnonymousSubtitle =>
-      'Подсчитывает используемую версию приложения строго анонимным способом.';
+      'Использует только анонимный идентификатор для подсчёта неперсональных данных, таких как версия приложения и платформа.';
 
   @override
   String get analyticsPromptTitle => 'Разрешить анонимную статистику';
 
   @override
   String get analyticsPromptSubtitle =>
-      'Подсчитывает используемую версию приложения строго анонимным способом.';
+      'Использует только анонимный идентификатор для подсчёта неперсональных данных, таких как версия приложения и платформа.';
 
   @override
   String get setReminder => '设置提醒';

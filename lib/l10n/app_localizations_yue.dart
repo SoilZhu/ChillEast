@@ -3194,13 +3194,13 @@ class AppLocalizationsYue extends AppLocalizations {
   String get analyticsAnonymousTitle => '允許匿名統計';
 
   @override
-  String get analyticsAnonymousSubtitle => '淨係用絕對匿名嘅方式，統計你用緊嘅版本。';
+  String get analyticsAnonymousSubtitle => '淨係用匿名標識嘅方式，統計應用版本同平台等非私隱資訊。';
 
   @override
   String get analyticsPromptTitle => '允許匿名統計';
 
   @override
-  String get analyticsPromptSubtitle => '淨係用絕對匿名嘅方式，統計你用緊嘅版本。';
+  String get analyticsPromptSubtitle => '淨係用匿名標識嘅方式，統計應用版本同平台等非私隱資訊。';
 
   @override
   String get setReminder => '设置提醒';

@@ -983,7 +983,7 @@
   "postLoginDoneMessage": "¡Te damos la bienvenida a ChillEast! Para más opciones, visita «Ajustes».",
   "postLoginDoneButton": "Listo",
   "analyticsAnonymousTitle": "Permitir estadísticas anónimas",
-  "analyticsAnonymousSubtitle": "Recopila la versión de la app de forma totalmente anónima.",
+  "analyticsAnonymousSubtitle": "Usa solo un identificador anónimo para contabilizar información no personal como la versión de la app y la plataforma.",
   "analyticsPromptTitle": "Permitir estadísticas anónimas",
-  "analyticsPromptSubtitle": "Recopila la versión de la app de forma totalmente anónima."
+  "analyticsPromptSubtitle": "Usa solo un identificador anónimo para contabilizar información no personal como la versión de la app y la plataforma."
 }

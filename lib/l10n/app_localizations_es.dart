@@ -3354,14 +3354,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get analyticsAnonymousSubtitle =>
-      'Recopila la versión de la app de forma totalmente anónima.';
+      'Usa solo un identificador anónimo para contabilizar información no personal como la versión de la app y la plataforma.';
 
   @override
   String get analyticsPromptTitle => 'Permitir estadísticas anónimas';
 
   @override
   String get analyticsPromptSubtitle =>
-      'Recopila la versión de la app de forma totalmente anónima.';
+      'Usa solo un identificador anónimo para contabilizar información no personal como la versión de la app y la plataforma.';
 
   @override
   String get setReminder => '设置提醒';

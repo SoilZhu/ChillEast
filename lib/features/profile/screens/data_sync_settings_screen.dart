@@ -25,7 +25,7 @@ class _DataSyncSettingsScreenState
   bool _exporting = false;
   bool _importing = false;
   bool _clearingCache = false;
-  bool _analyticsEnabled = true;
+  bool _analyticsEnabled = false;
 
   @override
   void initState() {

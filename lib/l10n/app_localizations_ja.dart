@@ -3222,13 +3222,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get analyticsAnonymousTitle => '匿名統計を許可';
 
   @override
-  String get analyticsAnonymousSubtitle => '完全に匿名化された方法でのみ、ご利用のアプリバージョンを集計します。';
+  String get analyticsAnonymousSubtitle =>
+      '匿名識別子のみを使用し、アプリバージョンやプラットフォームなどの非個人情報を集計します。';
 
   @override
   String get analyticsPromptTitle => '匿名統計を許可';
 
   @override
-  String get analyticsPromptSubtitle => '完全に匿名化された方法でのみ、ご利用のアプリバージョンを集計します。';
+  String get analyticsPromptSubtitle =>
+      '匿名識別子のみを使用し、アプリバージョンやプラットフォームなどの非個人情報を集計します。';
 
   @override
   String get setReminder => '设置提醒';
