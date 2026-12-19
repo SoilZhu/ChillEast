@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,10 +72,29 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     LegalDocumentView.debugWebViewBuilder = (_, url) => Text(url);
+    OssLicensesScreen.debugLicensesStream = () => Stream.fromIterable([
+          const LicenseEntryWithLineBreaks(
+            ['zeta_pkg'],
+            'MIT License\n\nCopyright (c) Zeta',
+          ),
+          const LicenseEntryWithLineBreaks(
+            ['alpha_pkg'],
+            'BSD-3-Clause License\n\nCopyright (c) Alpha',
+          ),
+          const LicenseEntryWithLineBreaks(
+            ['alpha_pkg'],
+            'BSD-3-Clause License\n\nCopyright (c) Alpha',
+          ),
+          const LicenseEntryWithLineBreaks(
+            ['alpha_pkg'],
+            'Additional notice for Alpha',
+          ),
+        ]);
   });
 
   tearDown(() {
     LegalDocumentView.debugWebViewBuilder = null;
+    OssLicensesScreen.debugLicensesStream = null;
   });
 
   group('Legal document screens', () {
@@ -124,16 +144,25 @@ void main() {
       expect(find.text(PrivacyPolicyScreen.privacyUrl), findsOneWidget);
     });
 
-    testWidgets('OssLicensesScreen loads open source URL in zh locale',
+    testWidgets('OssLicensesScreen lists licenses and opens detail in zh locale',
         (tester) async {
       await tester.pumpWidget(_buildApp(home: const OssLicensesScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('开源声明'), findsOneWidget);
-      expect(find.text(OssLicensesScreen.openSourceUrl), findsOneWidget);
+      expect(find.text('alpha_pkg'), findsOneWidget);
+      expect(find.text('zeta_pkg'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+
+      await tester.tap(find.text('alpha_pkg'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('BSD-3-Clause License\n\nCopyright (c) Alpha'), findsOneWidget);
+      expect(find.text('Additional notice for Alpha'), findsOneWidget);
     });
 
-    testWidgets('OssLicensesScreen loads open source URL in en locale',
+    testWidgets('OssLicensesScreen displays localized header in en locale',
         (tester) async {
       await tester.pumpWidget(
         _buildApp(
@@ -144,7 +173,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Open Source Licenses'), findsOneWidget);
-      expect(find.text(OssLicensesScreen.openSourceUrl), findsOneWidget);
+      expect(find.text('alpha_pkg'), findsOneWidget);
+      expect(find.text('zeta_pkg'), findsOneWidget);
     });
   });
 
