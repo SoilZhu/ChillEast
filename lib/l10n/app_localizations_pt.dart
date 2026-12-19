@@ -202,6 +202,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get repairWorkOrders => 'Chamados de reparo';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => 'Saldo';
 
   @override

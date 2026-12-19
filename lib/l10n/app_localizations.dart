@@ -503,6 +503,12 @@ abstract class AppLocalizations {
   /// **'报修工单'**
   String get repairWorkOrders;
 
+  /// No description provided for @ehallWorkOrders.
+  ///
+  /// In zh, this message translates to:
+  /// **'办事工单'**
+  String get ehallWorkOrders;
+
   /// No description provided for @feedBalance.
   ///
   /// In zh, this message translates to:

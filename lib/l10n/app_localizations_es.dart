@@ -203,6 +203,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get repairWorkOrders => 'Solicitudes de reparación';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => 'Saldo';
 
   @override

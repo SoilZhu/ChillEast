@@ -201,6 +201,9 @@ class AppLocalizationsHsn extends AppLocalizations {
   String get repairWorkOrders => '喊修单子';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => '结余盘头';
 
   @override

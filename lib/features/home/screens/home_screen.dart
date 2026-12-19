@@ -8,6 +8,7 @@ import '../models/home_feed_models.dart';
 import '../providers/home_hooks.dart';
 import '../utils/feed_sorter.dart';
 import '../widgets/home_balance_section.dart';
+import '../widgets/home_ehall_order_section.dart';
 import '../widgets/home_homework_section.dart';
 import '../widgets/home_leave_section.dart';
 import '../widgets/home_library_seat_section.dart';
@@ -228,6 +229,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       case 'feed_repair':
         if (!HomeRepairSection.hasContent(ref)) return null;
         return HomeRepairSection(onNavigate: onNavigate);
+      case 'feed_ehall_order':
+        if (!HomeEhallOrderSection.hasContent(ref)) return null;
+        return HomeEhallOrderSection(onNavigate: onNavigate);
       case 'feed_balance':
         if (!HomeBalanceSection.hasContent(ref)) return null;
         return HomeBalanceSection(

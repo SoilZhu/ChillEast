@@ -167,6 +167,24 @@ class HomeRepairItem {
   });
 }
 
+class HomeEhallOrderItem {
+  final String id;
+  final String title;
+  final String statusName;
+  final String submitTime;
+  final DateTime? createdAt;
+  final Object? rawPayload;
+
+  const HomeEhallOrderItem({
+    required this.id,
+    required this.title,
+    required this.statusName,
+    this.submitTime = '',
+    this.createdAt,
+    this.rawPayload,
+  });
+}
+
 class HomeQuestionnaireItem {
   final String id;
   final String title;
@@ -267,6 +285,7 @@ class HomeAppearanceConfig {
       'feed_homework',
       'feed_leave',
       'feed_repair',
+      'feed_ehall_order',
       'feed_questionnaire',
       'feed_balance',
     ],

@@ -185,6 +185,11 @@ const Map<String, AppNavPageInfo> appNavPages = {
     title: '办事大厅',
     description: '学校网上综合办事大厅',
   ),
+  'ehall_orders': AppNavPageInfo(
+    id: 'ehall_orders',
+    title: '我的办件',
+    description: '办事大厅进行中、已完成和草稿办件',
+  ),
   'gym': AppNavPageInfo(
     id: 'gym',
     title: '场馆预约',

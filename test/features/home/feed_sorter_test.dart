@@ -36,6 +36,7 @@ void main() {
         'feed_homework',
         'feed_leave',
         'feed_repair',
+        'feed_ehall_order',
         'feed_questionnaire',
         'feed_balance',
       ]));
@@ -58,6 +59,7 @@ void main() {
         'feed_homework',
         'feed_leave',
         'feed_repair',
+        'feed_ehall_order',
         'feed_questionnaire',
         'feed_balance',
       ]));
@@ -81,6 +83,7 @@ void main() {
         'feed_agenda',
         'feed_homework',
         'feed_repair',
+        'feed_ehall_order',
         'feed_questionnaire',
       ]));
     });
@@ -103,6 +106,7 @@ void main() {
         'feed_homework',
         'feed_balance',
         'feed_repair',
+        'feed_ehall_order',
         'feed_questionnaire',
       ]));
     });

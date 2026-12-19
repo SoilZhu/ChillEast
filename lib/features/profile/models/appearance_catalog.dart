@@ -204,6 +204,11 @@ class AppearanceCatalog {
         icon: Icons.handyman_outlined,
         color: Colors.blueGrey),
     const FunctionItem(
+        id: 'feed_ehall_order',
+        label: '办事工单',
+        icon: Icons.description_outlined,
+        color: Colors.blueGrey),
+    const FunctionItem(
         id: 'feed_questionnaire',
         label: '待完成的问卷',
         icon: Icons.assignment_outlined,

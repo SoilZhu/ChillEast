@@ -201,6 +201,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get repairWorkOrders => '修繕の申請';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => '残高';
 
   @override

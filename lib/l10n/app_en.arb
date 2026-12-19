@@ -64,6 +64,7 @@
   "funcXgxt": "Student Affairs",
   "funcRepairs": "Campus Repairs",
   "repairWorkOrders": "Repair work orders",
+  "ehallWorkOrders": "Service work orders",
   "feedBalance": "Balance",
   "campusCardBalance": "Campus Card Balance",
   "dormitoryElectricity": "Dormitory Electricity",

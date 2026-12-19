@@ -201,6 +201,9 @@ class AppLocalizationsWuu extends AppLocalizations {
   String get repairWorkOrders => '报修个工单';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => '剩底铜钿';
 
   @override

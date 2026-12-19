@@ -201,6 +201,9 @@ class AppLocalizationsGan extends AppLocalizations {
   String get repairWorkOrders => '报修单子';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => '剩哩钱';
 
   @override

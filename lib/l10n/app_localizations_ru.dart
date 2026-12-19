@@ -203,6 +203,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get repairWorkOrders => 'Заявки на ремонт';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => 'Баланс';
 
   @override

@@ -201,6 +201,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get repairWorkOrders => '报修单';
 
   @override
+  String get ehallWorkOrders => '办事工单';
+
+  @override
   String get feedBalance => '结余剩返';
 
   @override

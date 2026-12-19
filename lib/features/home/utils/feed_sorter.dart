@@ -8,6 +8,7 @@ class FeedSorter {
     'feed_homework',
     'feed_leave',
     'feed_repair',
+    'feed_ehall_order',
     'feed_questionnaire',
     'feed_balance',
   ];
@@ -18,6 +19,7 @@ class FeedSorter {
     'feed_homework',
     'feed_leave',
     'feed_repair',
+    'feed_ehall_order',
     'feed_questionnaire',
     'feed_balance',
   ];
