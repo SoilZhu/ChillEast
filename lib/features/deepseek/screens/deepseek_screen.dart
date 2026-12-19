@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../core/platform/local_file_image.dart';
+import '../../../core/state/auth_state.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../providers/deepseek_provider.dart';
@@ -35,13 +39,23 @@ class DeepSeekScreen extends ConsumerStatefulWidget {
 }
 
 class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
+  static const List<String> _homeGreetings = [
+    '哪一阵风把你吹来了？',
+    '咳，别来无恙。',
+    '有什么新鲜事？',
+    '万事俱备，只欠东风。',
+    '坐和放宽。',
+    '剑阁峥嵘而崔嵬，一夫当关，万夫莫开。',
+  ];
+
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
+  final _random = Random();
 
   final List<_ChatTurn> _turns = [];
   String _conversationId = '';
-  String _conversationTitle = '湘农 DeepSeek';
+  late String _greeting;
   String? _lastMessageId;
   String? _currentTaskId;
   bool _isStreaming = false;
@@ -53,8 +67,12 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
   @override
   void initState() {
     super.initState();
+    _greeting = _pickGreeting();
     _inputController.addListener(_onInputChanged);
   }
+
+  String _pickGreeting() =>
+      _homeGreetings[_random.nextInt(_homeGreetings.length)];
 
   void _onInputChanged() {
     if (mounted) setState(() {});
@@ -80,7 +98,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
     setState(() {
       _turns.clear();
       _conversationId = '';
-      _conversationTitle = '湘农 DeepSeek';
+      _greeting = _pickGreeting();
       _lastMessageId = null;
       _currentTaskId = null;
       _isStreaming = false;
@@ -209,9 +227,6 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
       if (isNewConversation && _conversationId.isNotEmpty) {
         final suggestedTitle =
             text.length > 18 ? '${text.substring(0, 18)}…' : text;
-        if (mounted) {
-          setState(() => _conversationTitle = suggestedTitle);
-        }
         try {
           await gateway.renameConversation(
             conversationId: _conversationId,
@@ -237,7 +252,6 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
       _isLoadingHistory = true;
       _historyError = null;
       _conversationId = conv.id;
-      _conversationTitle = conv.name;
       _turns.clear();
       _lastMessageId = null;
     });
@@ -306,9 +320,6 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
             conversationId: conv.id,
             name: newName,
           );
-      if (_conversationId == conv.id && mounted) {
-        setState(() => _conversationTitle = newName);
-      }
       ref.invalidate(deepSeekConversationsProvider);
     } catch (e) {
       if (!mounted) return;
@@ -318,6 +329,48 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+    }
+  }
+
+  Future<void> _togglePinConversation(
+    DeepSeekConversation conv,
+    bool isCurrentlyPinned,
+  ) async {
+    await ref
+        .read(deepSeekConversationPrefsProvider.notifier)
+        .setPinned(conv.id, !isCurrentlyPinned);
+  }
+
+  Future<void> _confirmDeleteConversation(DeepSeekConversation conv) async {
+    final cs = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('删除对话'),
+        content: Text('确定删除「${conv.name}」吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: cs.error,
+              foregroundColor: cs.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await ref
+        .read(deepSeekConversationPrefsProvider.notifier)
+        .hideConversation(conv.id);
+    if (_conversationId == conv.id && mounted) {
+      _startNewChat();
     }
   }
 
@@ -337,27 +390,49 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
     );
   }
 
+  ImageProvider? _getAvatarImage(AuthState authState) {
+    final avatarUrl = authState.avatarUrl;
+    if (authState.status == AuthStatus.unauthenticated || avatarUrl == null) {
+      return null;
+    }
+    if (avatarUrl.startsWith('http') || avatarUrl.startsWith('data:')) {
+      return NetworkImage(avatarUrl);
+    }
+    return localFileImageProvider(avatarUrl);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final colors = context.appColors;
-    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final isDark = theme.brightness == Brightness.dark;
+    final scaffoldBg = theme.scaffoldBackgroundColor;
     final hasInput = _inputController.text.trim().isNotEmpty;
+    final isHome =
+        _turns.isEmpty && !_isLoadingHistory && _historyError == null;
+    final authState = ref.watch(authStateProvider);
+    final avatarImage = _getAvatarImage(authState);
+    final gradientHeight = MediaQuery.sizeOf(context).height / 6;
 
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: scaffoldBg,
+      extendBodyBehindAppBar: true,
       drawer: DeepSeekDrawer(
         activeConversationId: _conversationId,
         onSelectConversation: _loadConversation,
         onRenameConversation: _showRenameDialog,
+        onTogglePinConversation: _togglePinConversation,
+        onDeleteConversation: _confirmDeleteConversation,
         onNewChat: _startNewChat,
       ),
       appBar: AppBar(
-        backgroundColor: scaffoldBg,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
         leadingWidth: 72,
         leading: Padding(
           padding: const EdgeInsets.only(left: AppSpacing.md),
@@ -380,158 +455,282 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
             ),
           ),
         ),
-        title: Text(
-          _conversationTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.lg),
             child: Center(
-              child: Material(
-                color: colors.surfaceElevated,
-                shape: StadiumBorder(
-                  side: BorderSide(color: colors.borderSubtle, width: 0.6),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: '新对话',
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
+              child: isHome
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: colors.surfaceElevated,
+                            border: Border.all(
+                              color: colors.borderSubtle,
+                              width: 0.6,
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            radius: 19,
+                            backgroundColor: isDark
+                                ? const Color(0xFF2C2C2C)
+                                : const Color(0xFFEEEEEE),
+                            backgroundImage: avatarImage,
+                            child: avatarImage == null
+                                ? Icon(
+                                    Icons.person_rounded,
+                                    size: 20,
+                                    color: cs.onSurfaceVariant,
+                                  )
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Material(
+                          color: colors.surfaceElevated,
+                          shape: CircleBorder(
+                            side: BorderSide(
+                              color: colors.borderSubtle,
+                              width: 0.6,
+                            ),
+                          ),
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: IconButton(
+                              tooltip: '关闭',
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.close_rounded, size: 20),
+                              onPressed: () => Navigator.of(context).maybePop(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Material(
+                      color: colors.surfaceElevated,
+                      shape: StadiumBorder(
+                        side: BorderSide(color: colors.borderSubtle, width: 0.6),
                       ),
-                      icon: const Icon(Icons.edit_outlined, size: 20),
-                      onPressed: _startNewChat,
-                    ),
-                    IconButton(
-                      tooltip: '关闭',
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: '新对话',
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                            icon: const Icon(Icons.edit_outlined, size: 20),
+                            onPressed: _startNewChat,
+                          ),
+                          IconButton(
+                            tooltip: '关闭',
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
+                        ],
                       ),
-                      icon: const Icon(Icons.close_rounded, size: 20),
-                      onPressed: () => Navigator.of(context).maybePop(),
                     ),
-                  ],
-                ),
-              ),
             ),
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: _isLoadingHistory
-                ? const AppLoadingState(label: '正在加载历史消息...')
-                : _historyError != null
-                    ? AppErrorState(
-                        message: _historyError!,
-                        retryLabel: '重试',
-                        onRetry: _startNewChat,
-                      )
-                    : _turns.isEmpty
-                        ? const SizedBox.shrink()
-                        : ListView.builder(
-                            controller: _scrollController,
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSpacing.lg,
-                              AppSpacing.md,
-                              AppSpacing.lg,
-                              AppSpacing.xl,
-                            ),
-                            itemCount: _turns.length,
-                            itemBuilder: (_, index) {
-                              final turn = _turns[index];
-                              final isLast = index == _turns.length - 1;
-                              return _GeminiTurnWidget(
-                                turn: turn,
-                                isLast: isLast,
-                                onCopy: _copyText,
-                                onRegenerate: _isStreaming
-                                    ? null
-                                    : () => _sendPrompt(turn.query),
-                              );
-                            },
-                          ),
-          ),
-          // Floating Gemini-style pill input bar (only real actions)
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.xs,
-                AppSpacing.lg,
-                AppSpacing.md,
-              ),
-              child: Material(
-                color: colors.surfaceElevated,
-                elevation: 1,
-                shadowColor: cs.shadow.withValues(alpha: 0.08),
-                shape: StadiumBorder(
-                  side: BorderSide(color: colors.borderSubtle, width: 0.6),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    AppSpacing.xs,
-                    AppSpacing.sm,
-                    AppSpacing.xs,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _inputController,
-                          minLines: 1,
-                          maxLines: 4,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                          decoration: const InputDecoration(
-                            hintText: '问问 湘农 DeepSeek',
-                            filled: false,
-                            fillColor: Colors.transparent,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      if (_isStreaming)
-                        IconButton.filledTonal(
-                          tooltip: '停止生成',
-                          onPressed: _stopStreaming,
-                          style: IconButton.styleFrom(
-                            backgroundColor: colors.surfaceSubtle,
-                            foregroundColor: cs.onSurface,
-                          ),
-                          icon: const Icon(Icons.stop_rounded, size: 20),
-                        )
-                      else
-                        IconButton.filled(
-                          tooltip: '发送',
-                          onPressed: hasInput ? () => _sendPrompt() : null,
-                          style: IconButton.styleFrom(
-                            backgroundColor: cs.primary,
-                            foregroundColor: cs.onPrimary,
-                            disabledBackgroundColor: colors.surfaceSubtle,
-                            disabledForegroundColor: colors.textMuted,
-                          ),
-                          icon: const Icon(Icons.arrow_upward_rounded, size: 20),
-                        ),
+          // Top 1/6 light-green -> transparent backdrop (includes status bar).
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: gradientHeight,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      colors.brandPrimary.withValues(alpha: isDark ? 0.16 : 0.18),
+                      colors.brandPrimary.withValues(alpha: 0.0),
                     ],
                   ),
                 ),
               ),
+            ),
+          ),
+          SafeArea(
+            top: true,
+            bottom: true,
+            child: Column(
+              children: [
+                const SizedBox(height: kToolbarHeight),
+                Expanded(
+                  child: _isLoadingHistory
+                      ? const AppLoadingState(label: '正在加载历史消息...')
+                      : _historyError != null
+                          ? AppErrorState(
+                              message: _historyError!,
+                              retryLabel: '重试',
+                              onRetry: _startNewChat,
+                            )
+                          : _turns.isEmpty
+                              ? Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.xl,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        SvgPicture.asset(
+                                          'assets/images/deepseek_icon.svg',
+                                          width: 36,
+                                          height: 36,
+                                          colorFilter: const ColorFilter.mode(
+                                            AppPalette.deepseek,
+                                            BlendMode.srcIn,
+                                          ),
+                                        ),
+                                        const SizedBox(height: AppSpacing.md),
+                                        Text(
+                                          _greeting,
+                                          style: theme.textTheme.headlineSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w500,
+                                            color: cs.onSurface,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : ListView.builder(
+                                  controller: _scrollController,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppSpacing.lg,
+                                    AppSpacing.md,
+                                    AppSpacing.lg,
+                                    AppSpacing.xl,
+                                  ),
+                                  itemCount: _turns.length,
+                                  itemBuilder: (_, index) {
+                                    final turn = _turns[index];
+                                    final isLast = index == _turns.length - 1;
+                                    return _GeminiTurnWidget(
+                                      turn: turn,
+                                      isLast: isLast,
+                                      onCopy: _copyText,
+                                      onRegenerate: _isStreaming
+                                          ? null
+                                          : () => _sendPrompt(turn.query),
+                                    );
+                                  },
+                                ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.xs,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.40 : 0.10,
+                          ),
+                          blurRadius: isDark ? 18 : 16,
+                          spreadRadius: 0,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: colors.surfaceElevated,
+                      shape: StadiumBorder(
+                        side: BorderSide(
+                          color: colors.borderSubtle,
+                          width: 0.6,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          AppSpacing.xs,
+                          AppSpacing.sm,
+                          AppSpacing.xs,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _inputController,
+                                minLines: 1,
+                                maxLines: 4,
+                                keyboardType: TextInputType.multiline,
+                                textInputAction: TextInputAction.newline,
+                                decoration: const InputDecoration(
+                                  hintText: '问问 湘农 LLM',
+                                  filled: false,
+                                  fillColor: Colors.transparent,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            if (_isStreaming)
+                              IconButton.filledTonal(
+                                tooltip: '停止生成',
+                                onPressed: _stopStreaming,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: colors.surfaceSubtle,
+                                  foregroundColor: cs.onSurface,
+                                ),
+                                icon: const Icon(Icons.stop_rounded, size: 20),
+                              )
+                            else
+                              IconButton.filled(
+                                tooltip: '发送',
+                                onPressed: hasInput ? () => _sendPrompt() : null,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: cs.primary,
+                                  foregroundColor: cs.onPrimary,
+                                  disabledBackgroundColor: colors.surfaceSubtle,
+                                  disabledForegroundColor: colors.textMuted,
+                                ),
+                                icon: const Icon(
+                                  Icons.arrow_upward_rounded,
+                                  size: 20,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -555,28 +754,32 @@ class _GeminiTurnWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final colors = context.appColors;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final textTheme = theme.textTheme;
+    final bubbleColor =
+        isDark ? const Color(0xFF2C2C2C) : const Color(0xFFEEEEEE);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Right-aligned rounded pill user bubble (matches Gemini)
+          // Right-aligned pure-gray rounded-rectangle user bubble
+          // (pill-shaped when single line).
           Align(
             alignment: Alignment.centerRight,
-            child: Material(
-              color: colors.surfaceElevated,
-              shape: StadiumBorder(
-                side: BorderSide(color: colors.borderSubtle, width: 0.6),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: bubbleColor,
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 280),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.md,
+                  horizontal: AppSpacing.lg,
+                  vertical: 10,
                 ),
                 child: SelectableText(
                   turn.query,
@@ -640,7 +843,7 @@ class _GeminiTurnWidget extends StatelessWidget {
             if (isLast) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '湘农 DeepSeek 是一款 AI 工具，其回答未必正确无误。',
+                '湘农 LLM 是一款 AI 工具，其回答未必正确无误。',
                 style: textTheme.bodySmall?.copyWith(
                   color: cs.onSurfaceVariant,
                 ),

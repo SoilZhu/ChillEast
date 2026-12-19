@@ -86,7 +86,7 @@ class AppearanceCatalog {
         color: AppPalette.emailApply),
     const FunctionItem(
         id: 'deepseek',
-        label: '湘农 DeepSeek',
+        label: '湘农 LLM',
         icon: Icons.auto_awesome_outlined,
         svgAsset: 'assets/images/deepseek_icon.svg',
         color: AppPalette.deepseek),
