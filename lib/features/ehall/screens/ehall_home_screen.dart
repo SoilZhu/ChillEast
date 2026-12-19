@@ -10,6 +10,7 @@ import '../providers/ehall_provider.dart';
 import 'ehall_orders_screen.dart';
 import 'ehall_service_detail_screen.dart';
 
+/// 办事大厅入口页（参考教务系统分组网格风格，图标与配色直接映射自 ehall 服务端字段）
 class EhallHomeScreen extends ConsumerStatefulWidget {
   const EhallHomeScreen({super.key});
 
@@ -20,8 +21,6 @@ class EhallHomeScreen extends ConsumerStatefulWidget {
 class _EhallHomeScreenState extends ConsumerState<EhallHomeScreen> {
   final _searchController = TextEditingController();
   String _query = '';
-  String? _selectedClassifyId;
-  String? _selectedDepartmentId;
 
   @override
   void dispose() {
@@ -53,74 +52,19 @@ class _EhallHomeScreenState extends ConsumerState<EhallHomeScreen> {
     );
   }
 
-  Future<void> _pickDepartment(List<EhallDepartment> departments) async {
-    final colors = context.appColors;
-    final picked = await showModalBottomSheet<String?>(
-      context: context,
-      backgroundColor: colors.surfaceElevated,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheet),
-      builder: (sheetCtx) => SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: colors.borderSubtle,
-                borderRadius: AppRadius.button,
-              ),
-            ),
-            ListTile(
-              title: const Text('全部部门'),
-              trailing: _selectedDepartmentId == null
-                  ? Icon(Icons.check_rounded, color: colors.brandPrimary)
-                  : null,
-              onTap: () => Navigator.of(sheetCtx).pop(''),
-            ),
-            const Divider(height: 1),
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: departments.length,
-                itemBuilder: (_, i) {
-                  final d = departments[i];
-                  final selected = _selectedDepartmentId == d.id;
-                  return ListTile(
-                    title: Text(d.displayName),
-                    subtitle: d.count > 0 ? Text('${d.count} 项服务') : null,
-                    trailing: selected
-                        ? Icon(Icons.check_rounded, color: colors.brandPrimary)
-                        : null,
-                    onTap: () => Navigator.of(sheetCtx).pop(d.id),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (picked == null) return;
-    setState(() {
-      _selectedDepartmentId = picked.isEmpty ? null : picked;
-      if (_selectedDepartmentId != null) {
-        _selectedClassifyId = null;
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final colors = context.appColors;
-    final textTheme = Theme.of(context).textTheme;
     final homeAsync = ref.watch(ehallHomeDataProvider);
 
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('办事大厅'),
+        backgroundColor: theme.scaffoldBackgroundColor,
+        surfaceTintColor: theme.scaffoldBackgroundColor,
+        elevation: 0,
         actions: [
           IconButton(
             tooltip: '网页版大厅',
@@ -143,187 +87,111 @@ class _EhallHomeScreenState extends ConsumerState<EhallHomeScreen> {
         ),
         data: (data) {
           final q = _query.trim().toLowerCase();
-          final filtered = data.allServices.where((s) {
-            if (_selectedClassifyId != null &&
-                s.classifyId != _selectedClassifyId) {
-              return false;
-            }
-            if (_selectedDepartmentId != null &&
-                s.departmentId != _selectedDepartmentId) {
-              return false;
-            }
-            if (q.isEmpty) return true;
-            return s.displayName.toLowerCase().contains(q) ||
-                s.departmentName.toLowerCase().contains(q) ||
-                s.description.toLowerCase().contains(q) ||
-                s.pinyin.toLowerCase().contains(q);
-          }).toList(growable: false);
+          final matched = q.isEmpty
+              ? data.allServices
+              : data.allServices.where((s) {
+                  return s.displayName.toLowerCase().contains(q) ||
+                      s.departmentName.toLowerCase().contains(q) ||
+                      s.description.toLowerCase().contains(q) ||
+                      s.pinyin.toLowerCase().contains(q);
+                }).toList(growable: false);
 
-          final isFiltering = q.isNotEmpty ||
-              _selectedClassifyId != null ||
-              _selectedDepartmentId != null;
-
-          final selectedDeptName = _selectedDepartmentId == null
-              ? null
-              : data.departments
-                  .where((d) => d.id == _selectedDepartmentId)
-                  .map((d) => d.displayName)
-                  .firstOrNull;
+          // Group services by classify order returned by ehall.
+          final groups = <({String title, List<EhallServiceItem> items})>[];
+          if (q.isEmpty) {
+            final byClassify = <String, List<EhallServiceItem>>{};
+            for (final s in matched) {
+              final key = s.classifyName.isNotEmpty ? s.classifyName : '其他服务';
+              byClassify.putIfAbsent(key, () => []).add(s);
+            }
+            for (final c in data.classifies) {
+              final items = byClassify.remove(c.displayName);
+              if (items != null && items.isNotEmpty) {
+                groups.add((title: c.displayName, items: items));
+              }
+            }
+            for (final entry in byClassify.entries) {
+              if (entry.value.isNotEmpty) {
+                groups.add((title: entry.key, items: entry.value));
+              }
+            }
+          } else if (matched.isNotEmpty) {
+            groups.add((title: '搜索结果 (${matched.length})', items: matched));
+          }
 
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(ehallHomeDataProvider);
               await ref.read(ehallHomeDataProvider.future);
             },
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                TextField(
-                  controller: _searchController,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: '搜索服务名称、部门或关键词...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _query.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
-                          )
-                        : null,
-                    isDense: true,
-                    border: const OutlineInputBorder(
-                      borderRadius: AppRadius.button,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: InputDecoration(
+                      hintText: '搜索事项名称或部门...',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      suffixIcon: _query.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear_rounded, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                            )
+                          : null,
+                      isDense: true,
+                      border: const OutlineInputBorder(
+                        borderRadius: AppRadius.card,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppCard(
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const EhallOrdersScreen(),
+                  const SizedBox(height: AppSpacing.md),
+                  _EhallEntryCard(
+                    title: '我的办件',
+                    icon: Icons.assignment_outlined,
+                    color: colors.brandPrimary,
+                    trailingText: data.indexCount.myLaunchInhand > 0
+                        ? '进行中 ${data.indexCount.myLaunchInhand}'
+                        : '全部 ${data.indexCount.myLaunchAll}',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const EhallOrdersScreen(),
+                      ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: colors.brandPrimary.withValues(alpha: 0.12),
-                          borderRadius: AppRadius.button,
-                        ),
-                        child: Icon(
-                          Icons.assignment_outlined,
-                          color: colors.brandPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '我的办件',
-                              style: textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              '进行中 ${data.indexCount.myLaunchInhand} · 全部 ${data.indexCount.myLaunchAll}',
-                              style: textTheme.bodySmall?.copyWith(
-                                color: colors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (data.indexCount.myLaunchInhand > 0)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.xs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.danger,
-                            borderRadius: AppRadius.button,
-                          ),
-                          child: Text(
-                            '${data.indexCount.myLaunchInhand}',
-                            style: textTheme.labelSmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onError,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Icon(Icons.chevron_right_rounded, color: colors.textMuted),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      ChoiceChip(
-                        label: const Text('全部'),
-                        selected: _selectedClassifyId == null &&
-                            _selectedDepartmentId == null,
-                        onSelected: (_) => setState(() {
-                          _selectedClassifyId = null;
-                          _selectedDepartmentId = null;
-                        }),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      ActionChip(
-                        avatar: const Icon(Icons.apartment_rounded, size: 16),
-                        label: Text(selectedDeptName ?? '按部门'),
-                        onPressed: () => _pickDepartment(data.departments),
-                      ),
-                      for (final c in data.classifies) ...[
-                        const SizedBox(width: AppSpacing.sm),
-                        ChoiceChip(
-                          label: Text(c.displayName),
-                          selected: _selectedClassifyId == c.id,
-                          onSelected: (_) => setState(() {
-                            _selectedClassifyId =
-                                _selectedClassifyId == c.id ? null : c.id;
-                            _selectedDepartmentId = null;
-                          }),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (!isFiltering && data.hotServices.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xl),
-                  const AppSectionHeader(title: '热门服务'),
-                  const SizedBox(height: AppSpacing.sm),
-                  for (final s in data.hotServices) ...[
-                    _ServiceTile(service: s, onTap: () => _openService(s)),
-                    const SizedBox(height: AppSpacing.sm),
+                  if (q.isEmpty && data.hotServices.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xl),
+                    _GroupHeader(title: '热门服务'),
+                    _ServiceGrid(
+                      items: data.hotServices,
+                      onTap: _openService,
+                    ),
                   ],
+                  if (groups.isEmpty) ...[
+                    const SizedBox(height: AppSpacing.xl),
+                    const AppEmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: '未找到匹配的事项',
+                    ),
+                  ] else
+                    for (final g in groups) ...[
+                      const SizedBox(height: AppSpacing.xl),
+                      _GroupHeader(title: g.title),
+                      _ServiceGrid(items: g.items, onTap: _openService),
+                    ],
                 ],
-                const SizedBox(height: AppSpacing.xl),
-                AppSectionHeader(
-                  title: isFiltering ? '筛选结果 (${filtered.length})' : '全部服务 (${filtered.length})',
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                if (filtered.isEmpty)
-                  const AppEmptyState(
-                    icon: Icons.search_off_rounded,
-                    title: '未找到匹配的服务',
-                  )
-                else
-                  for (final s in filtered) ...[
-                    _ServiceTile(service: s, onTap: () => _openService(s)),
-                    const SizedBox(height: AppSpacing.sm),
-                  ],
-              ],
+              ),
             ),
           );
         },
@@ -332,95 +200,170 @@ class _EhallHomeScreenState extends ConsumerState<EhallHomeScreen> {
   }
 }
 
-class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({
-    required this.service,
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
+      child: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: colors.textMuted,
+        ),
+      ),
+    );
+  }
+}
+
+class _ServiceGrid extends StatelessWidget {
+  const _ServiceGrid({
+    required this.items,
     required this.onTap,
   });
 
-  final EhallServiceItem service;
-  final VoidCallback onTap;
+  final List<EhallServiceItem> items;
+  final ValueChanged<EhallServiceItem> onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final textTheme = Theme.of(context).textTheme;
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 240,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        mainAxisExtent: 52,
+      ),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return _EhallEntryCard(
+          title: item.displayName,
+          icon: _resolveEhallIcon(item.iconAttachment),
+          color: _parseEhallColor(item.iconColor, fallback: colors.brandPrimary),
+          onTap: () => onTap(item),
+        );
+      },
+    );
+  }
+}
 
-    final isNativeSpecial = service.id == EhallGatewayImpl.emailApplyCatalogId ||
-        service.id == EhallGatewayImpl.undergraduateLeaveCatalogId;
-    final badgeLabel = isNativeSpecial
-        ? '原生'
-        : (service.isExternalLink ? '外部' : '流程');
-    final badgeColor = isNativeSpecial
-        ? colors.success
-        : (service.isExternalLink ? colors.warning : colors.info);
+class _EhallEntryCard extends StatelessWidget {
+  const _EhallEntryCard({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+    this.trailingText,
+  });
 
-    return AppCard(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: 0.12),
-              borderRadius: AppRadius.button,
+  final String title;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  final String? trailingText;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: AppRadius.card,
+        border: Border.all(
+          color: colors.borderSubtle,
+          width: 1,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: AppRadius.card,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md + 2,
+              vertical: 10,
             ),
-            child: Icon(
-              service.isExternalLink
-                  ? Icons.open_in_new_rounded
-                  : Icons.description_outlined,
-              size: 18,
-              color: badgeColor,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  service.displayName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (service.departmentName.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    service.departmentName,
+                Icon(icon, color: color, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+                if (trailingText != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    trailingText!,
+                    style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.textMuted,
                     ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: colors.textMuted,
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: 0.12),
-              borderRadius: AppRadius.button,
-            ),
-            child: Text(
-              badgeLabel,
-              style: textTheme.labelSmall?.copyWith(
-                color: badgeColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Maps ehall's CSS `iconattachment` class (FontAwesome / iconfont / rifont)
+/// captured in `ehall20.hunau.edu.cn.har` to the closest Material icon.
+IconData _resolveEhallIcon(String iconAttachment) {
+  final cls = iconAttachment.trim().toLowerCase();
+  if (cls.contains('envelope')) return Icons.mail_outline_rounded;
+  if (cls.contains('speech')) return Icons.record_voice_over_outlined;
+  if (cls.contains('account-card-details')) return Icons.badge_outlined;
+  if (cls.contains('ri-server')) return Icons.dns_outlined;
+  if (cls.contains('airballoon')) return Icons.campaign_outlined;
+  if (cls.contains('leave-v')) return Icons.event_busy_outlined;
+  if (cls.contains('apple-keyboard-comma')) return Icons.museum_outlined;
+  if (cls.contains('record-n')) return Icons.description_outlined;
+  if (cls.contains('record-v')) return Icons.fact_check_outlined;
+  if (cls.contains('ri-rm-draft')) return Icons.flight_outlined;
+  if (cls.contains('themeeting-n')) return Icons.tv_outlined;
+  if (cls.contains('airplane-takeoff')) return Icons.flight_takeoff_rounded;
+  if (cls.contains('fa-home')) return Icons.home_outlined;
+  return Icons.apps_outlined;
+}
+
+/// Parses ehall's `icon_color` hex string (e.g. `#FF913E`), falling back to theme color.
+Color _parseEhallColor(String raw, {required Color fallback}) {
+  final cleaned = raw.trim().replaceFirst('#', '');
+  if (cleaned.length == 6) {
+    final value = int.tryParse('FF$cleaned', radix: 16);
+    if (value != null) return Color(value);
+  } else if (cleaned.length == 8) {
+    final value = int.tryParse(cleaned, radix: 16);
+    if (value != null) return Color(value);
+  }
+  return fallback;
 }
