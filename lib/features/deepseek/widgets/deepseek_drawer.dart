@@ -48,14 +48,12 @@ class _DeepSeekDrawerState extends ConsumerState<DeepSeekDrawer> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     final scaffoldBg = theme.scaffoldBackgroundColor;
     final textTheme = theme.textTheme;
     final convsAsync = ref.watch(deepSeekConversationsProvider);
     final convPrefs = ref.watch(deepSeekConversationPrefsProvider);
 
-    final activeRowBg =
-        isDark ? const Color(0xFF2C2C2C) : const Color(0xFFEEEEEE);
+    final activeRowBg = cs.surfaceContainerHighest;
 
     return Drawer(
       width: 304,

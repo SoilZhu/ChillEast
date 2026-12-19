@@ -13,23 +13,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../providers/deepseek_provider.dart';
 import '../widgets/deepseek_drawer.dart';
-import '../widgets/deepseek_markdown.dart';
-
-class _ChatTurn {
-  _ChatTurn({
-    required this.id,
-    required this.query,
-    this.answer = '',
-    this.isStreaming = false,
-    this.error,
-  });
-
-  String id;
-  final String query;
-  String answer;
-  bool isStreaming;
-  String? error;
-}
+import '../widgets/deepseek_turn_widget.dart';
 
 class DeepSeekScreen extends ConsumerStatefulWidget {
   const DeepSeekScreen({super.key});
@@ -53,7 +37,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
   final _scrollController = ScrollController();
   final _random = Random();
 
-  final List<_ChatTurn> _turns = [];
+  final List<DeepSeekChatTurn> _turns = [];
   String _conversationId = '';
   late String _greeting;
   String? _lastMessageId;
@@ -150,7 +134,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
       _inputController.clear();
     }
 
-    final turn = _ChatTurn(
+    final turn = DeepSeekChatTurn(
       id: 'pending-${DateTime.now().millisecondsSinceEpoch}',
       query: text,
       isStreaming: true,
@@ -265,7 +249,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
       setState(() {
         for (final m in messages) {
           _turns.add(
-            _ChatTurn(
+            DeepSeekChatTurn(
               id: m.id,
               query: m.query,
               answer: m.answer,
@@ -476,9 +460,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
                           ),
                           child: CircleAvatar(
                             radius: 19,
-                            backgroundColor: isDark
-                                ? const Color(0xFF2C2C2C)
-                                : const Color(0xFFEEEEEE),
+                            backgroundColor: cs.surfaceContainerHighest,
                             backgroundImage: avatarImage,
                             child: avatarImage == null
                                 ? Icon(
@@ -630,7 +612,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
                                   itemBuilder: (_, index) {
                                     final turn = _turns[index];
                                     final isLast = index == _turns.length - 1;
-                                    return _GeminiTurnWidget(
+                                    return DeepSeekTurnWidget(
                                       turn: turn,
                                       isLast: isLast,
                                       onCopy: _copyText,
@@ -649,11 +631,11 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
                     AppSpacing.md,
                   ),
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28),
-                      boxShadow: [
+                    decoration: ShapeDecoration(
+                      shape: const StadiumBorder(),
+                      shadows: [
                         BoxShadow(
-                          color: Colors.black.withValues(
+                          color: cs.shadow.withValues(
                             alpha: isDark ? 0.40 : 0.10,
                           ),
                           blurRadius: isDark ? 18 : 16,
@@ -733,123 +715,6 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GeminiTurnWidget extends StatelessWidget {
-  const _GeminiTurnWidget({
-    required this.turn,
-    required this.isLast,
-    required this.onCopy,
-    this.onRegenerate,
-  });
-
-  final _ChatTurn turn;
-  final bool isLast;
-  final Future<void> Function(String text) onCopy;
-  final VoidCallback? onRegenerate;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final textTheme = theme.textTheme;
-    final bubbleColor =
-        isDark ? const Color(0xFF2C2C2C) : const Color(0xFFEEEEEE);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Right-aligned pure-gray rounded-rectangle user bubble
-          // (pill-shaped when single line).
-          Align(
-            alignment: Alignment.centerRight,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: bubbleColor,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 280),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: 10,
-                ),
-                child: SelectableText(
-                  turn.query,
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: cs.onSurface,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          // Borderless assistant response directly on canvas (matches Gemini)
-          if (turn.answer.isNotEmpty)
-            DeepSeekMarkdownBody(data: turn.answer)
-          else if (turn.isStreaming)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Icon(
-                  Icons.more_horiz_rounded,
-                  size: 28,
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-            ),
-          if (turn.error != null) ...[
-            if (turn.answer.isNotEmpty) const SizedBox(height: AppSpacing.sm),
-            Text(
-              turn.error!,
-              style: textTheme.bodySmall?.copyWith(color: cs.error),
-            ),
-          ],
-          if (!turn.isStreaming && turn.answer.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                if (onRegenerate != null)
-                  IconButton(
-                    tooltip: '重新生成',
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.refresh_rounded,
-                      size: 18,
-                      color: cs.onSurfaceVariant,
-                    ),
-                    onPressed: onRegenerate,
-                  ),
-                IconButton(
-                  tooltip: '复制回答',
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    Icons.copy_rounded,
-                    size: 18,
-                    color: cs.onSurfaceVariant,
-                  ),
-                  onPressed: () => onCopy(turn.answer),
-                ),
-              ],
-            ),
-            if (isLast) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                '湘农 LLM 是一款 AI 工具，其回答未必正确无误。',
-                style: textTheme.bodySmall?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
         ],
       ),
     );
