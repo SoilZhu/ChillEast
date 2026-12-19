@@ -14,9 +14,11 @@ void main() {
       expect(AppConstants.ehallUA, contains('ChaoXingStudy'));
     });
 
-    test('Appearance models include ehall in groupMiniApps', () {
+    test('Appearance models include ehall in groupLife', () {
+      final lifeGroup = functionGroups.firstWhere((g) => g.titleKey == 'groupLife');
+      expect(lifeGroup.ids, contains('ehall'));
       final miniAppGroup = functionGroups.firstWhere((g) => g.titleKey == 'groupMiniApps');
-      expect(miniAppGroup.ids, contains('ehall'));
+      expect(miniAppGroup.ids, isNot(contains('ehall')));
     });
 
     test('AppearanceNotifier masterPool contains ehall with correct attributes', () {

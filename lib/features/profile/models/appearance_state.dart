@@ -115,12 +115,12 @@ const List<FunctionGroup> functionGroups = [
         'semester_report',
         'campus_notice',
         'deepseek',
+        'ehall',
       ]),
   FunctionGroup(
       titleKey: 'groupTravel', ids: ['bus', 'cs_bus', 'campus_bus_route']),
   FunctionGroup(titleKey: 'groupTools', ids: ['vpn']),
   FunctionGroup(titleKey: 'groupMiniApps', ids: [
-    'ehall',
     'xgxt',
     'teaching_eval',
     'gym',
