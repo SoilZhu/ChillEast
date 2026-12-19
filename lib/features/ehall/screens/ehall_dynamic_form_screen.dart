@@ -2,12 +2,11 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../providers/ehall_provider.dart';
+import '../widgets/ehall_outline_card.dart';
 
 class EhallDynamicFormScreen extends ConsumerStatefulWidget {
   const EhallDynamicFormScreen({
@@ -65,6 +64,9 @@ class _EhallDynamicFormScreenState
           .loadDynamicForm(widget.serviceCatalogId);
       if (!mounted) return;
       _initControllers(state.components, state.values);
+      _displayLabels
+        ..clear()
+        ..addAll(state.resolvedLabels);
       setState(() {
         _formState = state;
         _components = state.components;
@@ -392,82 +394,173 @@ class _EhallDynamicFormScreenState
         payload: submitPayload,
       );
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(result.success ? '提交成功' : '提交未通过'),
-          content: Text(result.message),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('知道了'),
-            ),
-          ],
-        ),
-      );
+      await _showResultBottomSheet(result);
       if (result.success && mounted) {
         Navigator.of(context).pop(true);
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('提交失败：$e')),
+      await _showResultBottomSheet(
+        EhallSubmitResult(success: false, message: '提交失败：$e'),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
-  void _openWebFallback() {
-    context.push(
-      '/webview',
-      extra: {
-        'title': widget.title,
-        'url': AppConstants.ehallUrl,
-        'userAgent': AppConstants.ehallUA,
-        'showAppBar': false,
-        'showWebBack': false,
-      },
+  Future<void> _showResultBottomSheet(EhallSubmitResult result) {
+    final colors = context.appColors;
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final accent = result.success ? colors.success : colors.danger;
+    final icon = result.success
+        ? Icons.check_circle_outline_rounded
+        : Icons.error_outline_rounded;
+    final title = result.success ? '申请已提交' : '提交未通过';
+
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: colors.surfaceElevated,
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheet),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.borderSubtle,
+                  borderRadius: AppRadius.button,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: accent, size: 28),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                result.message,
+                textAlign: TextAlign.center,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textMuted,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: colors.brandPrimary,
+                    foregroundColor: cs.onPrimary,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.button,
+                    ),
+                  ),
+                  child: const Text('知道了'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final colors = context.appColors;
-    final cs = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final cs = theme.colorScheme;
+    final textTheme = theme.textTheme;
 
     return PopScope(
       canPop: !_submitting,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.title),
-          actions: [
-            if (_ruleRunning)
-              const Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            IconButton(
-              tooltip: '网页版办理',
-              icon: const Icon(Icons.open_in_browser_rounded),
-              onPressed: _openWebFallback,
+      child: Theme(
+        data: theme.copyWith(
+          inputDecorationTheme: InputDecorationTheme(
+            filled: false,
+            floatingLabelBehavior: FloatingLabelBehavior.auto,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
             ),
-          ],
+            border: OutlineInputBorder(
+              borderRadius: AppRadius.button,
+              borderSide: BorderSide(color: colors.borderSubtle, width: 1),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppRadius.button,
+              borderSide: BorderSide(color: colors.borderSubtle, width: 1),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: AppRadius.button,
+              borderSide: BorderSide(color: colors.borderSubtle, width: 0.7),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppRadius.button,
+              borderSide: BorderSide(color: colors.brandPrimary, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: AppRadius.button,
+              borderSide: BorderSide(color: colors.danger, width: 1),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: AppRadius.button,
+              borderSide: BorderSide(color: colors.danger, width: 1.5),
+            ),
+          ),
         ),
-        body: _loading
-            ? const AppLoadingState(label: '正在加载表单...')
-            : _error != null
-                ? AppErrorState(
-                    message: '加载表单失败\n$_error',
-                    retryLabel: '重试',
-                    onRetry: _load,
-                  )
-                : _buildFormBody(colors, cs, textTheme),
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(widget.title),
+            actions: [
+              if (_ruleRunning)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpacing.md),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+            ],
+          ),
+          body: _loading
+              ? const AppLoadingState(label: '正在加载表单...')
+              : _error != null
+                  ? AppErrorState(
+                      message: '加载表单失败\n$_error',
+                      retryLabel: '重试',
+                      onRetry: _load,
+                    )
+                  : _buildFormBody(colors, cs, textTheme),
+        ),
       ),
     );
   }
@@ -493,20 +586,16 @@ class _EhallDynamicFormScreenState
               AppSpacing.lg,
               0,
             ),
-            child: AppCard(
+            child: EhallOutlineCard(
               child: Row(
                 children: [
                   Icon(Icons.info_outline_rounded, color: colors.warning),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(
-                      '该表单含未适配控件，如无法提交可切换网页版办理。',
+                      '该表单含未适配控件：${unsupported.map((c) => c.label.isNotEmpty ? c.label : c.editor).join('、')}',
                       style: textTheme.bodySmall,
                     ),
-                  ),
-                  TextButton(
-                    onPressed: _openWebFallback,
-                    child: const Text('网页版'),
                   ),
                 ],
               ),
@@ -757,10 +846,16 @@ class _EhallDynamicFormScreenState
               ? null
               : () => _pickDate(comp, withTime: withTime),
         );
+      case 'reference':
       case 'referencetree':
+        final rawRef = _values[comp.name];
+        final refDisplay = _displayLabels[comp.name] ??
+            (rawRef is Map
+                ? (rawRef['display_name'] ?? rawRef['name'] ?? '').toString()
+                : rawRef?.toString() ?? '');
         return _PickerField(
           label: labelText,
-          value: _displayLabels[comp.name] ?? _values[comp.name]?.toString() ?? '',
+          value: refDisplay,
           hint: '点击选择',
           icon: Icons.account_tree_outlined,
           onTap: comp.readonly ? null : () => _pickTreeNode(comp),
@@ -792,7 +887,7 @@ class _EhallDynamicFormScreenState
       case 'photo':
         final files = _uploadedFiles[comp.name] ?? const [];
         final isPhoto = comp.editor == 'photo';
-        return AppCard(
+        return EhallOutlineCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -839,7 +934,7 @@ class _EhallDynamicFormScreenState
         );
       case 'formtable':
         final rows = _tableRows[comp.name] ?? const [];
-        return AppCard(
+        return EhallOutlineCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -897,7 +992,7 @@ class _EhallDynamicFormScreenState
           ),
         );
       default:
-        return AppCard(
+        return EhallOutlineCard(
           child: Text(
             '${comp.label}（暂不支持控件：${comp.editor}）',
             style: textTheme.bodySmall?.copyWith(color: colors.textMuted),

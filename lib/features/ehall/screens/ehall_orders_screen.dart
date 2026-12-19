@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_state_views.dart';
 import '../providers/ehall_provider.dart';
+import '../widgets/ehall_outline_card.dart';
 import 'ehall_order_detail_screen.dart';
 
 class EhallOrdersScreen extends StatelessWidget {
@@ -88,7 +89,7 @@ class _OrdersTab extends ConsumerWidget {
                 EhallOrderStatus.draft => colors.textMuted,
               };
               final timeLabel = _formatDate(item.startTime ?? item.createTime);
-              return AppCard(
+              return EhallOutlineCard(
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
