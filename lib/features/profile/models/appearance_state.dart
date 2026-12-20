@@ -114,12 +114,11 @@ const List<FunctionGroup> functionGroups = [
         'dormitory',
         'semester_report',
         'campus_notice',
-        'deepseek',
         'ehall',
       ]),
   FunctionGroup(
       titleKey: 'groupTravel', ids: ['bus', 'cs_bus', 'campus_bus_route']),
-  FunctionGroup(titleKey: 'groupTools', ids: ['vpn']),
+  FunctionGroup(titleKey: 'groupTools', ids: ['vpn', 'deepseek']),
   FunctionGroup(titleKey: 'groupMiniApps', ids: [
     'xgxt',
     'teaching_eval',
