@@ -55,7 +55,14 @@ class HttpLoginService {
           dio.httpClientAdapter = _adapterFactory!();
         }
         customDio = dio;
-        return core.CampusHttpClient(cookieJar: jar, dio: dio);
+        return core.CampusHttpClient(
+          cookieJar: jar,
+          dio: dio,
+          retryPolicy: const core.HttpRetryPolicy(
+            maxRetries: 1,
+            maxReceiveTimeoutRetries: 0,
+          ),
+        );
       },
     );
 
