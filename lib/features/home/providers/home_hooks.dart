@@ -43,6 +43,11 @@ final homePrewarmPaymentCodeProvider =
 /// Resolves the campus card home URL for the `campus_card` quick action.
 final homeCampusCardUrlProvider = Provider<String Function()?>((ref) => null);
 
+/// Resolves the Wanxiao keychain entry URL (via Chaoxing UA 302 pre-resolve)
+/// and platform-matched Wanxiao User-Agent for the `keychain` quick action.
+final homeKeychainLaunchProvider =
+    Provider<Future<({String url, String userAgent})?> Function()?>((ref) => null);
+
 /// Refreshes detail caches in split-screen mode.
 final homeRefreshDetailCachesProvider =
     Provider<void Function()?>((ref) => null);

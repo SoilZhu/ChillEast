@@ -240,6 +240,9 @@ class AppLocalizationsWuu extends AppLocalizations {
   String get funcCampusCard => '校园一卡通';
 
   @override
+  String get funcKeychain => '钥匙串';
+
+  @override
   String get funcEleRecharge => '电费充铜钿';
 
   @override

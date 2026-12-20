@@ -1,7 +1,9 @@
 import 'package:chilleast_core/chilleast_core.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/adapters/host_ports_adapters.dart';
+import '../../../../core/constants/app_constants.dart';
 
 export 'package:chilleast_core/chilleast_core.dart'
     show
@@ -10,9 +12,13 @@ export 'package:chilleast_core/chilleast_core.dart'
         WeChatRechargeOrder,
         WeChatPayStatusResult;
 
-final campusCardServiceProvider = Provider((ref) => CampusCardService(
-      gateway: ref.watch(campusApiProvider).campusCard,
-    ));
+final campusCardServiceProvider = Provider((ref) {
+  final api = ref.watch(campusApiProvider);
+  return CampusCardService(
+    gateway: api.campusCard,
+    dio: api.sessionDio.dio,
+  );
+});
 
 /// 校园卡服务（委托给 `chilleast_core` 的 [CampusCardGateway]）。
 class CampusCardService {
@@ -20,12 +26,15 @@ class CampusCardService {
       'https://fin-serv.hunau.edu.cn/homeCX/openHomePage';
 
   final CampusCardGateway? _gatewayCache;
+  final Dio? _dio;
 
   static const Duration _paymentCodeTtl = Duration(seconds: 55);
   Map<String, dynamic>? _cachedPaymentCode;
   DateTime? _paymentCodeFetchedAt;
 
-  CampusCardService({CampusCardGateway? gateway}) : _gatewayCache = gateway;
+  CampusCardService({CampusCardGateway? gateway, Dio? dio})
+      : _gatewayCache = gateway,
+        _dio = dio;
 
   CampusCardGateway get gateway =>
       _gatewayCache ??
@@ -133,5 +142,73 @@ class CampusCardService {
       return 'https://fin-serv.hunau.edu.cn/homeCX/openHomePage';
     }
     return 'https://fin-serv.hunau.edu.cn/homeCX/openHomePage?openid=$currentOpenId&usertype=2';
+  }
+
+  /// Builds the `fin-serv.hunau.edu.cn` third-party SSO redirect URL that
+  /// launches the Wanxiao keychain (`keychainV4`) mini-app.
+  String? getKeychainUrl() {
+    final currentOpenId = openid;
+    if (currentOpenId == null || currentOpenId.isEmpty) {
+      return null;
+    }
+    return Uri.https(
+      'fin-serv.hunau.edu.cn',
+      '/thirdredirect/thirdurl',
+      <String, String>{
+        'redirecturi': 'https://hub.17wanxiao.com/bsacs/dklight.action',
+        'openid': currentOpenId,
+        'displayflag': '1',
+        'state': 'bjdk_nhnydxbjdysc',
+        'id': '2023052610260001',
+      },
+    ).toString();
+  }
+
+  /// Resolves the `fin-serv.hunau.edu.cn/thirdredirect/thirdurl` 302 redirect
+  /// using the required Chaoxing Study User-Agent so the WebView can start
+  /// directly on `hub.17wanxiao.com/bsacs/dklight.action` with a Wanxiao UA.
+  ///
+  /// Retries once with forced re-authentication if a cached `openid` is stale
+  /// and does not redirect to `17wanxiao.com`.
+  Future<String?> resolveKeychainEntryUrl({
+    Dio? dio,
+    bool isRetry = false,
+  }) async {
+    if (openid == null || openid!.isEmpty || isRetry) {
+      await ensureCardPayAuthenticated(force: isRetry);
+    }
+    final thirdUrl = getKeychainUrl();
+    if (thirdUrl == null) return null;
+    final client = dio ?? _dio;
+    if (client == null) return thirdUrl;
+
+    try {
+      final response = await client.get<String>(
+        thirdUrl,
+        options: Options(
+          followRedirects: false,
+          validateStatus: (status) => status != null && status < 400,
+          headers: const <String, String>{
+            'User-Agent': AppConstants.campusCardUA,
+          },
+        ),
+      );
+      final location = response.headers.value('location');
+      if (location != null && location.isNotEmpty) {
+        final resolved = Uri.parse(thirdUrl).resolve(location);
+        if (resolved.host.endsWith('17wanxiao.com')) {
+          return resolved.toString();
+        }
+      }
+      if (!isRetry) {
+        return resolveKeychainEntryUrl(dio: client, isRetry: true);
+      }
+      return null;
+    } on DioException {
+      if (!isRetry) {
+        return resolveKeychainEntryUrl(dio: client, isRetry: true);
+      }
+      return null;
+    }
   }
 }

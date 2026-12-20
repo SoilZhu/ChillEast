@@ -240,6 +240,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get funcCampusCard => '校园卡';
 
   @override
+  String get funcKeychain => '钥匙串';
+
+  @override
   String get funcEleRecharge => '电费充值';
 
   @override

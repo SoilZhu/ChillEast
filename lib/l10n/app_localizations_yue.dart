@@ -240,6 +240,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get funcCampusCard => '校园卡中心';
 
   @override
+  String get funcKeychain => '钥匙串';
+
+  @override
   String get funcEleRecharge => '电费增值';
 
   @override

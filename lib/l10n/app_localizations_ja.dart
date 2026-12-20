@@ -240,6 +240,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get funcCampusCard => '学生証';
 
   @override
+  String get funcKeychain => '钥匙串';
+
+  @override
   String get funcEleRecharge => '電気代チャージ';
 
   @override

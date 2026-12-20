@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -9,6 +10,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/services/webview_session_service.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/secure_storage_helper.dart';
+import '../services/wanxiao_ble_bridge.dart';
 import '../utils/webview_navigation_helpers.dart';
 import '../widgets/webview_action_bar.dart';
 
@@ -24,6 +26,7 @@ class WebViewDetailScreen extends ConsumerStatefulWidget {
   final String? autoClickText;
   final Color? appBarColor;
   final bool allowExternalLinks;
+  final bool enableWanxiaoBleBridge;
 
   const WebViewDetailScreen({
     super.key,
@@ -37,6 +40,7 @@ class WebViewDetailScreen extends ConsumerStatefulWidget {
     this.autoClickText,
     this.appBarColor,
     this.allowExternalLinks = false,
+    this.enableWanxiaoBleBridge = false,
   });
 
   /// 判断目标 URL 是否属于信息门户首页 (https://portal.hunau.edu.cn/ydd/microService/v2/toApps2)
@@ -62,6 +66,7 @@ class WebViewDetailScreen extends ConsumerStatefulWidget {
 class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
   final Logger _logger = Logger();
   InAppWebViewController? _webViewController;
+  WanxiaoBleBridge? _wanxiaoBleBridge;
   late final Future<String?> _tokenFuture;
   bool _isLoading = true;
   double _progress = 0;
@@ -328,14 +333,18 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
     final initialUrl = _currentUrl.isNotEmpty ? _currentUrl : widget.url;
     return InAppWebView(
       key: ValueKey(_webViewGeneration),
-      initialUserScripts: WebViewNavigationHelpers.buildInitialUserScripts(
-        token: token,
-        effectiveUserAgent: _effectiveUserAgent,
-      ),
+      initialUserScripts: UnmodifiableListView<UserScript>([
+        ...WebViewNavigationHelpers.buildInitialUserScripts(
+          token: token,
+          effectiveUserAgent: _effectiveUserAgent,
+        ),
+        if (widget.enableWanxiaoBleBridge) WanxiaoBleBridge.buildUserScript(),
+      ]),
       initialSettings: InAppWebViewSettings(
         useHybridComposition: true,
         mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
         useShouldOverrideUrlLoading: true,
+        thirdPartyCookiesEnabled: true,
         mediaPlaybackRequiresUserGesture: false,
         javaScriptCanOpenWindowsAutomatically: true,
         supportZoom: true,
@@ -362,6 +371,17 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
           onOpenScanner: _openScanner,
           onPickImage: _pickImage,
         );
+
+        if (widget.enableWanxiaoBleBridge) {
+          _wanxiaoBleBridge?.dispose();
+          _wanxiaoBleBridge = WanxiaoBleBridge(
+            controller: controller,
+            logger: _logger,
+            onClose: () {
+              if (mounted) Navigator.pop(context);
+            },
+          )..register();
+        }
 
         if (initialUrl.isNotEmpty) {
           final webViewSession = ref.read(webViewSessionServiceProvider);
@@ -517,6 +537,8 @@ class _WebViewDetailScreenState extends ConsumerState<WebViewDetailScreen> {
   @override
   void dispose() {
     _cancelLoadTimeout();
+    _wanxiaoBleBridge?.dispose();
+    _wanxiaoBleBridge = null;
     _webViewController = null;
     super.dispose();
   }
