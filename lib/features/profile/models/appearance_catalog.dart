@@ -134,7 +134,7 @@ class AppearanceCatalog {
         id: 'keychain',
         label: '钥匙串',
         icon: Icons.key_outlined,
-        color: Color(0xFF1976D2)),
+        color: AppPalette.keychain),
     const FunctionItem(
         id: 'ele_recharge',
         label: '电费充值',
