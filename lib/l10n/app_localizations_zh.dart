@@ -234,7 +234,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get funcScore => '成绩查询';
 
   @override
-  String get funcVpn => 'VPN转换';
+  String get funcVpn => 'WebVPN 转换';
 
   @override
   String get funcCampusCard => '校园卡';

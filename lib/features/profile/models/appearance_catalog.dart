@@ -122,7 +122,7 @@ class AppearanceCatalog {
         color: Color(0xFF5C6BC0)),
     const FunctionItem(
         id: 'vpn',
-        label: 'VPN转换',
+        label: 'WebVPN 转换',
         icon: Icons.vpn_lock_outlined,
         color: Color(0xFF607D8B)),
     const FunctionItem(

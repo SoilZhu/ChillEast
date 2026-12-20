@@ -572,7 +572,7 @@ abstract class AppLocalizations {
   /// No description provided for @funcVpn.
   ///
   /// In zh, this message translates to:
-  /// **'VPN转换'**
+  /// **'WebVPN 转换'**
   String get funcVpn;
 
   /// No description provided for @funcCampusCard.

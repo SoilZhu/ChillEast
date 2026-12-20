@@ -235,7 +235,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get funcScore => 'Grades';
 
   @override
-  String get funcVpn => 'VPN Converter';
+  String get funcVpn => 'WebVPN Converter';
 
   @override
   String get funcCampusCard => 'Campus Card';
