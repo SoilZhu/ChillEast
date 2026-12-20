@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../providers/jwxt_provider.dart';
 import '../widgets/jwxt_extra_tabs.dart';
+import '../widgets/jwxt_grades_tab.dart';
 import '../widgets/jwxt_matrix_query_tab.dart';
 import '../widgets/jwxt_personal_tab.dart';
 
@@ -59,6 +60,12 @@ class JwxtScreen extends StatelessWidget {
       _JwxtEntryGroup(
         title: '教学管理',
         items: [
+          _JwxtEntryItem(
+            title: '成绩查询',
+            icon: Icons.grade_outlined,
+            color: colors.success,
+            builder: (_) => const JwxtGradesTab(),
+          ),
           _JwxtEntryItem(
             title: '调课查询',
             icon: Icons.swap_horiz_outlined,
@@ -226,6 +233,24 @@ class _JwxtEntryCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 强智教务系统成绩查询独立页面（供其他入口直接打开）。
+class JwxtGradesScreen extends StatelessWidget {
+  const JwxtGradesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return _JwxtDetailScreen(
+      item: _JwxtEntryItem(
+        title: '成绩查询',
+        icon: Icons.grade_outlined,
+        color: colors.success,
+        builder: (_) => const JwxtGradesTab(),
       ),
     );
   }
