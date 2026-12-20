@@ -173,6 +173,7 @@ List<Override> buildHomeOverrides() {
                 label: item.label,
                 icon: item.icon,
                 color: item.color,
+                svgAsset: item.svgAsset,
                 isVisible: item.isVisible,
                 titleBuilder: (ctx) => item.getLocalizedTitle(ctx),
               ),
