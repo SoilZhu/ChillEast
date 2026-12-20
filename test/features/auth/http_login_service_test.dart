@@ -862,7 +862,15 @@ void main() {
                 .having((e) => e.toString(), 'redacted',
                     isNot(contains('SECRET')))));
         expect(adapter.closed, isTrue);
-        expect(adapter.requests.length, 1);
+        final shouldRetry =
+            scenario.type == DioExceptionType.connectionTimeout ||
+                scenario.type == DioExceptionType.connectionError ||
+                (scenario.type == DioExceptionType.unknown &&
+                    (scenario.cause is io.SocketException ||
+                        scenario.cause is io.HandshakeException ||
+                        scenario.cause is io.HttpException));
+        expect(adapter.requests.length, shouldRetry ? 2 : 1,
+            reason: 'scenario=${scenario.code}');
         final text = progress.join('\n');
         expect(text, contains('开始请求'));
         expect(text, contains('Dio=${scenario.type.name}'));
@@ -940,7 +948,7 @@ void main() {
           throwsA(isA<AuthException>().having(
               (e) => e.toString(), 'redacted', isNot(contains('SECRET')))));
       expect(adapter.closed, isTrue);
-      expect(adapter.requests.length, 1);
+      expect(adapter.requests.length, 2);
     });
   });
 }

@@ -243,6 +243,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get funcCampusCard => 'Кампусная карта';
 
   @override
+  String get funcKeychain => '钥匙串';
+
+  @override
   String get funcEleRecharge => 'Оплата электроэнергии';
 
   @override

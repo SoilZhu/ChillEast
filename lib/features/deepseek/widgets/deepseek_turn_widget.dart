@@ -52,7 +52,7 @@ class DeepSeekTurnWidget extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: bubbleColor,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
+                borderRadius: BorderRadius.circular(AppRadius.bubble),
               ),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 280),

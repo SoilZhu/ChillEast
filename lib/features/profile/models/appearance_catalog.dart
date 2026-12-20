@@ -122,7 +122,7 @@ class AppearanceCatalog {
         color: Color(0xFF5C6BC0)),
     const FunctionItem(
         id: 'vpn',
-        label: 'VPN转换',
+        label: 'WebVPN 转换',
         icon: Icons.vpn_lock_outlined,
         color: Color(0xFF607D8B)),
     const FunctionItem(
@@ -130,6 +130,11 @@ class AppearanceCatalog {
         label: '校园卡',
         icon: Icons.credit_card_outlined,
         color: Color(0xFF008268)),
+    const FunctionItem(
+        id: 'keychain',
+        label: '钥匙串',
+        icon: Icons.key_outlined,
+        color: AppPalette.keychain),
     const FunctionItem(
         id: 'ele_recharge',
         label: '电费充值',
@@ -287,6 +292,7 @@ class AppearanceCatalog {
       'deepseek',
       'vpn',
       'campus_card',
+      'keychain',
       'bus',
       'cs_bus',
       'campus_bus_route',

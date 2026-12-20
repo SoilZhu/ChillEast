@@ -256,6 +256,7 @@ class HomeQuickActionItem {
   final String label;
   final IconData icon;
   final Color color;
+  final String? svgAsset;
   final bool isVisible;
   final String Function(BuildContext context)? titleBuilder;
 
@@ -264,6 +265,7 @@ class HomeQuickActionItem {
     required this.label,
     required this.icon,
     required this.color,
+    this.svgAsset,
     this.isVisible = true,
     this.titleBuilder,
   });

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -284,6 +285,7 @@ class _HomeQuickActionsSectionState
           final isSelected = widget.selectedActionId == item.id;
           return HomeQuickActionCard(
             icon: item.icon,
+            svgAsset: item.svgAsset,
             label: item.getLocalizedTitle(context),
             iconColor: item.color,
             isSelected: isSelected,
@@ -312,6 +314,7 @@ class _HomeQuickActionsSectionState
 /// Individual quick-action tile with accessibility semantics and active state.
 class HomeQuickActionCard extends StatelessWidget {
   final IconData icon;
+  final String? svgAsset;
   final String label;
   final Color iconColor;
   final bool isSelected;
@@ -321,6 +324,7 @@ class HomeQuickActionCard extends StatelessWidget {
   const HomeQuickActionCard({
     super.key,
     required this.icon,
+    this.svgAsset,
     required this.label,
     required this.iconColor,
     this.isSelected = false,
@@ -363,11 +367,19 @@ class HomeQuickActionCard extends StatelessWidget {
               child: Row(
                 children: [
                   ExcludeSemantics(
-                    child: Icon(
-                      icon,
-                      color: iconColor,
-                      size: 18,
-                    ),
+                    child: svgAsset != null
+                        ? SvgPicture.asset(
+                            svgAsset!,
+                            width: 18,
+                            height: 18,
+                            colorFilter:
+                                ColorFilter.mode(iconColor, BlendMode.srcIn),
+                          )
+                        : Icon(
+                            icon,
+                            color: iconColor,
+                            size: 18,
+                          ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

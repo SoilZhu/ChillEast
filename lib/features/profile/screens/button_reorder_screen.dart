@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/widgets/brand_switch.dart';
 import '../providers/appearance_provider.dart';
@@ -379,7 +380,17 @@ class ButtonReorderScreen extends ConsumerWidget {
               color: item.color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(item.icon, color: item.color, size: 22),
+            child: Center(
+              child: item.svgAsset != null
+                  ? SvgPicture.asset(
+                      item.svgAsset!,
+                      width: 22,
+                      height: 22,
+                      colorFilter:
+                          ColorFilter.mode(item.color, BlendMode.srcIn),
+                    )
+                  : Icon(item.icon, color: item.color, size: 22),
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(

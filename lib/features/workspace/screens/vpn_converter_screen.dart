@@ -8,6 +8,7 @@ import 'package:pointycastle/block/aes.dart' as pc show AESEngine;
 import 'package:pointycastle/block/modes/cfb.dart' as pc show CFBBlockCipher;
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/l10n_extension.dart';
 
@@ -169,6 +170,13 @@ class _VpnConverterScreenState extends State<VpnConverterScreen> {
         title: Text(context.l10n.webVpnConverter),
         elevation: 0,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        actions: [
+          IconButton(
+            tooltip: '代理设置',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push('/campus_proxy_settings'),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Padding(

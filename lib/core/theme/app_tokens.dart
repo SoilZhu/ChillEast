@@ -15,6 +15,8 @@ abstract final class AppRadius {
   static const double sm = 4.0;
   static const double md = 6.0;
   static const double lg = 12.0;
+  static const double bubble = 24.0;
+  static const double pill = 28.0;
 
   static const BorderRadius card = BorderRadius.all(Radius.circular(md));
   static const BorderRadius button = BorderRadius.all(Radius.circular(md));
@@ -122,6 +124,7 @@ abstract final class AppPalette {
   static const Color jwxt = Color(0xFF009688);
   static const Color emailApply = Color(0xFF5C6BC0);
   static const Color deepseek = Color(0xFFE53935);
+  static const Color keychain = Color(0xFF1976D2);
   static const Color neutralSlate = Color(0xFF607D8B);
 }
 

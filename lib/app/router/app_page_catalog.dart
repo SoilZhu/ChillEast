@@ -157,7 +157,7 @@ const Map<String, AppNavPageInfo> appNavPages = {
   ),
   'vpn': AppNavPageInfo(
     id: 'vpn',
-    title: 'WebVPN转换',
+    title: 'WebVPN 转换',
     description: '校外内网资源 WebVPN 链接转换器',
   ),
   'jwxt': AppNavPageInfo(

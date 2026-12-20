@@ -113,7 +113,13 @@ class AppRouteRegistry {
       case 'functions':
         return const FunctionsScreen();
       case 'score':
-        return const ScoreScreen();
+        return ScoreScreen(
+          onOpenJwxtGrades: (ctx) => Navigator.of(ctx).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const JwxtGradesScreen(),
+            ),
+          ),
+        );
       case 'exam':
         return const ExamScreen();
       case 'empty_classroom':

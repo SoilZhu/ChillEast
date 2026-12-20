@@ -14,6 +14,7 @@ import '../../../core/utils/location_helper.dart';
 import '../../../core/widgets/embedded_detail_pane.dart';
 import '../providers/workspace_functions_provider.dart';
 import '../services/campus_card_service.dart';
+import '../services/wanxiao_ble_bridge.dart';
 
 /// 功能页 - 展示各种功能入口
 class FunctionsScreen extends ConsumerStatefulWidget {
@@ -107,6 +108,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       'teaching_eval',
       'gym',
       'campus_card',
+      'keychain',
       'physical_test',
       'info_portal',
     };
@@ -492,6 +494,45 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
               'showWebBack': false,
               'showAppBar': false,
               'appBarColor': const Color(0xFF008268),
+            },
+          );
+        } else {
+          _showLoginDialog();
+        }
+        break;
+      case 'keychain':
+        if (isLoggedIn) {
+          final keychainTitle = context.l10n.funcKeychain;
+          await [
+            Permission.bluetoothScan,
+            Permission.bluetoothConnect,
+            Permission.locationWhenInUse,
+          ].request();
+          final service = ref.read(campusCardServiceProvider);
+          if (service.openid == null || service.openid!.isEmpty) {
+            await service.ensureCardPayAuthenticated();
+          }
+          final url = await service.resolveKeychainEntryUrl();
+          if (!mounted) return;
+          if (url == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(context.l10n.loadTimeoutCampusNetworkSlow),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            break;
+          }
+          _navigateToRoute(
+            '/webview',
+            id: id,
+            extra: {
+              'title': keychainTitle,
+              'url': url,
+              'userAgent': WanxiaoBleBridge.platformUserAgent,
+              'showWebBack': true,
+              'showAppBar': true,
+              'enableWanxiaoBleBridge': true,
             },
           );
         } else {
