@@ -5,7 +5,9 @@ import 'package:chilleast_core/chilleast_core.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 class ScoreScreen extends ConsumerWidget {
-  const ScoreScreen({super.key});
+  const ScoreScreen({super.key, this.onOpenJwxtGrades});
+
+  final ValueChanged<BuildContext>? onOpenJwxtGrades;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,6 +24,12 @@ class ScoreScreen extends ConsumerWidget {
         surfaceTintColor: theme.scaffoldBackgroundColor,
         foregroundColor: isDark ? Colors.white : Colors.black87,
         actions: [
+          if (onOpenJwxtGrades != null)
+            IconButton(
+              tooltip: '教务系统成绩查询',
+              icon: const Icon(Icons.open_in_new_rounded, size: 20),
+              onPressed: () => onOpenJwxtGrades!(context),
+            ),
           IconButton(
             tooltip: context.l10n.refresh,
             icon: const Icon(Icons.refresh_rounded, size: 22),
