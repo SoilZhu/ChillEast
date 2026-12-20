@@ -15,6 +15,8 @@ abstract final class AppRadius {
   static const double sm = 4.0;
   static const double md = 6.0;
   static const double lg = 12.0;
+  static const double bubble = 24.0;
+  static const double pill = 28.0;
 
   static const BorderRadius card = BorderRadius.all(Radius.circular(md));
   static const BorderRadius button = BorderRadius.all(Radius.circular(md));

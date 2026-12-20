@@ -398,6 +398,7 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
     final authState = ref.watch(authStateProvider);
     final avatarImage = _getAvatarImage(authState);
     final gradientHeight = MediaQuery.sizeOf(context).height / 6;
+    final topInset = MediaQuery.paddingOf(context).top + kToolbarHeight;
 
     return Scaffold(
       key: _scaffoldKey,
@@ -552,59 +553,67 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
             ),
           ),
           SafeArea(
-            top: true,
+            top: false,
             bottom: true,
             child: Column(
               children: [
-                const SizedBox(height: kToolbarHeight),
                 Expanded(
                   child: _isLoadingHistory
-                      ? const AppLoadingState(label: '正在加载历史消息...')
+                      ? Padding(
+                          padding: EdgeInsets.only(top: topInset),
+                          child: const AppLoadingState(label: '正在加载历史消息...'),
+                        )
                       : _historyError != null
-                          ? AppErrorState(
-                              message: _historyError!,
-                              retryLabel: '重试',
-                              onRetry: _startNewChat,
+                          ? Padding(
+                              padding: EdgeInsets.only(top: topInset),
+                              child: AppErrorState(
+                                message: _historyError!,
+                                retryLabel: '重试',
+                                onRetry: _startNewChat,
+                              ),
                             )
                           : _turns.isEmpty
-                              ? Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.xl,
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        SvgPicture.asset(
-                                          'assets/images/deepseek_icon.svg',
-                                          width: 36,
-                                          height: 36,
-                                          colorFilter: const ColorFilter.mode(
-                                            AppPalette.deepseek,
-                                            BlendMode.srcIn,
+                              ? Padding(
+                                  padding: EdgeInsets.only(top: topInset),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.xl,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          SvgPicture.asset(
+                                            'assets/images/deepseek_icon.svg',
+                                            width: 36,
+                                            height: 36,
+                                            colorFilter: const ColorFilter.mode(
+                                              AppPalette.deepseek,
+                                              BlendMode.srcIn,
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(height: AppSpacing.md),
-                                        Text(
-                                          _greeting,
-                                          style: theme.textTheme.headlineSmall
-                                              ?.copyWith(
-                                            fontWeight: FontWeight.w500,
-                                            color: cs.onSurface,
+                                          const SizedBox(height: AppSpacing.md),
+                                          Text(
+                                            _greeting,
+                                            style: theme.textTheme.headlineSmall
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w500,
+                                              color: cs.onSurface,
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 )
                               : ListView.builder(
                                   controller: _scrollController,
-                                  padding: const EdgeInsets.fromLTRB(
+                                  padding: EdgeInsets.fromLTRB(
                                     AppSpacing.lg,
-                                    AppSpacing.md,
+                                    topInset + AppSpacing.md,
                                     AppSpacing.lg,
                                     AppSpacing.xl,
                                   ),
@@ -632,7 +641,9 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
                   ),
                   child: DecoratedBox(
                     decoration: ShapeDecoration(
-                      shape: const StadiumBorder(),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
                       shadows: [
                         BoxShadow(
                           color: cs.shadow.withValues(
@@ -646,7 +657,8 @@ class _DeepSeekScreenState extends ConsumerState<DeepSeekScreen> {
                     ),
                     child: Material(
                       color: colors.surfaceElevated,
-                      shape: StadiumBorder(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
                         side: BorderSide(
                           color: colors.borderSubtle,
                           width: 0.6,
