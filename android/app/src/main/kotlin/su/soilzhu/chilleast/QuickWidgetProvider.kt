@@ -35,18 +35,30 @@ class QuickWidgetProvider : AppWidgetProvider() {
                 "recharge" -> R.drawable.widget_ic_recharge
                 "library" -> R.drawable.widget_ic_library
                 "empty_classroom" -> R.drawable.widget_ic_empty_classroom
+                "ehall" -> R.drawable.widget_ic_ehall
+                "info_portal" -> R.drawable.widget_ic_info_portal
+                "borrowing_records" -> R.drawable.widget_ic_borrowing_records
                 "xgxt" -> R.drawable.widget_ic_xgxt
+                "jwxt" -> R.drawable.widget_ic_jwxt
+                "email_apply" -> R.drawable.widget_ic_email_apply
+                "deepseek" -> R.drawable.widget_ic_deepseek
                 "repairs" -> R.drawable.widget_ic_repairs
                 "gym" -> R.drawable.widget_ic_gym
                 "physical_test" -> R.drawable.widget_ic_physical_test
                 "teaching_eval" -> R.drawable.widget_ic_teaching_eval
                 "score" -> R.drawable.widget_ic_score
+                "exam" -> R.drawable.widget_ic_questionnaire
                 "vpn" -> R.drawable.widget_ic_vpn
                 "campus_card" -> R.drawable.widget_ic_campus_card
+                "keychain" -> R.drawable.widget_ic_keychain
                 "ele_recharge" -> R.drawable.widget_ic_ele_recharge
+                "hot_water" -> R.drawable.widget_ic_hot_water
                 "bus" -> R.drawable.widget_ic_bus
                 "cs_bus" -> R.drawable.widget_ic_cs_bus
                 "campus_bus_route" -> R.drawable.widget_ic_campus_bus_route
+                "dormitory" -> R.drawable.widget_ic_dormitory
+                "semester_report" -> R.drawable.widget_ic_semester_report
+                "campus_notice" -> R.drawable.widget_ic_campus_notice
                 else -> R.drawable.widget_ic_payment_code
             }
         }
