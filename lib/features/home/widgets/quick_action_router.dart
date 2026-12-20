@@ -184,6 +184,41 @@ Future<void> openFunctionById(
         _showLoginDialog(context, ref);
       }
       break;
+    case 'keychain':
+      if (isLoggedIn) {
+        final keychainTitle = context.l10n.funcKeychain;
+        await [
+          Permission.bluetoothScan,
+          Permission.bluetoothConnect,
+          Permission.locationWhenInUse,
+        ].request();
+        final launch = await ref.read(homeKeychainLaunchProvider)?.call();
+
+        if (!context.mounted) return;
+        if (launch == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.l10n.loadTimeoutCampusNetworkSlow),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          break;
+        }
+        navigate(
+          '/webview',
+          extra: {
+            'title': keychainTitle,
+            'url': launch.url,
+            'userAgent': launch.userAgent,
+            'showWebBack': true,
+            'showAppBar': true,
+            'enableWanxiaoBleBridge': true,
+          },
+        );
+      } else {
+        _showLoginDialog(context, ref);
+      }
+      break;
     case 'bus':
       if (kIsWeb) {
         await launchUrl(

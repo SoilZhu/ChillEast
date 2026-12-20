@@ -35,6 +35,7 @@ import '../../features/workspace/providers/electricity_cache_provider.dart';
 import '../../features/workspace/screens/functions_screen.dart';
 import '../../features/workspace/screens/webview_detail_screen.dart';
 import '../../features/workspace/services/campus_card_service.dart';
+import '../../features/workspace/services/wanxiao_ble_bridge.dart';
 import '../router/app_route_registry.dart';
 import '../services/home_timetable_preview_loader.dart';
 
@@ -114,6 +115,14 @@ List<Override> buildHomeOverrides() {
     ),
     homeCampusCardUrlProvider.overrideWith(
       (ref) => () => ref.read(campusCardServiceProvider).getCampusCardHomeUrl(),
+    ),
+    homeKeychainLaunchProvider.overrideWith(
+      (ref) => () async {
+        final url =
+            await ref.read(campusCardServiceProvider).resolveKeychainEntryUrl();
+        if (url == null) return null;
+        return (url: url, userAgent: WanxiaoBleBridge.platformUserAgent);
+      },
     ),
     homeRefreshDetailCachesProvider.overrideWith(
       (ref) => () {

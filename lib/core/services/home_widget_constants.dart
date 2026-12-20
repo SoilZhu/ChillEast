@@ -32,6 +32,7 @@ abstract final class HomeWidgetConstants {
     'exam',
     'vpn',
     'campus_card',
+    'keychain',
     'bus',
     'cs_bus',
     'campus_bus_route',
@@ -59,6 +60,7 @@ abstract final class HomeWidgetConstants {
     'exam': '📅',
     'vpn': '🔒',
     'campus_card': '💰',
+    'keychain': '🔑',
     'bus': '🚌',
     'cs_bus': '🚏',
     'campus_bus_route': '🗺️',
@@ -87,6 +89,7 @@ abstract final class HomeWidgetConstants {
     'exam': 0xFF5C6BC0,
     'vpn': 0xFF607D8B,
     'campus_card': 0xFF008268,
+    'keychain': 0xFF1976D2,
     'ele_recharge': 0xFFFFEB3B,
     'bus': 0xFF34E676,
     'cs_bus': 0xFF2196F3,
@@ -178,6 +181,8 @@ abstract final class HomeWidgetConstants {
         return l10n.funcVpn;
       case 'campus_card':
         return l10n.funcCampusCard;
+      case 'keychain':
+        return l10n.funcKeychain;
       case 'ele_recharge':
         return l10n.funcEleRecharge;
       case 'bus':

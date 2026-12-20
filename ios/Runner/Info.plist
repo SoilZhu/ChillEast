@@ -74,6 +74,10 @@
 		<string>需要获取您的位置信息以提供校园周边服务</string>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 		<string>需要获取您的位置信息以提供校园周边服务</string>
+		<key>NSBluetoothAlwaysUsageDescription</key>
+		<string>需要使用蓝牙以连接校园门锁并完成开锁</string>
+		<key>NSBluetoothPeripheralUsageDescription</key>
+		<string>需要使用蓝牙以连接校园门锁并完成开锁</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<key>LSApplicationQueriesSchemes</key>

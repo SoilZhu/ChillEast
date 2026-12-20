@@ -286,6 +286,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               showWebBack: (args['showWebBack'] as bool?) ?? false,
               appBarColor: args['appBarColor'] as Color?,
               allowExternalLinks: (args['allowExternalLinks'] as bool?) ?? false,
+              enableWanxiaoBleBridge:
+                  (args['enableWanxiaoBleBridge'] as bool?) ?? false,
             ),
           );
         },

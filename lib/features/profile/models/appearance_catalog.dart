@@ -131,6 +131,11 @@ class AppearanceCatalog {
         icon: Icons.credit_card_outlined,
         color: Color(0xFF008268)),
     const FunctionItem(
+        id: 'keychain',
+        label: '钥匙串',
+        icon: Icons.key_outlined,
+        color: Color(0xFF1976D2)),
+    const FunctionItem(
         id: 'ele_recharge',
         label: '电费充值',
         icon: Icons.bolt_outlined,
@@ -287,6 +292,7 @@ class AppearanceCatalog {
       'deepseek',
       'vpn',
       'campus_card',
+      'keychain',
       'bus',
       'cs_bus',
       'campus_bus_route',

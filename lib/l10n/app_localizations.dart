@@ -581,6 +581,12 @@ abstract class AppLocalizations {
   /// **'校园卡'**
   String get funcCampusCard;
 
+  /// No description provided for @funcKeychain.
+  ///
+  /// In zh, this message translates to:
+  /// **'钥匙串'**
+  String get funcKeychain;
+
   /// No description provided for @funcEleRecharge.
   ///
   /// In zh, this message translates to:

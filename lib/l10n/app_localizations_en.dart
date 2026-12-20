@@ -241,6 +241,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get funcCampusCard => 'Campus Card';
 
   @override
+  String get funcKeychain => 'Keychain';
+
+  @override
   String get funcEleRecharge => 'Electricity Top-up';
 
   @override

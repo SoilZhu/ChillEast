@@ -240,6 +240,9 @@ class AppLocalizationsHsn extends AppLocalizations {
   String get funcCampusCard => '校园卡片';
 
   @override
+  String get funcKeychain => '钥匙串';
+
+  @override
   String get funcEleRecharge => '充电费';
 
   @override

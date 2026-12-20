@@ -243,6 +243,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get funcCampusCard => 'Carte de campus';
 
   @override
+  String get funcKeychain => '钥匙串';
+
+  @override
   String get funcEleRecharge => 'Recharge d\'électricité';
 
   @override
