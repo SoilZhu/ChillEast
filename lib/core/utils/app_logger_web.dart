@@ -9,7 +9,7 @@ class AppLogger {
       lineLength: 80,
       colors: false,
       printEmojis: true,
-      printTime: false,
+      dateTimeFormat: DateTimeFormat.none,
     ),
   );
 
