@@ -34,10 +34,9 @@ void main() {
 
       final node = tester.getSemantics(find.byType(Container).first);
       expect(node.label, '043号座位，已被占用');
-      expect(node.hasFlag(SemanticsFlag.hasEnabledState), isTrue);
-      expect(node.hasFlag(SemanticsFlag.isEnabled), isFalse);
-      expect(node.hasFlag(SemanticsFlag.hasSelectedState), isFalse);
-      expect(node.hasFlag(SemanticsFlag.isButton), isFalse);
+      expect(node.flagsCollection.isEnabled, Tristate.isFalse);
+      expect(node.flagsCollection.isSelected, Tristate.none);
+      expect(node.flagsCollection.isButton, isFalse);
 
       handle.dispose();
     });
@@ -86,9 +85,9 @@ void main() {
       // 验证未选中时的空闲可用语义
       final unselectedNode = tester.getSemantics(find.byType(GestureDetector));
       expect(unselectedNode.label, '042号座位，空闲可用，双击选择');
-      expect(unselectedNode.hasFlag(SemanticsFlag.isButton), isTrue);
-      expect(unselectedNode.hasFlag(SemanticsFlag.isEnabled), isTrue);
-      expect(unselectedNode.hasFlag(SemanticsFlag.isSelected), isFalse);
+      expect(unselectedNode.flagsCollection.isButton, isTrue);
+      expect(unselectedNode.flagsCollection.isEnabled, Tristate.isTrue);
+      expect(unselectedNode.flagsCollection.isSelected, Tristate.isFalse);
 
       // 点按选择
       await tester.tap(find.byType(GestureDetector));
@@ -99,7 +98,7 @@ void main() {
       // 验证选中后的语义
       final selectedNode = tester.getSemantics(find.byType(GestureDetector));
       expect(selectedNode.label, '042号座位，已选中，双击取消选择');
-      expect(selectedNode.hasFlag(SemanticsFlag.isSelected), isTrue);
+      expect(selectedNode.flagsCollection.isSelected, Tristate.isTrue);
 
       handle.dispose();
     });

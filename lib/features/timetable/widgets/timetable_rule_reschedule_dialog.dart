@@ -398,8 +398,9 @@ List<Widget> _buildSingleClassFields({
 
   return [
     DropdownButtonFormField<String>(
+      key: ValueKey(singleCourseName),
       isExpanded: true,
-      value: singleCourseName,
+      initialValue: singleCourseName,
       decoration: InputDecoration(
         labelText: context.l10n.courseLabel,
         filled: false,
@@ -418,8 +419,9 @@ List<Widget> _buildSingleClassFields({
     if (matchingSlots.length > 1) ...[
       const SizedBox(height: 12),
       DropdownButtonFormField<int>(
+        key: ValueKey('$singleCourseName-$singleSlotIndex'),
         isExpanded: true,
-        value: singleSlotIndex,
+        initialValue: singleSlotIndex,
         decoration: InputDecoration(
           labelText: context.l10n.classTimeSlot,
           filled: false,
@@ -461,8 +463,9 @@ List<Widget> _buildSingleClassFields({
       children: [
         Expanded(
           child: DropdownButtonFormField<int>(
+            key: ValueKey('$singleCourseName-$singleSlotIndex-$effSingleSourceWeek'),
             isExpanded: true,
-            value: effSingleSourceWeek,
+            initialValue: effSingleSourceWeek,
             decoration: InputDecoration(
               labelText: context.l10n.originalWeek,
               filled: false,
@@ -543,8 +546,9 @@ List<Widget> _buildSingleClassFields({
     ),
     const SizedBox(height: 12),
     DropdownButtonFormField<int>(
+      key: ValueKey(singleTargetPeriodChoice),
       isExpanded: true,
-      value: singleTargetPeriodChoice,
+      initialValue: singleTargetPeriodChoice,
       decoration: InputDecoration(
         labelText: context.l10n.newPeriod,
         filled: false,
