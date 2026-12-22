@@ -1,8 +1,8 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/router/app_navigator.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/sunshine_models.dart';
 import '../services/sunshine_service.dart';
 import '../widgets/sunshine_cards.dart';
 import 'sunshine_form_screen.dart';

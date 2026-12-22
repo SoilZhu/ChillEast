@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:chilleast_core/chilleast_core.dart' show SessionExpiredException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../../../core/state/auth_state.dart';

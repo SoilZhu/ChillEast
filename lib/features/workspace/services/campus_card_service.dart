@@ -5,13 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/adapters/host_ports_adapters.dart';
 import '../../../../core/constants/app_constants.dart';
 
-export 'package:chilleast_core/chilleast_core.dart'
-    show
-        PaymentMethod,
-        CampusCardInfo,
-        WeChatRechargeOrder,
-        WeChatPayStatusResult;
-
 final campusCardServiceProvider = Provider((ref) {
   final api = ref.watch(campusApiProvider);
   return CampusCardService(

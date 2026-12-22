@@ -6,7 +6,6 @@ import '../../features/timetable/services/timetable_storage.dart';
 import '../../features/timetable/utils/course_color_utils.dart';
 import '../../features/timetable/utils/date_calculator.dart';
 import '../../features/timetable/utils/ics_parser.dart';
-import '../../features/timetable/utils/week_parser.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Feature-backed agenda builder for [HomeWidgetService].

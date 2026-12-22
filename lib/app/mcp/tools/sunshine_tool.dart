@@ -1,4 +1,4 @@
-import '../../../features/sunshine/models/sunshine_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/sunshine/services/sunshine_service.dart';
 import '../../../core/mcp/models/mcp_tool.dart';
 

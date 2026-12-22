@@ -4,7 +4,6 @@ import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import 'package:ChillEast/features/timetable/models/timetable_rule_model.dart';
 import 'package:ChillEast/features/timetable/services/timetable_rule_service.dart';
 import 'package:ChillEast/features/timetable/services/timetable_storage.dart';
-import 'package:ChillEast/features/timetable/utils/week_parser.dart';
 
 /// 可追踪 raw 写入行为的假存储：raw 基准一旦存在就绝不能被覆盖。
 class BaselineFakeStorage extends TimetableStorage {

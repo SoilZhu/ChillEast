@@ -1,6 +1,5 @@
 import 'package:chilleast_core/chilleast_core.dart';
 import '../utils/date_calculator.dart';
-import '../utils/week_parser.dart';
 import 'ics_export_helper.dart';
 
 /// ICS 文件生成器

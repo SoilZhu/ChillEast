@@ -1,7 +1,7 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/sunshine_models.dart';
 import '../services/sunshine_service.dart';
 
 class SunshineFormScreen extends ConsumerStatefulWidget {

@@ -1,7 +1,7 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 import '../../../core/state/auth_state.dart';
-import '../models/questionnaire_models.dart';
 import '../services/questionnaire_service.dart';
 import '../services/questionnaire_storage.dart';
 

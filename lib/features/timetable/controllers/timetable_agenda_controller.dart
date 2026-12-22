@@ -5,7 +5,6 @@ import '../models/timetable_agenda_item.dart';
 import '../services/timetable_rule_service.dart';
 import '../services/timetable_storage.dart';
 import '../utils/date_calculator.dart';
-import '../utils/week_parser.dart';
 
 /// Pure helpers for building the timetable agenda timeline, computing scroll
 /// offsets, and exporting/sharing the timetable ICS file.
