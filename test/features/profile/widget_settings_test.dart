@@ -8,7 +8,6 @@ import 'package:ChillEast/core/utils/fallback_localizations_delegate.dart';
 import 'package:ChillEast/features/profile/providers/appearance_provider.dart';
 import 'package:ChillEast/features/profile/screens/button_reorder_screen.dart';
 import 'package:ChillEast/features/profile/screens/settings_screen.dart';
-import 'package:ChillEast/features/profile/screens/widget_settings_screen.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';
 
 void main() {
@@ -65,14 +64,21 @@ void main() {
       expect(find.textContaining('小组件的快捷入口独立于首页'), findsNothing);
     });
 
-    testWidgets('WidgetSettingsScreen wraps ButtonReorderScreen directly',
+    testWidgets('ButtonReorderScreen renders widget listType directly with refresh action',
         (WidgetTester tester) async {
       await tester.pumpWidget(
-        buildTestWidget(child: const WidgetSettingsScreen()),
+        buildTestWidget(
+          child: const ButtonReorderScreen(
+            title: '小组件',
+            listType: 'widget',
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
       expect(find.byType(ButtonReorderScreen), findsOneWidget);
+      expect(find.text('小组件'), findsOneWidget);
+      expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
       expect(find.text('显示中的功能'), findsOneWidget);
       expect(find.textContaining('已隐藏的功能'), findsOneWidget);
     });

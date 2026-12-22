@@ -12,7 +12,6 @@ import 'package:ChillEast/features/cloudisk/widgets/home_widget_preview_showcase
 import 'package:ChillEast/features/home/providers/home_hooks.dart';
 import 'package:ChillEast/features/cloudisk/services/cloud_backup_manager.dart';
 import 'package:ChillEast/features/home/screens/main_scaffold.dart';
-import 'package:ChillEast/features/onboarding/providers/onboarding_provider.dart';
 import 'package:ChillEast/features/onboarding/screens/onboarding_screen.dart';
 import 'package:ChillEast/features/profile/providers/profile_hooks.dart';
 import 'package:ChillEast/features/profile/providers/settings_provider.dart';
@@ -65,55 +64,34 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('OnboardingNotifier Tests', () {
-    test('Loads false when no stored preference', () async {
+  group('CloudSyncPromptPendingNotifier & OnboardingScreen.route Tests', () {
+    test('cloudSyncPromptPendingProvider defaults to false and updates via setPending', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      container.read(hasSeenOnboardingProvider);
-      await Future.delayed(const Duration(milliseconds: 50));
-      expect(container.read(hasSeenOnboardingProvider), isFalse);
+
+      expect(container.read(cloudSyncPromptPendingProvider), isFalse);
+      container.read(cloudSyncPromptPendingProvider.notifier).setPending(true);
+      expect(container.read(cloudSyncPromptPendingProvider), isTrue);
+      container.read(cloudSyncPromptPendingProvider.notifier).setPending(false);
+      expect(container.read(cloudSyncPromptPendingProvider), isFalse);
     });
 
-    test('Loads true when has_seen_onboarding is stored', () async {
-      SharedPreferences.setMockInitialValues({
-        OnboardingNotifier.hasSeenOnboardingKey: true,
-      });
+    test('CloudSyncSettingsHook returns default initial settings when unconfigured', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      container.read(hasSeenOnboardingProvider);
-      await Future.delayed(const Duration(milliseconds: 50));
-      expect(container.read(hasSeenOnboardingProvider), isTrue);
+
+      final settings = container.read(cloudSyncSettingsHookProvider).readInitialSettings();
+      expect(settings.reminderMinutes, 0);
+      expect(settings.homeworkReminderHours, 0);
+      expect(settings.libraryReminderMinutes, 0);
+      expect(settings.courseLiveEnabled, isFalse);
+      expect(settings.flymeLiveEnabled, isFalse);
     });
 
-    test('completeOnboarding sets state to true and writes to prefs', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final notifier = container.read(hasSeenOnboardingProvider.notifier);
-      await Future.delayed(const Duration(milliseconds: 50));
-      expect(container.read(hasSeenOnboardingProvider), isFalse);
-
-      await notifier.completeOnboarding();
-      expect(container.read(hasSeenOnboardingProvider), isTrue);
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(OnboardingNotifier.hasSeenOnboardingKey), isTrue);
-    });
-
-    test('resetOnboarding resets state to false and clears prefs', () async {
-      SharedPreferences.setMockInitialValues({
-        OnboardingNotifier.hasSeenOnboardingKey: true,
-      });
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final notifier = container.read(hasSeenOnboardingProvider.notifier);
-      await Future.delayed(const Duration(milliseconds: 50));
-      expect(container.read(hasSeenOnboardingProvider), isTrue);
-
-      await notifier.resetOnboarding();
-      expect(container.read(hasSeenOnboardingProvider), isFalse);
-
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(OnboardingNotifier.hasSeenOnboardingKey), isNull);
+    test('OnboardingScreen.route returns a MaterialPageRoute', () {
+      final route = OnboardingScreen.route();
+      expect(route, isA<MaterialPageRoute<dynamic>>());
+      expect(CloudSyncPromptScreen.kCurrentOnboardingGuideVersion, greaterThan(0));
     });
   });
 
