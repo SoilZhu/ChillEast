@@ -53,7 +53,7 @@ dependencies:
   
   # Utils
   intl: ^0.20.2
-  logger: ^2.0.2+1
+  logger: ^2.4.0
   geolocator: ^14.0.2
   flutter_local_notifications: ^17.1.0
   workmanager: ^0.10.9
