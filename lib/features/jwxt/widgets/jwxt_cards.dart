@@ -397,7 +397,8 @@ class JwxtOptionDropdown extends StatelessWidget {
     final effectiveValue =
         options.any((o) => o.value == value) ? value : options.first.value;
     return DropdownButtonFormField<String>(
-      value: effectiveValue,
+      key: ValueKey(effectiveValue),
+      initialValue: effectiveValue,
       isExpanded: true,
       decoration: jwxtInputDecoration(context, labelText: label),
       items: [

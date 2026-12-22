@@ -140,8 +140,9 @@ Future<void> showTimetableSuspensionDialog({
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String?>(
+                      key: ValueKey(selectedCourseName),
                       isExpanded: true,
-                      value: selectedCourseName,
+                      initialValue: selectedCourseName,
                       decoration: InputDecoration(
                         labelText: context.l10n.courseLabel,
                         filled: false,
