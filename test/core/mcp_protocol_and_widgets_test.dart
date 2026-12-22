@@ -4,9 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/constants/app_constants.dart';
 import 'package:ChillEast/core/mcp/models/mcp_protocol.dart';
+import 'package:ChillEast/core/widgets/brand_switch.dart';
 import 'package:ChillEast/core/widgets/login_required_placeholder.dart';
-import 'package:ChillEast/core/widgets/triangle_painter.dart';
-import 'package:ChillEast/features/campus_bus/models/campus_bus_data.dart';
 import 'package:ChillEast/features/repairs/services/repair_cache_storage.dart';
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';
@@ -119,32 +118,45 @@ void main() {
     });
   });
 
-  group('CampusBusRepository station and line query tests', () {
-    test('getStationById returns station or null', () {
-      final stn = CampusBusRepository.getStationById('north_gate');
-      expect(stn, isNotNull);
-      expect(stn?.name, '北门');
-
-      final unknown = CampusBusRepository.getStationById('non_existing');
-      expect(unknown, isNull);
+  group('CampusBusTracker route and stop query tests', () {
+    test('routes expose inner and outer loops with stops', () {
+      final tracker = CampusBusTracker();
+      expect(tracker.routes.length, 2);
+      expect(tracker.routes[0].stops, isNotEmpty);
+      expect(tracker.routes[1].stops, isNotEmpty);
     });
 
-    test('getLineById returns line or null', () {
-      final line = CampusBusRepository.getLineById('red_loop');
-      expect(line, isNotNull);
-      expect(line?.name, '红色环线');
-
-      final unknown = CampusBusRepository.getLineById('non_existing');
-      expect(unknown, isNull);
+    test('nearestStop resolves closest stop for defaultOrigin', () {
+      final tracker = CampusBusTracker();
+      final stop = tracker.nearestStop(CampusBusTracker.defaultOrigin);
+      expect(stop.name, isNotEmpty);
+      expect(stop.point.lat, greaterThan(0));
+      expect(stop.point.lng, greaterThan(0));
     });
 
-    test('getStationsForLine returns valid stations list or empty', () {
-      final stations = CampusBusRepository.getStationsForLine('red_loop');
-      expect(stations, isNotEmpty);
-      expect(stations.first.id, 'fengze');
-
-      final empty = CampusBusRepository.getStationsForLine('invalid_line');
-      expect(empty, isEmpty);
+    test('CampusBusSnapshot parses live GPS JSON payload', () {
+      final snapshot = CampusBusSnapshot.fromJson({
+        'data': {
+          'server_time': 1000,
+          'service_time': {'start': '07:00', 'end': '21:30'},
+          'gps_data': [
+            {
+              'bus_id': 10,
+              'lat': 28.18453,
+              'lng': 113.08455,
+              'direct': 90,
+              'speed': 16,
+              'status': 1,
+              'age': 0,
+              'updated_at': 1000,
+            },
+          ],
+        },
+      });
+      expect(snapshot.rawPoints.length, 1);
+      expect(snapshot.rawPoints.first.busId, 10);
+      expect(snapshot.serviceStart, '07:00');
+      expect(snapshot.serviceEnd, '21:30');
     });
   });
 
@@ -177,20 +189,22 @@ void main() {
     });
   });
 
-  group('UI Widgets Tests: TrianglePainter and LoginRequiredPlaceholder', () {
-    test('TrianglePainter paints and does not repaint', () {
-      final painter = TrianglePainter(color: Colors.blue);
-      expect(painter.shouldRepaint(TrianglePainter(color: Colors.blue)), isFalse);
-    });
-
-    testWidgets('TrianglePainter renders inside CustomPaint without error', (tester) async {
-      await tester.pumpWidget(
-        CustomPaint(
-          size: const Size(20, 20),
-          painter: TrianglePainter(color: Colors.red),
+  group('UI Widgets Tests: BrandSwitch and LoginRequiredPlaceholder', () {
+    testWidgets('BrandSwitch renders and invokes onChanged when tapped', (tester) async {
+      bool? toggledValue;
+      await tester.pumpWidget(_buildLocalizedApp(
+        BrandSwitch(
+          value: false,
+          semanticLabel: '自动同步开关',
+          onChanged: (v) => toggledValue = v,
         ),
-      );
-      expect(find.byType(CustomPaint), findsOneWidget);
+      ));
+
+      expect(find.byType(Switch), findsOneWidget);
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      expect(toggledValue, isTrue);
+      expect(find.bySemanticsLabel('自动同步开关'), findsOneWidget);
     });
 
     testWidgets('LoginRequiredPlaceholder renders with default and custom strings', (tester) async {
