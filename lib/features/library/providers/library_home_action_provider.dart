@@ -1,6 +1,6 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/exceptions/app_exceptions.dart';
-import '../models/library_models.dart';
 import 'library_provider.dart';
 
 /// Tracks whether a library reservation action (check-in, check-out, cancel,

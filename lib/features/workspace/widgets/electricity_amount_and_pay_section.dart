@@ -1,8 +1,8 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../services/campus_card_service.dart';
 import '../screens/campus_card_payment_sheet.dart';
 import '../../../core/utils/l10n_extension.dart';
 

@@ -1,8 +1,8 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/questionnaire_models.dart';
 import '../services/questionnaire_service.dart';
 
 /// 学工问卷答题页

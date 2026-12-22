@@ -4,7 +4,6 @@ import 'package:ChillEast/features/timetable/models/timetable_rule_model.dart';
 import 'package:ChillEast/features/timetable/services/timetable_rule_service.dart';
 import 'package:ChillEast/features/timetable/utils/ics_generator.dart';
 import 'package:ChillEast/features/timetable/utils/ics_parser.dart';
-import 'package:ChillEast/features/timetable/utils/week_parser.dart';
 
 void main() {
   group('TimetableRuleService Rules Logic Tests', () {

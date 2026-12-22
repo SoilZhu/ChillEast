@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:typed_data';
 
+import 'package:chilleast_core/chilleast_core.dart' as core;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pointycastle/asn1.dart' as asn1;
 import 'package:pointycastle/export.dart' as pc;
 
 import 'package:ChillEast/core/exceptions/app_exceptions.dart';
-import 'package:ChillEast/features/auth/services/cims_login.dart';
 import 'package:ChillEast/features/auth/services/http_login_service.dart';
 
 const _base = 'https://sso.hunau.edu.cn';
@@ -81,7 +81,7 @@ void main() {
 
   group('CIMS bootstrap', () {
     test('preserves hidden CAS fields and SDK decodeURI behavior', () {
-      final bootstrap = CimsLoginBootstrap.parse(_html, _loginUri);
+      final bootstrap = core.CimsLoginBootstrap.parse(_html, _loginUri);
       expect(bootstrap.authBase.toString(), '$_base/authn/');
       expect(bootstrap.postUri.toString(), '$_base/cas/login');
       expect(bootstrap.sign, 'REQ|YQ%3D%3D|AAAA');
@@ -100,23 +100,23 @@ void main() {
     });
 
     test('decodeURI preserves reserved escapes and literal plus', () {
-      expect(decodeCimsUri('A%7CB%3D%2B%2F+%20'), 'A|B%3D%2B%2F+ ');
-      expect(decodeCimsUri('%E4%B8%AD%23'), '中%23');
+      expect(core.decodeCimsUri('A%7CB%3D%2B%2F+%20'), 'A|B%3D%2B%2F+ ');
+      expect(core.decodeCimsUri('%E4%B8%AD%23'), '中%23');
     });
 
     test('omitted optional strings use defaults; expressions are rejected', () {
       final page = _html
           .replaceAll(" version: 'v2',", '')
           .replaceAll(" postArgument: 'signedCimsResponse',", '');
-      final bootstrap = CimsLoginBootstrap.parse(page, _loginUri);
+      final bootstrap = core.CimsLoginBootstrap.parse(page, _loginUri);
       expect(bootstrap.signatureField, 'sig_response');
       expect(bootstrap.iframeUri.queryParameters['version'], 'v2');
       expect(
-          () => CimsLoginBootstrap.parse(
+          () => core.CimsLoginBootstrap.parse(
                 _html.replaceAll('username: ""', 'username: getUser()'),
                 _loginUri,
               ),
-          throwsA(isA<AuthException>()));
+          throwsA(isA<core.AuthException>()));
     });
 
     test('rejects changed forms, secondary authentication and callbacks', () {
@@ -128,8 +128,8 @@ void main() {
         _html.replaceAll('sso.hunau.edu.cn', 'evil.test'),
         _html.replaceAll('REQ|YQ==|AAAA:APP|Yg==|BBBB', 'ERR|invalid'),
       ]) {
-        expect(() => CimsLoginBootstrap.parse(page, _loginUri),
-            throwsA(isA<AuthException>()));
+        expect(() => core.CimsLoginBootstrap.parse(page, _loginUri),
+            throwsA(isA<core.AuthException>()));
       }
     });
 
@@ -142,8 +142,8 @@ void main() {
         'https://sso.hunau.edu.cn:444/',
         '//evil.test/',
       ]) {
-        expect(
-            () => trustedSsoUri(Uri.parse(url)), throwsA(isA<AuthException>()));
+        expect(() => core.trustedSsoUri(Uri.parse(url)),
+            throwsA(isA<core.AuthException>()));
       }
     });
   });
@@ -157,10 +157,10 @@ void main() {
         _pkcs1,
         '-----BEGIN RSA PUBLIC KEY-----\n$_pkcs1\n-----END RSA PUBLIC KEY-----',
       ]) {
-        final a =
-            encryptCimsPassword(key, 'INTERNATIONAL', '密码abc', 'new-token');
-        final b =
-            encryptCimsPassword(key, 'INTERNATIONAL', '密码abc', 'new-token');
+        final a = core.encryptCimsPassword(
+            key, 'INTERNATIONAL', '密码abc', 'new-token');
+        final b = core.encryptCimsPassword(
+            key, 'INTERNATIONAL', '密码abc', 'new-token');
         expect(a, isNot(b));
         expect(_decrypt(a), utf8.encode('密码abc|new-token'));
       }
@@ -168,7 +168,8 @@ void main() {
 
     test('astral characters are encoded as UTF-16 units, like JSEncrypt 2.3',
         () {
-      final encrypted = encryptCimsPassword(_spki, 'INTERNATIONAL', '😀', 't');
+      final encrypted =
+          core.encryptCimsPassword(_spki, 'INTERNATIONAL', '😀', 't');
       expect(_decrypt(encrypted),
           [0xed, 0xa0, 0xbd, 0xed, 0xb8, 0x80, 0x7c, 0x74]);
     });
@@ -176,15 +177,16 @@ void main() {
     test('invalid keys, oversized passwords and unsupported algorithms stop',
         () {
       for (final mode in ['NATIONAL', 'unknown', '']) {
-        expect(() => encryptCimsPassword(_spki, mode, 'x', 't'),
-            throwsA(isA<AuthException>()));
+        expect(() => core.encryptCimsPassword(_spki, mode, 'x', 't'),
+            throwsA(isA<core.AuthException>()));
       }
       expect(
-          () => encryptCimsPassword('SECRET', 'INTERNATIONAL', 'x', 't'),
-          throwsA(isA<AuthException>().having(
+          () => core.encryptCimsPassword('SECRET', 'INTERNATIONAL', 'x', 't'),
+          throwsA(isA<core.AuthException>().having(
               (e) => e.message, 'redacted', isNot(contains('SECRET')))));
-      expect(() => encryptCimsPassword(_spki, 'INTERNATIONAL', 'x' * 300, 't'),
-          throwsA(isA<AuthException>()));
+      expect(
+          () => core.encryptCimsPassword(_spki, 'INTERNATIONAL', 'x' * 300, 't'),
+          throwsA(isA<core.AuthException>()));
     });
   });
 

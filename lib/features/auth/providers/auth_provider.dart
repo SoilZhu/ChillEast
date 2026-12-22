@@ -30,7 +30,7 @@ class AuthService {
   final SecureStorageHelper _secureStorage;
   final HttpLoginService? _customHttpLoginService;
   final core.CampusSessionManager? _sessionManager;
-  final ServerApiClient? _serverClient;
+  final core.ServerApiClient? _serverClient;
 
   AuthService({
     DioClient? dioClient,
@@ -38,7 +38,7 @@ class AuthService {
     SecureStorageHelper? secureStorage,
     HttpLoginService? httpLoginService,
     core.CampusSessionManager? sessionManager,
-    ServerApiClient? serverClient,
+    core.ServerApiClient? serverClient,
   })  : _dioClient = dioClient ?? DioClient(),
         _cookieManager = cookieManager ?? AppCookieManager(),
         _secureStorage = secureStorage ?? SecureStorageHelper(),

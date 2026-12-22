@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ChillEast/features/workspace/services/campus_card_service.dart';
 
 void main() {
   group('Campus Card WeChat Recharge Tests', () {

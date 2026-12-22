@@ -1,7 +1,7 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/library_models.dart';
 
 /// Reusable confirmation dialog for destructive library actions (cancel / check-out).
 Future<bool> showLibraryConfirmDialog(

@@ -3,7 +3,6 @@ import '../../features/library/services/library_storage.dart';
 import 'package:chilleast_core/chilleast_core.dart';
 import '../../features/timetable/services/timetable_storage.dart';
 import '../../features/timetable/utils/date_calculator.dart';
-import '../../features/timetable/utils/week_parser.dart';
 
 /// Feature-backed window collector for [LiveScheduler].
 Future<List<LiveWindow>> collectLiveWindows(
