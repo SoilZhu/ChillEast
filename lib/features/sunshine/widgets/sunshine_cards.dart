@@ -1,3 +1,4 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/router/app_navigator.dart';

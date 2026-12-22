@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:chilleast_core/chilleast_core.dart' hide TimetableRule;
 import '../models/timetable_rule_model.dart';
 import '../services/timetable_rule_service.dart';
-import '../utils/week_parser.dart';
 import '../../../core/utils/l10n_extension.dart';
 import 'timetable_rule_picker_widgets.dart';
 

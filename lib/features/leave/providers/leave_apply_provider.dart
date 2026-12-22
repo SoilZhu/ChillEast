@@ -1,5 +1,5 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/leave_models.dart';
 import '../services/leave_service.dart';
 
 class LeaveApplyState {

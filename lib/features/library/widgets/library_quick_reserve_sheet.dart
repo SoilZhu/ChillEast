@@ -1,7 +1,7 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/library_models.dart';
 import '../utils/library_time_utils.dart';
 
 /// 快速预约选择结果

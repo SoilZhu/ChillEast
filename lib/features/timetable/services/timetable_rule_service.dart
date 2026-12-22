@@ -7,7 +7,6 @@ import '../services/timetable_storage.dart';
 import '../services/timetable_subscription_service.dart';
 import '../utils/ics_generator.dart';
 import '../utils/ics_parser.dart';
-import '../utils/week_parser.dart';
 
 final timetableRuleServiceProvider =
     Provider<TimetableRuleService>((ref) => TimetableRuleService());

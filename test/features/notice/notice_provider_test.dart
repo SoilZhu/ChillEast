@@ -3,8 +3,6 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/notice/providers/notice_provider.dart';
 import 'package:ChillEast/features/notice/services/notice_service.dart';
 import 'package:ChillEast/features/notice/services/notice_storage.dart';
-import 'package:chilleast_core/chilleast_core.dart'
-    show SessionExpiredException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

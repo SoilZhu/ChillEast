@@ -3,9 +3,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/utils/l10n_extension.dart';
 
-export 'package:chilleast_core/chilleast_core.dart'
-    show LeaveDictItem, RegionNode, LeaveDuration, LeaveRecord, LeaveDetail;
-
 extension LeaveRecordL10n on LeaveRecord {
   String getLocalizedStatus(BuildContext context) {
     if (auditStatus == '0') return context.l10n.statusPendingAudit;

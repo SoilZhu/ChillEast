@@ -10,8 +10,6 @@ import '../services/timetable_rule_service.dart';
 import '../services/timetable_subscription_service.dart';
 import '../utils/ics_generator.dart';
 
-export 'package:chilleast_core/chilleast_core.dart' show TimetableSyncResult;
-
 final ydjwxtServiceProvider = Provider<YdjwxtService>((ref) {
   return YdjwxtService(
     gateway: ref.watch(campusApiProvider).timetable,

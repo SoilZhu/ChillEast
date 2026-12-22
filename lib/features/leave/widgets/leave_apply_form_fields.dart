@@ -1,6 +1,6 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/leave_models.dart';
 
 class LeaveFieldLabel extends StatelessWidget {
   final String text;
