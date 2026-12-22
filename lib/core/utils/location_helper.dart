@@ -70,16 +70,20 @@ class LocationHelper {
     _logger.i('🔍 Getting high accuracy current position...');
     try {
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.best,
-        timeLimit: const Duration(seconds: 4),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.best,
+          timeLimit: Duration(seconds: 4),
+        ),
       );
       return position;
     } catch (e) {
       _logger.w('⚠️ High accuracy failed: $e. trying low accuracy...');
       try {
         final position = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.low,
-          timeLimit: const Duration(seconds: 3),
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.low,
+            timeLimit: Duration(seconds: 3),
+          ),
         );
         return position;
       } catch (e2) {
