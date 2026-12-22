@@ -126,7 +126,8 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
               
               // 学年学期选择
               DropdownButtonFormField<String>(
-                value: _selectedSemester,
+                key: ValueKey(_selectedSemester),
+                initialValue: _selectedSemester,
                 decoration: md2InputDecoration(context.l10n.academicSemester, Icons.calendar_today_outlined),
                 isExpanded: true,
                 icon: Icon(
@@ -242,7 +243,6 @@ class _DownloadTimetableScreenState extends ConsumerState<DownloadTimetableScree
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            useMaterial3: true,
             colorScheme: Theme.of(context).brightness == Brightness.dark 
               ? const ColorScheme.dark(
                   primary: Colors.orange, // 深色模式下用亮色点缀

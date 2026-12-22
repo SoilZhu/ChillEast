@@ -99,8 +99,9 @@ Widget buildWeekDropdown({
   required ValueChanged<int?> onChanged,
 }) {
   return DropdownButtonFormField<int>(
+    key: ValueKey(value),
     isExpanded: true,
-    value: value,
+    initialValue: value,
     decoration: InputDecoration(
       labelText: label,
       filled: false,
@@ -132,8 +133,9 @@ Widget buildWeekdayDropdown({
   required ValueChanged<int?> onChanged,
 }) {
   return DropdownButtonFormField<int>(
+    key: ValueKey(value),
     isExpanded: true,
-    value: value,
+    initialValue: value,
     decoration: InputDecoration(
       labelText: label,
       filled: false,
@@ -158,8 +160,9 @@ Widget buildPeriodDropdown({
   required ValueChanged<int?> onChanged,
 }) {
   return DropdownButtonFormField<int>(
+    key: ValueKey(value),
     isExpanded: true,
-    value: value,
+    initialValue: value,
     decoration: InputDecoration(
       labelText: label,
       filled: false,
