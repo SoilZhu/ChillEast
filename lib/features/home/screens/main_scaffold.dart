@@ -115,6 +115,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _coordinator.dispose();
     _tabController.dispose();
     _aiAnimController.dispose();
     super.dispose();
