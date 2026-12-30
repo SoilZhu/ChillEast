@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../controllers/home_split_navigation.dart';
 import '../models/home_feed_models.dart';
@@ -69,7 +70,140 @@ class _ElectricityRoomDisplayData {
   }
 }
 
-/// Displays dormitory electricity and campus card balance cards on the home feed.
+/// Displays dormitory electricity balance cards as an independent feed section.
+class HomeElectricitySection extends ConsumerWidget {
+  final String? selectedActionId;
+  final HomeNavigateCallback onNavigate;
+
+  const HomeElectricitySection({
+    super.key,
+    required this.selectedActionId,
+    required this.onNavigate,
+  });
+
+  static bool hasContent(WidgetRef ref) {
+    return ref.watch(homeBalanceProvider).electricitySlots.isNotEmpty;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(homeBalanceProvider);
+    if (balance.electricitySlots.isEmpty) return const SizedBox.shrink();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        _buildBalanceSectionHeader(
+          icon: Icons.bolt_outlined,
+          iconColor: context.appColors.textMuted,
+          title: context.l10n.dormitoryElectricity,
+        ),
+        const SizedBox(height: 12),
+        for (int i = 0; i < balance.electricitySlots.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          () {
+            final room = balance.electricitySlots[i];
+            final data = _ElectricityRoomDisplayData.fromSlot(
+              context: context,
+              room: room,
+              isElectricityLoading: balance.isElectricityLoading,
+              isDark: isDark,
+            );
+            return _buildBalanceCardItem(
+              context: context,
+              title: data.title,
+              subtitle: data.subtitle,
+              balanceText: data.balanceText,
+              balanceColor: data.balanceColor,
+              onTap: () =>
+                  _openElectricity(context, ref, onNavigate, initialSlot: room.slot),
+              isDark: isDark,
+              isSelected: selectedActionId == 'ele_recharge_${room.slot}',
+            );
+          }(),
+        ],
+      ],
+    );
+  }
+}
+
+/// Displays the campus card balance card as an independent feed section.
+class HomeCampusCardSection extends ConsumerWidget {
+  final String? selectedActionId;
+  final HomeNavigateCallback onNavigate;
+
+  const HomeCampusCardSection({
+    super.key,
+    required this.selectedActionId,
+    required this.onNavigate,
+  });
+
+  static bool hasContent(WidgetRef ref) {
+    final balance = ref.watch(homeBalanceProvider);
+    final isAuthenticated =
+        ref.watch(authStateProvider).status == AuthStatus.authenticated;
+    return balance.hasCardInfo || isAuthenticated;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(homeBalanceProvider);
+    final isAuthenticated =
+        ref.watch(authStateProvider).status == AuthStatus.authenticated;
+    if (!balance.hasCardInfo && !isAuthenticated) {
+      return const SizedBox.shrink();
+    }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final String cardSubtitle;
+    final String balanceText;
+    if (balance.hasCardInfo) {
+      final name = balance.cardName ?? '';
+      final idserial = balance.cardIdSerial ?? '';
+      if (name.isNotEmpty && idserial.isNotEmpty) {
+        cardSubtitle = '$name · $idserial';
+      } else if (idserial.isNotEmpty) {
+        cardSubtitle = idserial;
+      } else {
+        cardSubtitle = context.l10n.funcCampusCard;
+      }
+      balanceText = '¥${balance.cardBalanceText ?? '--'}';
+    } else {
+      cardSubtitle = kIsWeb
+          ? context.l10n.funcPaymentCode
+          : context.l10n.campusCardRecharge;
+      balanceText = balance.isCardLoading ? '...' : '¥--';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        _buildBalanceSectionHeader(
+          icon: Icons.credit_card_outlined,
+          iconColor: context.appColors.textMuted,
+          title: context.l10n.funcCampusCard,
+        ),
+        const SizedBox(height: 12),
+        _buildBalanceCardItem(
+          context: context,
+          title: context.l10n.funcCampusCard,
+          subtitle: cardSubtitle,
+          balanceText: balanceText,
+          balanceColor: isDark ? Colors.white : const Color(0xFF202124),
+          onTap: () => _openCampusCard(context, ref, onNavigate),
+          isDark: isDark,
+          isSelected: selectedActionId == 'campus_card',
+        ),
+      ],
+    );
+  }
+}
+
+/// Legacy wrapper combining [HomeElectricitySection] and [HomeCampusCardSection]
+/// for any unmigrated `feed_balance` callers.
 class HomeBalanceSection extends ConsumerWidget {
   final String? selectedActionId;
   final HomeNavigateCallback onNavigate;
@@ -80,370 +214,173 @@ class HomeBalanceSection extends ConsumerWidget {
     required this.onNavigate,
   });
 
-  /// Returns true when electricity or campus card balance should render.
   static bool hasContent(WidgetRef ref) {
-    final balance = ref.watch(homeBalanceProvider);
-    final isAuthenticated =
-        ref.watch(authStateProvider).status == AuthStatus.authenticated;
-    return balance.hasCardInfo ||
-        balance.electricitySlots.isNotEmpty ||
-        isAuthenticated;
+    return HomeElectricitySection.hasContent(ref) ||
+        HomeCampusCardSection.hasContent(ref);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final balance = ref.watch(homeBalanceProvider);
-    final hasAnyRoom = balance.electricitySlots.isNotEmpty;
-
-    final authState = ref.watch(authStateProvider);
-    final isAuthenticated = authState.status == AuthStatus.authenticated;
-
-    if (!balance.hasCardInfo && !hasAnyRoom && !isAuthenticated) {
-      return const SizedBox.shrink();
-    }
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final List<Widget> cards = [];
-
-    if (balance.electricitySlots.length > 1) {
-      final isEleSelected = balance.electricitySlots.any(
-        (s) => selectedActionId == 'ele_recharge_${s.slot}',
-      );
-      cards.add(
-        _buildMergedElectricityCard(
-          context: context,
-          ref: ref,
-          slots: balance.electricitySlots,
-          isElectricityLoading: balance.isElectricityLoading,
-          isDark: isDark,
-          isSelected: isEleSelected,
-        ),
-      );
-    } else if (balance.electricitySlots.length == 1) {
-      final room = balance.electricitySlots.first;
-      final data = _ElectricityRoomDisplayData.fromSlot(
-        context: context,
-        room: room,
-        isElectricityLoading: balance.isElectricityLoading,
-        isDark: isDark,
-      );
-
-      cards.add(
-        _buildBalanceCardItem(
-          context: context,
-          icon: Icons.bolt_outlined,
-          iconColor: const Color(0xFFFF9800),
-          title: data.title,
-          subtitle: data.subtitle,
-          balanceText: data.balanceText,
-          balanceColor: data.balanceColor,
-          onTap: () => _openElectricity(context, ref, initialSlot: room.slot),
-          isDark: isDark,
-          isSelected: selectedActionId == 'ele_recharge_${room.slot}',
-        ),
-      );
-    }
-
-    // 2. 校园卡卡片
-    if (balance.hasCardInfo || isAuthenticated) {
-      final String cardSubtitle;
-      final String balanceText;
-      if (balance.hasCardInfo) {
-        final name = balance.cardName ?? '';
-        final idserial = balance.cardIdSerial ?? '';
-        if (name.isNotEmpty && idserial.isNotEmpty) {
-          cardSubtitle = '$name · $idserial';
-        } else if (idserial.isNotEmpty) {
-          cardSubtitle = idserial;
-        } else {
-          cardSubtitle = context.l10n.funcCampusCard;
-        }
-        balanceText = '¥${balance.cardBalanceText ?? '--'}';
-      } else {
-        cardSubtitle =
-            kIsWeb ? context.l10n.funcPaymentCode : context.l10n.campusCardRecharge;
-        balanceText = balance.isCardLoading ? '...' : '¥--';
-      }
-
-      cards.add(
-        _buildBalanceCardItem(
-          context: context,
-          icon: Icons.credit_card_outlined,
-          iconColor: const Color(0xFF1677FF),
-          title: context.l10n.funcCampusCard,
-          subtitle: cardSubtitle,
-          balanceText: balanceText,
-          balanceColor: isDark ? Colors.white : const Color(0xFF202124),
-          onTap: () => _openCampusCard(context, ref),
-          isDark: isDark,
-          isSelected: selectedActionId == 'campus_card',
-        ),
-      );
-    }
-
-    if (cards.isEmpty) return const SizedBox.shrink();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 16),
-        Text(
-          context.l10n.feedBalance,
+        HomeElectricitySection(
+          selectedActionId: selectedActionId,
+          onNavigate: onNavigate,
+        ),
+        HomeCampusCardSection(
+          selectedActionId: selectedActionId,
+          onNavigate: onNavigate,
+        ),
+      ],
+    );
+  }
+}
+
+Widget _buildBalanceSectionHeader({
+  required IconData icon,
+  required Color iconColor,
+  required String title,
+}) {
+  return Row(
+    children: [
+      Icon(icon, size: 20, color: iconColor),
+      const SizedBox(width: 8),
+      Flexible(
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
         ),
-        const SizedBox(height: 12),
-        for (int i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
-          cards[i],
-        ],
-      ],
-    );
-  }
-
-  Widget _buildBalanceCardItem({
-    required BuildContext context,
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required String balanceText,
-    required Color balanceColor,
-    required VoidCallback onTap,
-    required bool isDark,
-    bool isSelected = false,
-  }) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: isSelected
-            ? theme.colorScheme.primary.withValues(alpha: isDark ? 0.2 : 0.08)
-            : (isDark ? const Color(0xFF1E1E1E) : Colors.white),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isSelected
-              ? theme.colorScheme.primary
-              : (isDark
-                  ? Colors.white.withValues(alpha: 0.12)
-                  : const Color(0xFFE0E0E0)),
-          width: isSelected ? 1.5 : 1,
-        ),
       ),
-      child: Material(
-        color: Colors.transparent,
+    ],
+  );
+}
+
+Widget _buildBalanceCardItem({
+  required BuildContext context,
+  required String title,
+  required String subtitle,
+  required String balanceText,
+  required Color balanceColor,
+  required VoidCallback onTap,
+  required bool isDark,
+  bool isSelected = false,
+}) {
+  final theme = Theme.of(context);
+  return Container(
+    width: double.infinity,
+    decoration: BoxDecoration(
+      color: isSelected
+          ? theme.colorScheme.primary.withValues(alpha: isDark ? 0.2 : 0.08)
+          : (isDark ? const Color(0xFF1E1E1E) : Colors.white),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(
+        color: isSelected
+            ? theme.colorScheme.primary
+            : (isDark
+                ? Colors.white.withValues(alpha: 0.12)
+                : const Color(0xFFE0E0E0)),
+        width: isSelected ? 1.5 : 1,
+      ),
+    ),
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(6),
+      child: InkWell(
         borderRadius: BorderRadius.circular(6),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(icon, size: 22, color: iconColor),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color:
+                            isDark ? Colors.white : const Color(0xFF222222),
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 4),
                       Text(
-                        title,
+                        subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color:
-                              isDark ? Colors.white : const Color(0xFF222222),
+                          fontSize: 13,
+                          color: isDark ? Colors.white60 : Colors.black54,
                         ),
                       ),
-                      if (subtitle.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: isDark ? Colors.white60 : Colors.black54,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  balanceText,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: balanceColor,
-                  ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                balanceText,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: balanceColor,
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMergedElectricityCard({
-    required BuildContext context,
-    required WidgetRef ref,
-    required List<HomeElectricitySlot> slots,
-    required bool isElectricityLoading,
-    required bool isDark,
-    bool isSelected = false,
-  }) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: isSelected
-            ? theme.colorScheme.primary.withValues(alpha: isDark ? 0.2 : 0.08)
-            : (isDark ? const Color(0xFF1E1E1E) : Colors.white),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isSelected
-              ? theme.colorScheme.primary
-              : (isDark
-                  ? Colors.white.withValues(alpha: 0.12)
-                  : const Color(0xFFE0E0E0)),
-          width: isSelected ? 1.5 : 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (int idx = 0; idx < slots.length; idx++) ...[
-                if (idx > 0) const SizedBox(height: 12),
-                () {
-                  final room = slots[idx];
-                  final data = _ElectricityRoomDisplayData.fromSlot(
-                    context: context,
-                    room: room,
-                    isElectricityLoading: isElectricityLoading,
-                    isDark: isDark,
-                  );
-
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(4),
-                    onTap: () => _openElectricity(
-                      context,
-                      ref,
-                      initialSlot: room.slot,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          if (idx == 0)
-                            const Icon(
-                              Icons.bolt_outlined,
-                              size: 22,
-                              color: Color(0xFFFF9800),
-                            )
-                          else
-                            const SizedBox(width: 22),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  data.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark
-                                        ? Colors.white
-                                        : const Color(0xFF222222),
-                                  ),
-                                ),
-                                if (data.subtitle.isNotEmpty) ...[
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    data.subtitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: isDark
-                                          ? Colors.white60
-                                          : Colors.black54,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            data.balanceText,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                              color: data.balanceColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }(),
-              ],
+              ),
             ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
-  Future<void> _openCampusCard(BuildContext context, WidgetRef ref) async {
-    if (canHomeSplitScreen(context)) {
-      onNavigate('/recharge', id: 'campus_card');
-      return;
-    }
-    await context.push('/recharge');
-    if (context.mounted) {
-      ref.read(homeRefreshDetailCachesProvider)?.call();
-    }
+Future<void> _openCampusCard(
+  BuildContext context,
+  WidgetRef ref,
+  HomeNavigateCallback onNavigate,
+) async {
+  if (canHomeSplitScreen(context)) {
+    onNavigate('/recharge', id: 'campus_card');
+    return;
   }
+  await context.push('/recharge');
+  if (context.mounted) {
+    ref.read(homeRefreshDetailCachesProvider)?.call();
+  }
+}
 
-  Future<void> _openElectricity(
-    BuildContext context,
-    WidgetRef ref, {
-    int initialSlot = 0,
-  }) async {
-    if (canHomeSplitScreen(context)) {
-      onNavigate(
-        '/electricity_recharge',
-        extra: {'initialSlot': initialSlot},
-        id: 'ele_recharge_$initialSlot',
-      );
-      return;
-    }
-    await context.push(
+Future<void> _openElectricity(
+  BuildContext context,
+  WidgetRef ref,
+  HomeNavigateCallback onNavigate, {
+  int initialSlot = 0,
+}) async {
+  if (canHomeSplitScreen(context)) {
+    onNavigate(
       '/electricity_recharge',
       extra: {'initialSlot': initialSlot},
+      id: 'ele_recharge_$initialSlot',
     );
-    if (context.mounted) {
-      ref.read(homeRefreshDetailCachesProvider)?.call();
-    }
+    return;
+  }
+  await context.push(
+    '/electricity_recharge',
+    extra: {'initialSlot': initialSlot},
+  );
+  if (context.mounted) {
+    ref.read(homeRefreshDetailCachesProvider)?.call();
   }
 }

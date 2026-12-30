@@ -6,7 +6,7 @@ import 'package:ChillEast/features/home/utils/feed_sorter.dart';
 void main() {
   group('FeedSorter sortFeedItems', () {
     test('returns manual order when autoSort is false', () {
-      final manual = ['feed_quick', 'feed_balance', 'feed_agenda'];
+      final manual = ['feed_quick', 'feed_electricity', 'feed_agenda'];
       final result = FeedSorter.sortFeedItems(
         autoSort: false,
         manualOrder: manual,
@@ -38,7 +38,8 @@ void main() {
         'feed_repair',
         'feed_ehall_order',
         'feed_questionnaire',
-        'feed_balance',
+        'feed_electricity',
+        'feed_campus_card',
       ]));
     });
 
@@ -61,7 +62,8 @@ void main() {
         'feed_repair',
         'feed_ehall_order',
         'feed_questionnaire',
-        'feed_balance',
+        'feed_electricity',
+        'feed_campus_card',
       ]));
     });
 
@@ -78,13 +80,14 @@ void main() {
       expect(result, equals([
         'feed_quick',
         'feed_leave',
-        'feed_balance',
+        'feed_electricity',
         'feed_library',
         'feed_agenda',
         'feed_homework',
         'feed_repair',
         'feed_ehall_order',
         'feed_questionnaire',
+        'feed_campus_card',
       ]));
     });
 
@@ -104,10 +107,11 @@ void main() {
         'feed_leave',
         'feed_agenda',
         'feed_homework',
-        'feed_balance',
+        'feed_electricity',
         'feed_repair',
         'feed_ehall_order',
         'feed_questionnaire',
+        'feed_campus_card',
       ]));
     });
   });
