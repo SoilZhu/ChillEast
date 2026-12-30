@@ -6,6 +6,7 @@ import '../../core/contracts/xgxt_session_contract.dart';
 import '../../features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/exam/providers/exam_provider.dart';
+import '../../features/exam/services/exam_storage.dart';
 import '../../features/home/providers/home_hooks.dart';
 import '../../features/home/providers/home_semester_report_banner_provider.dart';
 import 'package:chilleast_core/chilleast_core.dart';
@@ -119,7 +120,7 @@ List<Override> buildFeatureHookOverrides() {
               firstWeekMonday: firstWeekMonday,
               referenceTime: now,
             ),
-            isExpired: exam.time != null && exam.time!.isBefore(now),
+            isExpired: ExamStorage.isExamExpired(exam, now),
           ),
         for (final hw in homeworks)
           TimetableAgendaItem(
