@@ -436,17 +436,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         break;
       case 'teaching_eval':
         isLoggedIn
-            ? _navigateToRoute(
-                '/webview',
-                id: id,
-                extra: {
-                  'title': context.l10n.funcEvaluation,
-                  'url': AppConstants.teachingEvalUrl,
-                  'showAppBar': false,
-                  'showWebBack': false,
-                  'appBarColor': Colors.white,
-                },
-              )
+            ? _navigateToRoute('/teaching_eval', id: id)
             : _showLoginDialog();
         break;
       case 'score':

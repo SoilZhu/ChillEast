@@ -47,6 +47,7 @@ import '../../features/score/screens/score_screen.dart';
 import '../../features/semester_report/screens/semester_report_screen.dart';
 import '../../features/sunshine/screens/sunshine_form_screen.dart';
 import '../../features/sunshine/screens/sunshine_screen.dart';
+import '../../features/teaching_eval/screens/teaching_eval_home_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/workspace/screens/campus_card_recharge_screen.dart';
 import '../../features/workspace/screens/classroom_inquiry_screen.dart';
@@ -208,13 +209,7 @@ class AppRouteRegistry {
           showWebBack: true,
         );
       case 'teaching_eval':
-        return const WebViewDetailScreen(
-          title: '教评系统',
-          url: AppConstants.teachingEvalUrl,
-          showAppBar: false,
-          showWebBack: false,
-          appBarColor: Colors.white,
-        );
+        return const TeachingEvalHomeScreen();
       case 'info_portal':
         return const WebViewDetailScreen(
           title: '更多小程序',

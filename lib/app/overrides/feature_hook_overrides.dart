@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/adapters/host_ports_adapters.dart';
 import '../../core/contracts/settings_contracts.dart';
 import '../../core/contracts/xgxt_session_contract.dart';
+import '../../core/network/dio_client.dart';
 import '../../features/cloudisk/providers/cloud_sync_prompt_controller.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/exam/providers/exam_provider.dart';
@@ -19,6 +20,7 @@ import '../../features/profile/providers/settings_provider.dart';
 import '../../features/profile/services/backup_provider_refresh.dart';
 import '../../features/questionnaire/services/questionnaire_service.dart';
 import '../../features/semester_report/providers/semester_report_provider.dart';
+import '../../features/teaching_eval/providers/teaching_eval_provider.dart';
 import '../../features/timetable/models/timetable_agenda_item.dart';
 import '../../features/timetable/providers/timetable_settings_provider.dart';
 import '../../features/timetable/services/timetable_storage.dart';
@@ -141,6 +143,9 @@ List<Override> buildFeatureHookOverrides() {
     ),
     questionnaireXgxtReloginProvider.overrideWith(
       (ref) => () => ref.read(xgxtSessionContractProvider).performXgxtCasLogin(),
+    ),
+    teachingEvalGatewayProvider.overrideWith(
+      (ref) => TeachingEvalGatewayImpl(dio: ref.watch(dioClientProvider).dio),
     ),
 
     // Workspace functions hooks
