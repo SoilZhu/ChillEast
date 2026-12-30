@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import '../models/home_feed_models.dart';
@@ -57,12 +58,29 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            isShowingTomorrow
-                ? context.l10n.tomorrowAgenda
-                : context.l10n.todayAgenda,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          Row(
+          children: [
+            Icon(
+              Icons.calendar_today_outlined,
+              size: 20,
+              color: context.appColors.textMuted,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                isShowingTomorrow
+                    ? context.l10n.tomorrowAgenda
+                    : context.l10n.todayAgenda,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
           const SizedBox(height: 12),
           LoginRequiredPlaceholder(
             title: context.l10n.timetableLoginRequiredTitle,
@@ -107,13 +125,29 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              isShowingTomorrow
-                  ? context.l10n.tomorrowAgenda
-                  : context.l10n.todayAgenda,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 20,
+                    color: context.appColors.textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      isShowingTomorrow
+                          ? context.l10n.tomorrowAgenda
+                          : context.l10n.todayAgenda,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             GestureDetector(
