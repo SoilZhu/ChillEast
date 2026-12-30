@@ -65,6 +65,8 @@ class HomeWidgetService {
 
   static const int homeworkAccent = 0xFFF39C12;
 
+  static const int examAccent = 0xFFE53935;
+
   // ---------- 纯函数（可单元测试） ----------
 
   /// 22 点规则：22:00 后预览明天，否则预览今天（只保留年月日）。
