@@ -159,10 +159,14 @@ class NoticeNotifier extends Notifier<NoticeState> {
     }
   }
   
-  void markAsRead(String idCode) {
+  void markAsRead(
+    String idCode, {
+    String? createrPic,
+    int? createrPuid,
+  }) {
     final updated = state.messages.map((m) {
       if (m.idCode == idCode || m.uuid == idCode) {
-        // 创建一个新的 MessageModel 实例并标记为已读
+        // 创建一个新的 MessageModel 实例并标记为已读，同时回填头像元数据
         return MessageModel(
           idCode: m.idCode,
           title: m.title,
@@ -174,6 +178,10 @@ class NoticeNotifier extends Notifier<NoticeState> {
           countAll: m.countAll,
           countRead: m.countRead,
           uuid: m.uuid,
+          createrPic: (createrPic != null && createrPic.isNotEmpty)
+              ? createrPic
+              : m.createrPic,
+          createrPuid: createrPuid ?? m.createrPuid,
         );
       }
       return m;

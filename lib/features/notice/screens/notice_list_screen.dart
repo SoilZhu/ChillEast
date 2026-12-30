@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/router/app_navigator.dart';
 import 'package:chilleast_core/chilleast_core.dart';
 import '../providers/notice_provider.dart'; // ✅ 导入新 Provider
+import '../widgets/notice_sender_avatar.dart';
 import 'notice_detail_screen.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
@@ -383,13 +384,11 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 左侧头像
-                CircleAvatar(
-                  radius: 20,
+                NoticeSenderAvatar(
+                  senderName: message.createrName,
+                  avatarUrl: message.createrPic,
+                  initial: initial,
                   backgroundColor: avatarColor,
-                  child: Text(
-                    initial,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
                 ),
                 const SizedBox(width: 16),
                 // 中间内容
