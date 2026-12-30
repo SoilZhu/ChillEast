@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/router/app_navigator.dart';
-import 'package:chilleast_core/chilleast_core.dart';
+import '../models/notice_sender_group.dart';
 import '../providers/notice_provider.dart'; // ✅ 导入新 Provider
 import '../widgets/notice_sender_avatar.dart';
-import 'notice_detail_screen.dart';
+import 'notice_sender_screen.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -18,8 +18,6 @@ class NoticeListScreen extends ConsumerStatefulWidget {
 
 class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with AutomaticKeepAliveClientMixin {
   final ScrollController _scrollController = ScrollController();
-  String? _selectedNoticeId;
-  bool _isTransitioningToRoute = false;
   
   @override
   bool get wantKeepAlive => true; // ✅ 保持页面状态，切换 Tab 不会销毁
@@ -65,109 +63,10 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
     return LayoutBuilder(
       builder: (context, constraints) {
         final isLargeScreen = constraints.maxWidth >= 600;
-
-        if (!isLargeScreen && _selectedNoticeId != null && !_isTransitioningToRoute) {
-          _isTransitioningToRoute = true;
-          final noticeIdToOpen = _selectedNoticeId!;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            setState(() {
-              _selectedNoticeId = null;
-              _isTransitioningToRoute = false;
-            });
-            AppNavigator.push(
-              context,
-              '/notice_detail',
-              extra: noticeIdToOpen,
-              fallbackBuilder: (_) => NoticeDetailScreen(noticeId: noticeIdToOpen),
-            );
-          });
-        }
-
-        if (isLargeScreen) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          return Scaffold(
-            body: Row(
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: _buildBody(authState, noticeState, isLargeScreen: true),
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 0.5,
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : const Color(0x1A000000),
-                ),
-                Expanded(
-                  flex: 1,
-                  child: _buildDetailPane(context),
-                ),
-              ],
-            ),
-          );
-        }
         return Scaffold(
-          body: _buildBody(authState, noticeState, isLargeScreen: false),
+          body: _buildBody(authState, noticeState, isLargeScreen: isLargeScreen),
         );
       },
-    );
-  }
-
-  Widget _buildDetailPane(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
-      reverseDuration: const Duration(milliseconds: 250),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) {
-        final tween = Tween<Offset>(
-          begin: const Offset(0.08, 0.0),
-          end: Offset.zero,
-        ).chain(CurveTween(curve: Curves.easeOutCubic));
-
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          ),
-        );
-      },
-      child: _selectedNoticeId == null
-          ? Center(
-              key: const ValueKey('notice_empty_pane'),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.mark_email_unread_outlined,
-                    size: 64,
-                    color: isDark ? Colors.white24 : Colors.grey[400],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    context.l10n.selectNoticeHint,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: isDark ? Colors.white54 : Colors.grey[600],
-                    ),
-                  ),
-                ],
-              ),
-            )
-          : NoticeDetailScreen(
-              key: ValueKey(_selectedNoticeId),
-              noticeId: _selectedNoticeId!,
-              isEmbedded: true,
-              onClose: () {
-                setState(() {
-                  _selectedNoticeId = null;
-                });
-              },
-            ),
     );
   }
   
@@ -276,20 +175,21 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
       );
     }
     
+    final groups = groupNoticesBySender(noticeState.messages);
     return RefreshIndicator(
       backgroundColor: Theme.of(context).cardColor,
       color: Theme.of(context).primaryColor,
       onRefresh: () => ref.read(noticeProvider.notifier).refresh(),
       child: ListView.builder(
         controller: _scrollController,
-        itemCount: noticeState.messages.length + (noticeState.hasMore ? 1 : 0),
+        itemCount: groups.length + (noticeState.hasMore ? 1 : 0),
         padding: EdgeInsets.zero,
         itemBuilder: (context, index) {
-          if (index == noticeState.messages.length) {
+          if (index == groups.length) {
             return _buildLoadMoreIndicator(noticeState);
           }
-          final message = noticeState.messages[index];
-          return _buildMessageCard(message, isLargeScreen: isLargeScreen);
+          final group = groups[index];
+          return _buildSenderGroupCard(group, isLargeScreen: isLargeScreen);
         },
       ),
     );
@@ -319,146 +219,146 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
     );
   }
   
-  Widget _buildMessageCard(MessageModel message, {required bool isLargeScreen}) {
+  Widget _buildSenderGroupCard(
+    NoticeSenderGroup group, {
+    required bool isLargeScreen,
+  }) {
+    final latest = group.latestMessage;
     // 提取时间 (仅显示时分或月日)
-    String timeDisplay = message.sendTime;
+    String timeDisplay = latest.sendTime;
     try {
-      final parts = message.sendTime.split(' ');
+      final parts = latest.sendTime.split(' ');
       if (parts.length > 1) {
         final date = parts[0];
         final time = parts[1];
         final now = DateTime.now();
-        final today = '${now.year}-${_twoDigits(now.month)}-${_twoDigits(now.day)}';
+        final today =
+            '${now.year}-${_twoDigits(now.month)}-${_twoDigits(now.day)}';
         timeDisplay = (date == today) ? time.substring(0, 5) : date.substring(5);
       }
     } catch (_) {}
 
-    // 获取发送者首字母用于头像
-    String initial = context.l10n.noticeTagNotice;
-    if (message.createrName.isNotEmpty) {
-      initial = message.createrName[0];
-    }
-
-    // 为不同的发送者生成固定的颜色
-    final avatarColor = Colors.primaries[message.createrName.hashCode % Colors.primaries.length];
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isSelected = isLargeScreen && _selectedNoticeId == message.idCode;
+    final displayName =
+        group.senderName.isEmpty ? context.l10n.systemNotice : group.senderName;
+    final initial =
+        displayName.isNotEmpty ? displayName[0] : context.l10n.noticeTagNotice;
+    final avatarColor =
+        Colors.primaries[displayName.hashCode % Colors.primaries.length];
+    final colorScheme = Theme.of(context).colorScheme;
+    final hasUnread = group.hasUnread;
 
     return Padding(
       padding: isLargeScreen
           ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2)
           : EdgeInsets.zero,
-      child: Container(
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark
-                  ? Colors.white.withValues(alpha: 0.12)
-                  : const Color(0xFFEBEBEB))
-              : Colors.transparent,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
           borderRadius: BorderRadius.circular(10),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () {
-              if (isLargeScreen) {
-                setState(() {
-                  _selectedNoticeId = message.idCode;
-                });
-              } else {
-                AppNavigator.push(
-                  context,
-                  '/notice_detail',
-                  extra: message.idCode,
-                  fallbackBuilder: (_) => NoticeDetailScreen(
-                    noticeId: message.idCode,
+          onTap: () {
+            AppNavigator.push(
+              context,
+              '/notice_sender',
+              extra: (groupKey: group.groupKey, senderName: group.senderName),
+              fallbackBuilder: (_) => NoticeSenderScreen(
+                groupKey: group.groupKey,
+                fallbackSenderName: group.senderName,
+              ),
+            );
+          },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // 左侧头像
+                  NoticeSenderAvatar(
+                    senderName: displayName,
+                    avatarUrl: group.createrPic,
+                    initial: initial,
+                    backgroundColor: avatarColor,
                   ),
-                );
-              }
-            },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 左侧头像
-                NoticeSenderAvatar(
-                  senderName: message.createrName,
-                  avatarUrl: message.createrPic,
-                  initial: initial,
-                  backgroundColor: avatarColor,
-                ),
-                const SizedBox(width: 16),
-                // 中间内容
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              message.createrName.isEmpty ? context.l10n.systemNotice : message.createrName,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: message.isRead ? FontWeight.normal : FontWeight.bold,
-                                color: Theme.of(context).brightness == Brightness.dark 
-                                    ? (message.isRead ? Colors.white70 : Colors.white) 
-                                    : (message.isRead ? const Color(0xFF5F6368) : const Color(0xFF202124)),
+                  const SizedBox(width: 14),
+                  // 中间内容
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                displayName,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: hasUnread
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: hasUnread
+                                      ? colorScheme.onSurface
+                                      : colorScheme.onSurface
+                                          .withValues(alpha: 0.78),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          // 时间
-                          Text(
-                            timeDisplay,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey[600],
+                            const SizedBox(width: 8),
+                            // 最新通知时间
+                            Text(
+                              timeDisplay,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      // 标题
-                      Text(
-                        message.title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).brightness == Brightness.dark 
-                              ? (message.isRead ? Colors.white60 : Colors.white) 
-                              : (message.isRead ? const Color(0xFF5F6368) : const Color(0xFF202124)),
-                          fontWeight: message.isRead ? FontWeight.normal : FontWeight.bold,
+                          ],
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 1),
-                      // 内容摘要
-                      Text(
-                        message.content.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '').trim(),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey[600],
+                        const SizedBox(height: 3),
+                        // 最新通知标题 + 主题色未读圆点
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                latest.title,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: hasUnread
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: hasUnread
+                                      ? colorScheme.onSurface
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (hasUnread) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    ),
-  );
-}
+    );
+  }
 
   String _twoDigits(int n) => n.toString().padLeft(2, '0');
   
