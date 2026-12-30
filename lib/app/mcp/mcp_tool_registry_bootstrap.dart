@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/ai/providers/ai_memory_provider.dart';
+import '../../core/ai/services/ai_attachment_store.dart';
 import '../../core/mcp/services/mcp_tool_registry_core.dart';
+import '../../core/mcp/tools/attachment_tool.dart';
 import '../../core/mcp/tools/memory_tool.dart';
 import '../../core/mcp/tools/open_page_tool.dart';
 import '../../core/mcp/tools/settings_tool.dart';
@@ -17,6 +19,7 @@ import 'tools/hot_water_tool.dart';
 import 'tools/leave_tool.dart';
 import 'tools/library_tool.dart';
 import 'tools/notice_tool.dart';
+import 'tools/personal_info_tool.dart';
 import 'tools/questionnaire_tool.dart';
 import 'tools/repair_tool.dart';
 import 'tools/score_tool.dart';
@@ -34,6 +37,7 @@ import '../../features/homework/providers/homework_provider.dart';
 import '../../features/leave/services/leave_service.dart';
 import '../../features/library/providers/library_provider.dart';
 import '../../features/notice/services/notice_service.dart';
+import '../../features/profile/providers/personal_info_provider.dart';
 import '../../features/questionnaire/services/questionnaire_service.dart';
 import '../../features/repairs/services/repair_service.dart';
 import '../../features/score/services/score_service.dart';
@@ -72,6 +76,10 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   final scoreService = ref.watch(scoreServiceProvider);
   final noticeService = ref.watch(noticeServiceProvider);
   final campusNoticeService = ref.watch(campusNoticeServiceProvider);
+  final profileCachedReader = ref.watch(studentProfileCachedReaderProvider);
+  final profileCacheWriter = ref.watch(studentProfileCacheWriterProvider);
+  final profileFetcher = ref.watch(studentProfileFetcherProvider);
+  final attachmentStore = ref.watch(aiAttachmentStoreProvider);
   final campusBusGateway = ref.watch(campusBusGatewayProvider);
   final dormitoryService = ref.watch(dormitoryServiceProvider);
   final hotWaterService = ref.watch(hotWaterServiceProvider);
@@ -269,6 +277,18 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
       .register(ClassroomBorrowSubmitTool.create(service: classroomService));
   registry
       .register(ClassroomBorrowRevokeTool.create(service: classroomService));
+
+  // 37. 个人信息查询（学号、姓名、学院、专业、班级、年级等）
+  registry.register(PersonalInfoTool.create(
+    readCached: profileCachedReader,
+    fetchRemote: profileFetcher,
+    writeCached: profileCacheWriter,
+  ));
+
+  // 38. 会话文档附件（docx / xlsx）按需读取与检索
+  registry.register(AttachmentListTool.create(store: attachmentStore));
+  registry.register(AttachmentReadTool.create(store: attachmentStore));
+  registry.register(AttachmentSearchTool.create(store: attachmentStore));
 
   return registry;
 }
