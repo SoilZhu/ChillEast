@@ -25,12 +25,12 @@ void main() {
       final ehallItem = AppearanceNotifier.masterPool.firstWhere((item) => item.id == 'ehall');
       expect(ehallItem.label, equals('办事大厅'));
       expect(ehallItem.icon, equals(Icons.account_balance_outlined));
-      expect(ehallItem.color, equals(const Color(0xFF1E88E5)));
+      expect(ehallItem.color, equals(const Color(0xFF09C489)));
     });
 
     test('HomeWidgetService includes ehall emoji and color mapping', () {
       expect(HomeWidgetService.functionEmoji['ehall'], equals('🏛️'));
-      expect(HomeWidgetService.functionColors['ehall'], equals(0xFF1E88E5));
+      expect(HomeWidgetService.functionColors['ehall'], equals(0xFF09C489));
       expect(HomeWidgetService.allFunctionIds, contains('ehall'));
     });
   });

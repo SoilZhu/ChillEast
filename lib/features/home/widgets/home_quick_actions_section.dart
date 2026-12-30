@@ -302,7 +302,7 @@ class _HomeQuickActionsSectionState
         return HomeQuickActionCard(
           icon: Icons.grid_view_outlined,
           label: context.l10n.more,
-          iconColor: const Color(0xFFE6A334),
+          iconColor: context.appColors.textMuted,
           isDark: isDark,
           onTap: () => widget.onNavigateToTab(4),
         );
