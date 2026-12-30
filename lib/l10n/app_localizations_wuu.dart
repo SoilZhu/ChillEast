@@ -3577,4 +3577,102 @@ class AppLocalizationsWuu extends AppLocalizations {
 
   @override
   String get widgetTapToBindDormitory => '点击设置宿舍';
+
+  @override
+  String get teachingEvalOpenWeb => '网页版';
+
+  @override
+  String get teachingEvalTabPending => '待评价';
+
+  @override
+  String get teachingEvalTabCompleted => '已评价';
+
+  @override
+  String get teachingEvalNoTasks => '暂无教学评价任务';
+
+  @override
+  String get teachingEvalAllDone => '全部课程已评价完成';
+
+  @override
+  String get teachingEvalNoCompleted => '暂无已评价记录';
+
+  @override
+  String get teachingEvalNotStarted => '该课程评价尚未开放';
+
+  @override
+  String get teachingEvalClosed => '该课程评价已截止';
+
+  @override
+  String teachingEvalStartNow(int count) {
+    return '开始评价（$count 门可评）';
+  }
+
+  @override
+  String get teachingEvalStatusDone => '已评价';
+
+  @override
+  String get teachingEvalStatusUpcoming => '未开放';
+
+  @override
+  String get teachingEvalStatusClosed => '已截止';
+
+  @override
+  String get teachingEvalStatusOpen => '可评价';
+
+  @override
+  String get teachingEvalPresetTitle => '快捷填写';
+
+  @override
+  String get teachingEvalCurrentScore => '当前总分';
+
+  @override
+  String teachingEvalProgressLabel(int answered, int total, int remaining) {
+    return '已答 $answered/$total · 队列剩余 $remaining 门';
+  }
+
+  @override
+  String get teachingEvalReasonTitle => '评价理由';
+
+  @override
+  String get teachingEvalReasonHint => '当前总分处于需要说明理由的区间，请简述评价原因';
+
+  @override
+  String get teachingEvalReasonPlaceholder => '请输入简短评价理由';
+
+  @override
+  String get teachingEvalReasonRequired => '请填写评价理由后再提交';
+
+  @override
+  String get teachingEvalSuggestionPlaceholder => '请输入课程或教师建议，也可点选下方快捷标签';
+
+  @override
+  String get teachingEvalIncompleteChoice => '还有必答评分题未选择';
+
+  @override
+  String teachingEvalIncompleteText(int min) {
+    return '建议题至少需要填写 $min 个字';
+  }
+
+  @override
+  String get teachingEvalSubmitConfirmTitle => '确认提交评价';
+
+  @override
+  String get teachingEvalSubmitConfirmFallback => '评价内容一经提交无法修改，是否确认提交？';
+
+  @override
+  String get teachingEvalSubmitAction => '提交评价';
+
+  @override
+  String get teachingEvalSubmitAndNext => '提交并评价下一门';
+
+  @override
+  String teachingEvalSubmittedNext(String course) {
+    return '已提交，正在进入：$course';
+  }
+
+  @override
+  String get teachingEvalSubmittedAllDone => '提交成功，可评课程已全部完成';
+
+  @override
+  String get teachingEvalUnsupportedType => '该问卷包含暂未支持的题型，请使用网页版完成';
 }

@@ -2080,5 +2080,69 @@
     }
   },
   "widgetUnboundDormitory": "未绑定宿舍",
-  "widgetTapToBindDormitory": "点击设置宿舍"
+  "widgetTapToBindDormitory": "点击设置宿舍",
+  "teachingEvalOpenWeb": "网页版",
+  "teachingEvalTabPending": "待评价",
+  "teachingEvalTabCompleted": "已评价",
+  "teachingEvalNoTasks": "暂无教学评价任务",
+  "teachingEvalAllDone": "全部课程已评价完成",
+  "teachingEvalNoCompleted": "暂无已评价记录",
+  "teachingEvalNotStarted": "该课程评价尚未开放",
+  "teachingEvalClosed": "该课程评价已截止",
+  "teachingEvalStartNow": "开始评价（{count} 门可评）",
+  "@teachingEvalStartNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teachingEvalStatusDone": "已评价",
+  "teachingEvalStatusUpcoming": "未开放",
+  "teachingEvalStatusClosed": "已截止",
+  "teachingEvalStatusOpen": "可评价",
+  "teachingEvalPresetTitle": "快捷填写",
+  "teachingEvalCurrentScore": "当前总分",
+  "teachingEvalProgressLabel": "已答 {answered}/{total} · 队列剩余 {remaining} 门",
+  "@teachingEvalProgressLabel": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "teachingEvalReasonTitle": "评价理由",
+  "teachingEvalReasonHint": "当前总分处于需要说明理由的区间，请简述评价原因",
+  "teachingEvalReasonPlaceholder": "请输入简短评价理由",
+  "teachingEvalReasonRequired": "请填写评价理由后再提交",
+  "teachingEvalSuggestionPlaceholder": "请输入课程或教师建议，也可点选下方快捷标签",
+  "teachingEvalIncompleteChoice": "还有必答评分题未选择",
+  "teachingEvalIncompleteText": "建议题至少需要填写 {min} 个字",
+  "@teachingEvalIncompleteText": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "teachingEvalSubmitConfirmTitle": "确认提交评价",
+  "teachingEvalSubmitConfirmFallback": "评价内容一经提交无法修改，是否确认提交？",
+  "teachingEvalSubmitAction": "提交评价",
+  "teachingEvalSubmitAndNext": "提交并评价下一门",
+  "teachingEvalSubmittedNext": "已提交，正在进入：{course}",
+  "@teachingEvalSubmittedNext": {
+    "placeholders": {
+      "course": {
+        "type": "String"
+      }
+    }
+  },
+  "teachingEvalSubmittedAllDone": "提交成功，可评课程已全部完成",
+  "teachingEvalUnsupportedType": "该问卷包含暂未支持的题型，请使用网页版完成"
 }
