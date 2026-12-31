@@ -7,6 +7,8 @@ import '../models/appearance_catalog.dart';
 import '../models/appearance_state.dart';
 import 'profile_hooks.dart';
 
+part 'appearance_reorder_helpers.dart';
+
 final appearanceProvider =
     NotifierProvider<AppearanceNotifier, AppearanceState>(
   AppearanceNotifier.new,
@@ -370,67 +372,21 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
   }
 
   void reorderItems(String listType, int oldIndex, int newIndex) {
-    final items = List<FunctionItem>.from(
-      listType == 'home'
-          ? state.homeItems
-          : (listType == 'feed'
-              ? state.feedItems
-              : (listType == 'widget'
-                  ? state.widgetItems
-                  : state.functionItems)),
+    final source = listType == 'home'
+        ? state.homeItems
+        : (listType == 'feed'
+            ? state.feedItems
+            : (listType == 'widget'
+                ? state.widgetItems
+                : state.functionItems));
+    final finalItems = computeReorderedFunctionItems(
+      sourceItems: source,
+      oldIndex: oldIndex,
+      newIndex: newIndex,
+      normalizeWidget: _normalizeWidgetItems,
+      isWidgetList: listType == 'widget',
     );
-    final visibleCount = items.where((e) => e.isVisible).length;
-
-    // 1. 修正 oldIndex (UI -> 数据)
-    // UI 列表中，HeaderHidden 占据了 visibleCount 这个位置
-    int realOldIndex = oldIndex;
-    if (oldIndex > visibleCount) {
-      realOldIndex = oldIndex - 1;
-    } else if (oldIndex == visibleCount) {
-      return; // 拖动的是标题，忽略
-    }
-
-    // 2. 修正 newIndex (UI -> 数据)
-    int realNewIndex = newIndex;
-    if (newIndex > visibleCount) {
-      realNewIndex = newIndex - 1;
-    }
-
-    // 处理 ReorderableListView 的 newIndex 偏移特性
-    if (realNewIndex > realOldIndex) realNewIndex -= 1;
-
-    final movedItem = items.removeAt(realOldIndex);
-
-    // 3. 判定新可见性
-    // 如果 newIndex <= visibleCount，说明被拖到了标题之前（或原位），设为可见
-    // 如果 newIndex > visibleCount，说明被拖到了标题之后，设为隐藏
-    bool newVisibility = movedItem.isVisible;
-    if (newIndex <= visibleCount) {
-      newVisibility = true;
-    } else {
-      newVisibility = false;
-    }
-
-    final updatedItem = movedItem.copyWith(isVisible: newVisibility);
-
-    // 4. 插入并重新排序，确保内存中的 list 始终保持 [Visible..., Hidden...]
-    items.insert(
-        realNewIndex > items.length ? items.length : realNewIndex, updatedItem);
-
-    items.sort((a, b) {
-      if (a.isVisible && !b.isVisible) return -1;
-      if (!a.isVisible && b.isVisible) return 1;
-      return 0;
-    });
-
-    List<FunctionItem> finalItems = items;
-    if (listType == 'widget') {
-      finalItems = _normalizeWidgetItems(
-        items,
-        newestVisibleId: newVisibility ? updatedItem.id : null,
-      );
-    }
-
+    if (finalItems == null) return;
     if (listType == 'home') {
       updateHomeItems(finalItems);
     } else if (listType == 'feed') {
@@ -445,30 +401,16 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
   /// 功能排序（大模块模式）：整组拖拽排序，拖过隐藏线切换显隐
   /// [oldIndex]/[newIndex] 为 UI 层索引（含 header_hidden 占位）
   void reorderFunctionGroups(int oldIndex, int newIndex) {
-    final hiddenSet = state.hiddenFunctionGroups.toSet();
-    final visible =
-        state.functionGroupOrder.where((k) => !hiddenSet.contains(k)).toList();
-    final hidden =
-        state.functionGroupOrder.where((k) => hiddenSet.contains(k)).toList();
-    final visibleCount = visible.length;
-    if (oldIndex == visibleCount) return; // 拖动的是标题，忽略
-
-    final all = [...visible, ...hidden];
-    int realOldIndex = oldIndex > visibleCount ? oldIndex - 1 : oldIndex;
-    if (realOldIndex < 0 || realOldIndex >= all.length) return;
-    int realNewIndex = newIndex > visibleCount ? newIndex - 1 : newIndex;
-    if (realNewIndex > realOldIndex) realNewIndex -= 1;
-    final moving = all.removeAt(realOldIndex);
-    all.insert(realNewIndex.clamp(0, all.length), moving);
-
-    if (newIndex <= visibleCount) {
-      hiddenSet.remove(moving);
-    } else {
-      hiddenSet.add(moving);
-    }
+    final result = computeReorderedFunctionGroups(
+      currentOrder: state.functionGroupOrder,
+      currentHidden: state.hiddenFunctionGroups,
+      oldIndex: oldIndex,
+      newIndex: newIndex,
+    );
+    if (result == null) return;
     state = state.copyWith(
-      functionGroupOrder: all,
-      hiddenFunctionGroups: hiddenSet.toList(),
+      functionGroupOrder: result.order,
+      hiddenFunctionGroups: result.hidden,
     );
     _saveSettings();
   }
