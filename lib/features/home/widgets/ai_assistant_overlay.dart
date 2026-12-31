@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/ai/ai_provider.dart';
 import '../../../core/ai/models/ai_attachment.dart';
 import '../../../core/platform/local_file_image.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import 'ai_response_card.dart';
 
@@ -446,21 +447,21 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
     final docIcon = att.kind == AiAttachmentKind.xlsx
         ? Icons.table_chart_outlined
         : Icons.description_outlined;
+    final colors = context.appColors;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     final docColor = att.kind == AiAttachmentKind.xlsx
-        ? const Color(0xFF1D6F42)
-        : const Color(0xFF2B579A);
+        ? colors.success
+        : colors.info;
 
     return Container(
       height: 40,
       constraints: const BoxConstraints(maxWidth: 190),
       padding: const EdgeInsets.only(left: 4, right: 6),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.08)
-            : Colors.black.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(6),
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.card,
         border: Border.all(
-          color: const Color(0xFF09C489).withValues(alpha: 0.4),
+          color: colors.brandPrimary.withValues(alpha: 0.4),
           width: 1.0,
         ),
       ),
@@ -469,7 +470,7 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
         children: [
           if (att.isImage && localFileExistsSync(att.path))
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: buildLocalFileImage(
                 att.path,
                 width: 32,
@@ -483,7 +484,7 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
               height: 30,
               decoration: BoxDecoration(
                 color: docColor.withValues(alpha: isDark ? 0.25 : 0.12),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Icon(docIcon, size: 18, color: docColor),
             ),
@@ -500,7 +501,7 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: isDark ? Colors.white : const Color(0xFF202124),
+                      color: onSurface,
                     ),
                   ),
                   if (att.formattedSize.isNotEmpty)
@@ -508,7 +509,7 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
                       att.formattedSize,
                       style: TextStyle(
                         fontSize: 10,
-                        color: isDark ? Colors.white54 : Colors.grey[600],
+                        color: colors.textMuted,
                       ),
                     ),
                 ],
@@ -524,7 +525,7 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
             child: Icon(
               Icons.close_rounded,
               size: 16,
-              color: isDark ? Colors.white70 : Colors.black54,
+              color: colors.textMuted,
             ),
           ),
         ],

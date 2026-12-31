@@ -393,6 +393,7 @@ void main() {
       expect(find.byType(NoticeSenderScreen), findsOneWidget);
       final senderWidget = tester.widget<NoticeSenderScreen>(find.byType(NoticeSenderScreen));
       expect(senderWidget.isEmbedded, isTrue);
+      expect(senderWidget.fallbackSenderName, isNotEmpty);
 
       // Active sender card has gray rounded rectangle background (#EBEBEB)
       final cardContainers = tester.widgetList<Container>(

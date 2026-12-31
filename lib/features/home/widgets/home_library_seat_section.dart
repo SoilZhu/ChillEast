@@ -342,7 +342,7 @@ class _LibrarySeatItemCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: isDark ? Colors.white54 : Colors.black54,
+                                color: context.appColors.textMuted,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

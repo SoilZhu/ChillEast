@@ -13,6 +13,8 @@ class AiErrorMessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Align(
@@ -20,10 +22,10 @@ class AiErrorMessageBubble extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.redAccent.withValues(alpha: isDark ? 0.2 : 0.08),
-            borderRadius: BorderRadius.circular(8),
+            color: colors.danger.withValues(alpha: isDark ? 0.2 : 0.08),
+            borderRadius: AppRadius.card,
             border: Border.all(
-              color: Colors.redAccent.withValues(alpha: isDark ? 0.4 : 0.3),
+              color: colors.danger.withValues(alpha: isDark ? 0.4 : 0.3),
               width: 0.8,
             ),
           ),
@@ -33,18 +35,18 @@ class AiErrorMessageBubble extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.error_outline_rounded,
                     size: 14,
-                    color: Colors.redAccent,
+                    color: colors.danger,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     context.l10n.requestException,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Colors.redAccent,
+                      color: colors.danger,
                     ),
                   ),
                 ],
@@ -54,7 +56,7 @@ class AiErrorMessageBubble extends StatelessWidget {
                 error,
                 style: TextStyle(
                   fontSize: 12.5,
-                  color: isDark ? Colors.white : const Color(0xFF202124),
+                  color: onSurface,
                 ),
               ),
               const SizedBox(height: 6),
@@ -62,9 +64,9 @@ class AiErrorMessageBubble extends StatelessWidget {
                 onTap: () => context.push('/ai_settings'),
                 child: Text(
                   context.l10n.checkAgentSettingsArrow,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF09C489),
+                    color: colors.brandPrimary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -90,18 +92,16 @@ class AiRoundLimitBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.orangeAccent.withValues(alpha: 0.12)
-            : const Color(0xFFFFF8E1),
-        borderRadius: BorderRadius.circular(8),
+        color: colors.warning.withValues(alpha: isDark ? 0.12 : 0.1),
+        borderRadius: AppRadius.card,
         border: Border.all(
-          color: isDark
-              ? Colors.orangeAccent.withValues(alpha: 0.3)
-              : Colors.orangeAccent.withValues(alpha: 0.4),
+          color: colors.warning.withValues(alpha: isDark ? 0.3 : 0.4),
           width: 0.8,
         ),
       ),
@@ -110,10 +110,10 @@ class AiRoundLimitBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.info_outline_rounded,
                 size: 15,
-                color: Colors.orangeAccent,
+                color: colors.warning,
               ),
               const SizedBox(width: 6),
               Text(
@@ -121,8 +121,7 @@ class AiRoundLimitBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color:
-                      isDark ? Colors.orangeAccent : const Color(0xFFE65100),
+                  color: colors.warning,
                 ),
               ),
             ],
@@ -133,7 +132,7 @@ class AiRoundLimitBanner extends StatelessWidget {
             style: TextStyle(
               fontSize: 11.5,
               height: 1.4,
-              color: isDark ? Colors.white70 : Colors.black87,
+              color: colorScheme.onSurface.withValues(alpha: 0.85),
             ),
           ),
           const SizedBox(height: 8),
@@ -141,20 +140,20 @@ class AiRoundLimitBanner extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: InkWell(
               onTap: onNewSession,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF09C489),
-                  borderRadius: BorderRadius.circular(4),
+                  color: colors.brandPrimary,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: const Text(
+                child: Text(
                   '开启新对话',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: colorScheme.onPrimary,
                   ),
                 ),
               ),

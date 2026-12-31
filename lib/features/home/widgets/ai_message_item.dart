@@ -5,6 +5,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/ai/ai_provider.dart';
 import '../../../core/ai/models/ai_attachment.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 part 'ai_message_banners.dart';
@@ -61,7 +62,7 @@ class AiMessageItem extends StatelessWidget {
                               onTap: () =>
                                   _showImagePreview(context, att.path),
                               child: ClipRRect(
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: AppRadius.card,
                                 child: buildLocalFileImage(
                                   att.path,
                                   width: msg.attachments.length == 1 ? 140 : 88,
@@ -74,8 +75,8 @@ class AiMessageItem extends StatelessWidget {
                           }
                           final isXlsx = att.kind == AiAttachmentKind.xlsx;
                           final color = isXlsx
-                              ? const Color(0xFF1D6F42)
-                              : const Color(0xFF2B579A);
+                              ? context.appColors.success
+                              : context.appColors.info;
                           return Container(
                             constraints: const BoxConstraints(maxWidth: 220),
                             padding: const EdgeInsets.symmetric(
@@ -83,10 +84,9 @@ class AiMessageItem extends StatelessWidget {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.08)
-                                  : Colors.white.withValues(alpha: 0.85),
-                              borderRadius: BorderRadius.circular(6),
+                              color: context.appColors.surfaceElevated
+                                  .withValues(alpha: isDark ? 0.5 : 0.9),
+                              borderRadius: AppRadius.card,
                               border: Border.all(
                                 color: color.withValues(alpha: 0.35),
                                 width: 0.8,
@@ -110,9 +110,9 @@ class AiMessageItem extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF202124),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                     ),
                                   ),
                                 ),

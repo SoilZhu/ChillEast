@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 
 /// Renders a sender avatar for notice list and detail views.
 ///
@@ -26,8 +27,27 @@ class NoticeSenderAvatar extends StatelessWidget {
   final Color backgroundColor;
   final double radius;
 
+  /// Deterministic palette color for a sender name.
+  static Color colorForName(String name) {
+    const palette = [
+      AppPalette.groupPayment,
+      AppPalette.groupStudy,
+      AppPalette.groupLife,
+      AppPalette.groupTravel,
+      AppPalette.groupTools,
+      AppPalette.groupMiniApps,
+      AppPalette.jwxt,
+      AppPalette.emailApply,
+      AppPalette.deepseek,
+      AppPalette.keychain,
+      AppPalette.neutralSlate,
+    ];
+    return palette[name.hashCode.abs() % palette.length];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     final normalized = senderName.trim();
     if (normalized == '学习通知') {
       return CircleAvatar(
@@ -35,7 +55,7 @@ class NoticeSenderAvatar extends StatelessWidget {
         backgroundColor: backgroundColor,
         child: Icon(
           Icons.campaign_outlined,
-          color: Colors.white,
+          color: onPrimary,
           size: radius,
         ),
       );
@@ -47,7 +67,7 @@ class NoticeSenderAvatar extends StatelessWidget {
         backgroundColor: backgroundColor,
         child: Icon(
           Icons.connect_without_contact_outlined,
-          color: Colors.white,
+          color: onPrimary,
           size: radius,
         ),
       );
@@ -59,7 +79,7 @@ class NoticeSenderAvatar extends StatelessWidget {
         backgroundColor: backgroundColor,
         child: Icon(
           Icons.handyman_outlined,
-          color: Colors.white,
+          color: onPrimary,
           size: radius,
         ),
       );
@@ -70,8 +90,8 @@ class NoticeSenderAvatar extends StatelessWidget {
       backgroundColor: backgroundColor,
       child: Text(
         initial,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: onPrimary,
           fontWeight: FontWeight.bold,
         ),
       ),

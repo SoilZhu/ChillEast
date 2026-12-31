@@ -7,6 +7,7 @@ import '../widgets/notice_sender_avatar.dart';
 import 'notice_detail_screen.dart';
 import 'notice_sender_screen.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import '../../../core/utils/l10n_extension.dart';
 
@@ -139,7 +140,6 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
   }
 
   Widget _buildDetailPane(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final Widget child;
     if (_selectedNoticeId != null) {
       child = NoticeDetailScreen(
@@ -181,14 +181,14 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
             Icon(
               Icons.mark_email_unread_outlined,
               size: 64,
-              color: isDark ? Colors.white24 : Colors.grey[400],
+              color: Theme.of(context).colorScheme.outlineVariant,
             ),
             const SizedBox(height: 16),
             Text(
               context.l10n.selectNoticeHint,
               style: TextStyle(
                 fontSize: 15,
-                color: isDark ? Colors.white54 : Colors.grey[600],
+                color: context.appColors.textMuted,
               ),
             ),
           ],
@@ -391,8 +391,7 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
         group.senderName.isEmpty ? context.l10n.systemNotice : group.senderName;
     final initial =
         displayName.isNotEmpty ? displayName[0] : context.l10n.noticeTagNotice;
-    final avatarColor =
-        Colors.primaries[displayName.hashCode % Colors.primaries.length];
+    final avatarColor = NoticeSenderAvatar.colorForName(displayName);
     final colorScheme = Theme.of(context).colorScheme;
     final hasUnread = group.hasUnread;
     final isDark = Theme.of(context).brightness == Brightness.dark;

@@ -277,22 +277,20 @@ Widget _buildBalanceCardItem({
     decoration: BoxDecoration(
       color: isSelected
           ? theme.colorScheme.primary.withValues(alpha: isDark ? 0.2 : 0.08)
-          : (isDark ? const Color(0xFF1E1E1E) : Colors.white),
-      borderRadius: BorderRadius.circular(6),
+          : context.appColors.surfaceElevated,
+      borderRadius: AppRadius.card,
       border: Border.all(
         color: isSelected
             ? theme.colorScheme.primary
-            : (isDark
-                ? Colors.white.withValues(alpha: 0.12)
-                : const Color(0xFFE0E0E0)),
+            : context.appColors.borderSubtle,
         width: isSelected ? 1.5 : 1,
       ),
     ),
     child: Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.card,
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.card,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -311,8 +309,7 @@ Widget _buildBalanceCardItem({
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color:
-                            isDark ? Colors.white : const Color(0xFF222222),
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                     if (subtitle.isNotEmpty) ...[
@@ -323,7 +320,7 @@ Widget _buildBalanceCardItem({
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13,
-                          color: isDark ? Colors.white60 : Colors.black54,
+                          color: context.appColors.textMuted,
                         ),
                       ),
                     ],

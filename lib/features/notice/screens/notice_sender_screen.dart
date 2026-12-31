@@ -44,8 +44,7 @@ class NoticeSenderScreen extends ConsumerWidget {
         rawName.isNotEmpty ? rawName : context.l10n.systemNotice;
     final initial =
         displayName.isNotEmpty ? displayName[0] : context.l10n.noticeTagNotice;
-    final avatarColor =
-        Colors.primaries[displayName.hashCode % Colors.primaries.length];
+    final avatarColor = NoticeSenderAvatar.colorForName(displayName);
     final messages = group?.messages ?? const <MessageModel>[];
 
     return Scaffold(

@@ -140,8 +140,7 @@ class _NoticeDetailScreenState extends ConsumerState<NoticeDetailScreen> {
     final String time = detail.sendTime;
     final String initial =
         sender.isNotEmpty ? sender[0] : context.l10n.noticeTagNotice;
-    final avatarColor =
-        Colors.primaries[sender.hashCode % Colors.primaries.length];
+    final avatarColor = NoticeSenderAvatar.colorForName(sender);
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),

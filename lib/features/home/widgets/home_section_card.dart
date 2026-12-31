@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 
 /// Shared section with header (optional icon + title + "more" chevron)
 /// and each item rendered as its own standalone card.
@@ -22,10 +23,8 @@ class HomeMergedSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? const Color(0xFF1E1E1E) : Colors.white;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.12)
-        : const Color(0xFFE0E0E0);
+    final cardBg = context.appColors.surfaceElevated;
+    final borderColor = context.appColors.borderSubtle;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +75,7 @@ class HomeMergedSection extends StatelessWidget {
             width: double.infinity,
             decoration: BoxDecoration(
               color: cardBg,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppRadius.card,
               border: Border.all(
                 color: borderColor,
                 width: 1,
@@ -84,7 +83,7 @@ class HomeMergedSection extends StatelessWidget {
             ),
             child: Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppRadius.card,
               child: items[i],
             ),
           ),
@@ -181,7 +180,7 @@ class HomeSectionItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.card,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

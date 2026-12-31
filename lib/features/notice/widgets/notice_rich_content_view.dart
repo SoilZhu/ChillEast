@@ -2,6 +2,7 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/theme/app_tokens.dart';
 
 /// Renders Chaoxing notice rich blocks (paragraphs, links, images, attachments)
 /// in the exact order extracted from `rtf_content`.
@@ -229,7 +230,7 @@ class _NoticeImageCard extends StatelessWidget {
       );
     }
 
-    final borderRadius = BorderRadius.circular(6);
+    final borderRadius = AppRadius.card;
     final borderColor = colorScheme.outlineVariant.withValues(alpha: 0.85);
 
     return Material(
@@ -244,7 +245,7 @@ class _NoticeImageCard extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: imageWidget,
           ),
         ),
@@ -303,7 +304,7 @@ class _NoticeAttachmentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final borderRadius = BorderRadius.circular(6);
+    final borderRadius = AppRadius.card;
     return Material(
       color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
       borderRadius: borderRadius,
@@ -326,7 +327,7 @@ class _NoticeAttachmentCard extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
@@ -457,7 +458,7 @@ class _NoticeImageGalleryDialogState extends State<_NoticeImageGalleryDialog> {
                     DecoratedBox(
                       decoration: BoxDecoration(
                         color: colorScheme.inverseSurface.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: AppRadius.card,
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
