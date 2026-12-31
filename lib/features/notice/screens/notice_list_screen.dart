@@ -19,11 +19,16 @@ class NoticeListScreen extends ConsumerStatefulWidget {
 }
 
 class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with AutomaticKeepAliveClientMixin {
+  static const int _maxAutoLoadPages = 3;
+
   final ScrollController _scrollController = ScrollController();
   String? _selectedGroupKey;
   String _selectedSenderName = '';
   String? _selectedNoticeId;
   bool _isTransitioningToRoute = false;
+  int _autoLoadCount = 0;
+  bool _autoLoadCheckScheduled = false;
+  bool _overscrollTriggeredThisDrag = false;
   
   @override
   bool get wantKeepAlive => true; // ✅ 保持页面状态，切换 Tab 不会销毁
@@ -51,13 +56,81 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
     super.dispose();
   }
 
+  void _tryLoadMore() {
+    final noticeState = ref.read(noticeProvider);
+    if (noticeState.hasLoaded &&
+        !noticeState.isLoading &&
+        !noticeState.isLoadingMore &&
+        noticeState.hasMore) {
+      ref.read(noticeProvider.notifier).loadMore();
+    }
+  }
+
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
-      final noticeState = ref.read(noticeProvider);
-      if (!noticeState.isLoading && !noticeState.isLoadingMore && noticeState.hasMore) {
-        ref.read(noticeProvider.notifier).loadMore();
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      _tryLoadMore();
+    }
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    final metrics = notification.metrics;
+    if (notification is ScrollStartNotification) {
+      _overscrollTriggeredThisDrag = false;
+      return false;
+    }
+
+    if (notification is OverscrollNotification &&
+        notification.overscroll > 0 &&
+        !_overscrollTriggeredThisDrag) {
+      _overscrollTriggeredThisDrag = true;
+      _tryLoadMore();
+      return false;
+    }
+
+    if (notification is ScrollUpdateNotification &&
+        (notification.scrollDelta ?? 0) > 0 &&
+        metrics.pixels >= metrics.maxScrollExtent - 200) {
+      _tryLoadMore();
+      return false;
+    }
+
+    if (notification is ScrollEndNotification) {
+      _overscrollTriggeredThisDrag = false;
+      if (metrics.pixels >= metrics.maxScrollExtent - 200 &&
+          metrics.maxScrollExtent > 0) {
+        _tryLoadMore();
       }
     }
+    return false;
+  }
+
+  Future<void> _onRefresh() {
+    _autoLoadCount = 0;
+    return ref.read(noticeProvider.notifier).refresh();
+  }
+
+  void _scheduleFillViewportCheck() {
+    if (_autoLoadCheckScheduled || _autoLoadCount >= _maxAutoLoadPages) {
+      return;
+    }
+    _autoLoadCheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _autoLoadCheckScheduled = false;
+      if (!mounted || !_scrollController.hasClients) return;
+      final noticeState = ref.read(noticeProvider);
+      if (!noticeState.hasLoaded ||
+          noticeState.isLoading ||
+          noticeState.isLoadingMore ||
+          !noticeState.hasMore) {
+        return;
+      }
+      if (_scrollController.position.maxScrollExtent <= 0) {
+        _autoLoadCount++;
+        ref.read(noticeProvider.notifier).loadMore();
+      }
+    });
   }
   
   @override
@@ -325,26 +398,37 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
     }
     
     final groups = groupNoticesBySender(noticeState.messages);
+    if (noticeState.hasLoaded &&
+        !noticeState.isLoading &&
+        !noticeState.isLoadingMore &&
+        noticeState.hasMore) {
+      _scheduleFillViewportCheck();
+    }
     return RefreshIndicator(
       backgroundColor: Theme.of(context).cardColor,
       color: Theme.of(context).primaryColor,
-      onRefresh: () => ref.read(noticeProvider.notifier).refresh(),
-      child: ListView.builder(
-        controller: _scrollController,
-        itemCount: groups.length + (noticeState.hasMore ? 1 : 0),
-        padding: EdgeInsets.zero,
-        itemBuilder: (context, index) {
-          if (index == groups.length) {
-            return _buildLoadMoreIndicator(noticeState);
-          }
-          final group = groups[index];
-          return _buildSenderGroupCard(group, isLargeScreen: isLargeScreen);
-        },
+      onRefresh: _onRefresh,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScrollNotification,
+        child: ListView.builder(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: groups.length + 1,
+          padding: EdgeInsets.zero,
+          itemBuilder: (context, index) {
+            if (index == groups.length) {
+              return _buildLoadMoreIndicator(noticeState);
+            }
+            final group = groups[index];
+            return _buildSenderGroupCard(group, isLargeScreen: isLargeScreen);
+          },
+        ),
       ),
     );
   }
 
   Widget _buildLoadMoreIndicator(NoticeState noticeState) {
+    final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Center(
@@ -358,12 +442,21 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
                   const SizedBox(width: 12),
-                  Text(context.l10n.loadingMore, style: const TextStyle(color: Colors.grey)),
+                  Text(context.l10n.loadingMore, style: TextStyle(color: mutedColor)),
                 ],
               )
-            : noticeState.hasMore 
-                ? const SizedBox.shrink()
-                : Text(context.l10n.noMoreNotices, style: const TextStyle(color: Colors.grey)),
+            : noticeState.hasMore
+                ? TextButton(
+                    onPressed: () {
+                      _autoLoadCount = 0;
+                      ref.read(noticeProvider.notifier).loadMore();
+                    },
+                    child: Text(context.l10n.loadMore),
+                  )
+                : Text(
+                    context.l10n.noMoreNotices,
+                    style: TextStyle(color: mutedColor),
+                  ),
       ),
     );
   }

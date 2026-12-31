@@ -124,34 +124,63 @@ class NoticeNotifier extends Notifier<NoticeState> {
     }
   }
 
-  Future<NoticeResult> _fetchWithSessionRetry() async {
+  Future<NoticeResult> _fetchWithSessionRetry({String? lastValue}) async {
     try {
-      return await _service.fetchMessageList();
+      return await _service.fetchMessageList(lastValue: lastValue);
     } on SessionExpiredException {
       // 门户会话有效但超星会话可能已过期，尝试静默重登一次再拉取
       _logger.w('⚠️ Chaoxing notice session expired, attempting silent re-login...');
       final authGateway =
           ref.read(sessionLifecycleHooksProvider).resolveAuthGateway(ref);
       await authGateway.silentLogin();
-      return await _service.fetchMessageList();
+      return await _service.fetchMessageList(lastValue: lastValue);
     }
   }
 
-  Future<void> loadMore() async {
-    if (state.isLoadingMore || !state.hasMore) return;
+  String _messageKey(MessageModel message) =>
+      message.idCode.isNotEmpty ? 'id:${message.idCode}' : 'uuid:${message.uuid}';
 
+  Future<void> loadMore() async {
+    if (state.isLoading ||
+        state.isLoadingMore ||
+        !state.hasMore ||
+        !state.hasLoaded) {
+      return;
+    }
+
+    final currentCursor = state.nextLastValue;
     state = state.copyWith(isLoadingMore: true);
 
     try {
-      final result = await _service.fetchMessageList(lastValue: state.nextLastValue);
+      final result = await _fetchWithSessionRetry(lastValue: currentCursor);
       if (!_mounted) return;
+
+      final seen = state.messages.map(_messageKey).toSet();
+      final merged = <MessageModel>[...state.messages];
+      var addedCount = 0;
+      for (final msg in result.messages) {
+        if (seen.add(_messageKey(msg))) {
+          merged.add(msg);
+          addedCount++;
+        }
+      }
+
+      final cursorStuck = result.nextLastValue != null &&
+          result.nextLastValue!.isNotEmpty &&
+          result.nextLastValue == currentCursor;
+      final hasMore = result.hasMore &&
+          result.messages.isNotEmpty &&
+          !cursorStuck;
+
       state = state.copyWith(
-        messages: [...state.messages, ...result.messages],
+        messages: merged,
         nextLastValue: result.nextLastValue,
-        hasMore: result.hasMore,
+        hasMore: hasMore,
         isLoadingMore: false,
       );
-      _logger.i('Notice loaded more: ${result.messages.length} messages');
+      _logger.i(
+        'Notice loaded more: ${result.messages.length} fetched, $addedCount new (hasMore=$hasMore)',
+      );
     } catch (e) {
       if (!_mounted) return;
       state = state.copyWith(isLoadingMore: false);
