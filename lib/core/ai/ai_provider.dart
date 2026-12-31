@@ -8,7 +8,10 @@ import '../mcp/services/mcp_tool_registry.dart';
 import '../contracts/backup_contracts.dart';
 import '../utils/secure_storage_helper.dart';
 import 'ai_service.dart';
+import 'models/ai_attachment.dart';
 import 'providers/ai_memory_provider.dart';
+import 'services/ai_attachment_store.dart';
+import 'services/office_document_parser.dart';
 
 /// 交互状态
 enum AiAssistantStatus {
@@ -23,17 +26,31 @@ enum AiAssistantStatus {
 class AiDisplayMessage {
   final String role; // 'user' | 'assistant'
   final String text;
-  final String? imagePath;
+  final List<AiAttachment> attachments;
   final String? toolUsed;
   final DateTime timestamp;
+
+  /// Backwards-compatible accessor for the first image attachment path, if any.
+  String? get imagePath {
+    for (final a in attachments) {
+      if (a.isImage) return a.path;
+    }
+    return null;
+  }
 
   AiDisplayMessage({
     required this.role,
     required this.text,
-    this.imagePath,
+    String? imagePath,
+    List<AiAttachment> attachments = const [],
     this.toolUsed,
     DateTime? timestamp,
-  }) : timestamp = timestamp ?? DateTime.now();
+  })  : attachments = attachments.isNotEmpty
+            ? attachments
+            : (imagePath != null && imagePath.isNotEmpty
+                ? [AiAttachment.fromLocalFile(path: imagePath)]
+                : const []),
+        timestamp = timestamp ?? DateTime.now();
 }
 
 /// AI 助理状态
@@ -41,6 +58,7 @@ class AiAssistantState {
   final AiAssistantStatus status;
   final List<AiChatMessage> conversationHistory;
   final List<AiDisplayMessage> displayMessages;
+  final List<AiAttachment> draftAttachments;
   final String? currentToolStatus;
   final String? errorMessage;
   final String? apiKey;
@@ -51,6 +69,7 @@ class AiAssistantState {
     this.status = AiAssistantStatus.idle,
     this.conversationHistory = const [],
     this.displayMessages = const [],
+    this.draftAttachments = const [],
     this.currentToolStatus,
     this.errorMessage,
     this.apiKey,
@@ -94,6 +113,7 @@ class AiAssistantState {
     AiAssistantStatus? status,
     List<AiChatMessage>? conversationHistory,
     List<AiDisplayMessage>? displayMessages,
+    List<AiAttachment>? draftAttachments,
     String? currentToolStatus,
     String? errorMessage,
     String? apiKey,
@@ -105,6 +125,7 @@ class AiAssistantState {
       status: status ?? this.status,
       conversationHistory: conversationHistory ?? this.conversationHistory,
       displayMessages: displayMessages ?? this.displayMessages,
+      draftAttachments: draftAttachments ?? this.draftAttachments,
       currentToolStatus: currentToolStatus,
       errorMessage: errorMessage,
       apiKey: clearApiKey ? null : (apiKey ?? this.apiKey),
@@ -253,12 +274,43 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
     );
   }
 
+  /// Maximum number of attachments allowed in a single message draft.
+  static const int maxDraftAttachments = 10;
+
+  /// Adds attachments to the pending draft list (deduplicated by path).
+  void addDraftAttachments(List<AiAttachment> items) {
+    if (items.isEmpty) return;
+    final next = List<AiAttachment>.from(state.draftAttachments);
+    final existingPaths = next.map((e) => e.path).toSet();
+    for (final item in items) {
+      if (next.length >= maxDraftAttachments) break;
+      if (existingPaths.add(item.path)) {
+        next.add(item);
+      }
+    }
+    state = state.copyWith(draftAttachments: next, errorMessage: null);
+  }
+
+  /// Removes a single pending draft attachment by [id].
+  void removeDraftAttachment(String id) {
+    final next = state.draftAttachments.where((a) => a.id != id).toList();
+    state = state.copyWith(draftAttachments: next);
+  }
+
+  /// Clears all pending draft attachments.
+  void clearDraftAttachments() {
+    if (state.draftAttachments.isEmpty) return;
+    state = state.copyWith(draftAttachments: const []);
+  }
+
   /// 清空当前对话上下文（点击返回或退出时调用）
   void clearSession() {
+    ref.read(aiAttachmentStoreProvider).clear();
     state = state.copyWith(
       status: AiAssistantStatus.idle,
       conversationHistory: [],
       displayMessages: [],
+      draftAttachments: const [],
       currentToolStatus: null,
       errorMessage: null,
     );
@@ -286,10 +338,24 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
 
   bool _isSending = false;
 
-  /// 发送消息给 AI（支持附带本地图片并按 MiMo/OpenAI 多模态规范转为 Base64 Data URI）
-  Future<void> sendMessage(String text, {String? imagePath}) async {
+  /// 发送消息给 AI（支持多附件：图片按 Base64 Data URI，docx/xlsx 本地解析并缓存供 MCP 按需读取）。
+  ///
+  /// 若未显式传入 [attachments] / [imagePath]，会自动携带并消费当前 [AiAssistantState.draftAttachments]
+  /// （因此悬浮气泡直接调用 `sendMessage(prompt)` 也会把附件一并发送）。
+  Future<void> sendMessage(
+    String text, {
+    String? imagePath,
+    List<AiAttachment>? attachments,
+  }) async {
     final query = text.trim();
-    if (query.isEmpty && (imagePath == null || imagePath.isEmpty)) return;
+    final effectiveAttachments = <AiAttachment>[
+      if (attachments != null) ...attachments,
+      if (attachments == null) ...state.draftAttachments,
+      if (imagePath != null && imagePath.isNotEmpty)
+        AiAttachment.fromLocalFile(path: imagePath),
+    ];
+
+    if (query.isEmpty && effectiveAttachments.isEmpty) return;
     if (_isSending || state.isLoading) return;
     _isSending = true;
 
@@ -302,71 +368,125 @@ class AiAssistantNotifier extends Notifier<AiAssistantState> {
         return;
       }
 
-    final l10n = _getL10n();
+      final l10n = _getL10n();
 
-    if (!state.hasApiKey) {
+      if (!state.hasApiKey) {
+        state = state.copyWith(
+          status: AiAssistantStatus.error,
+          errorMessage: l10n.aiApiKeyNotConfigured,
+        );
+        return;
+      }
+
+      final hasImage = effectiveAttachments.any((a) => a.isImage);
+      final hasDoc = effectiveAttachments.any((a) => a.isDocument);
+      final defaultPrompt = hasDoc
+          ? '请阅读并分析我发送的文件内容。'
+          : (hasImage ? l10n.describeImagePrompt : '');
+      final effectiveDisplayText = query.isNotEmpty ? query : defaultPrompt;
+
+      final newHistory = List<AiChatMessage>.from(state.conversationHistory);
+      final newDisplay = List<AiDisplayMessage>.from(state.displayMessages);
+
+      // Update UI immediately and consume draft attachments so quick prompts &
+      // manual sends behave identically.
+      newDisplay.add(AiDisplayMessage(
+        role: 'user',
+        text: effectiveDisplayText,
+        attachments: effectiveAttachments,
+      ));
+
       state = state.copyWith(
-        status: AiAssistantStatus.error,
-        errorMessage: l10n.aiApiKeyNotConfigured,
+        status: AiAssistantStatus.thinking,
+        conversationHistory: newHistory,
+        displayMessages: newDisplay,
+        draftAttachments: const [],
+        currentToolStatus: hasDoc ? '正在解析文档附件…' : l10n.aiThinking,
+        errorMessage: null,
       );
-      return;
-    }
 
-    final effectiveDisplayText = query.isNotEmpty
-        ? query
-        : (imagePath != null ? l10n.describeImagePrompt : '');
+      final attachmentStore = ref.read(aiAttachmentStoreProvider);
+      final contentParts = <Map<String, dynamic>>[];
+      final docContextBlocks = <String>[];
 
-    final newHistory = List<AiChatMessage>.from(state.conversationHistory);
-    final newDisplay = List<AiDisplayMessage>.from(state.displayMessages);
-
-    if (imagePath != null && imagePath.isNotEmpty) {
-      AiAssistantNotifier.onImageAttached?.call(imagePath);
-      final bytes = await readLocalFileBytes(imagePath);
-      if (bytes != null) {
-        final base64String = base64Encode(bytes);
-        final mimeType = _getMimeType(imagePath);
-        final dataUri = 'data:$mimeType;base64,$base64String';
-
-        final basePrompt = query.isNotEmpty ? query : l10n.describeImagePrompt;
-
-        newHistory.add(AiChatMessage(
-          role: 'user',
-          content: [
-            {
+      for (final att in effectiveAttachments) {
+        if (att.isImage) {
+          AiAssistantNotifier.onImageAttached?.call(att.path);
+          final bytes = await readLocalFileBytes(att.path);
+          if (bytes != null) {
+            final base64String = base64Encode(bytes);
+            final mimeType = att.mimeType.startsWith('image/')
+                ? att.mimeType
+                : _getMimeType(att.path);
+            contentParts.add({
               'type': 'image_url',
               'image_url': {
-                'url': dataUri,
+                'url': 'data:$mimeType;base64,$base64String',
               },
-            },
-            {
-              'type': 'text',
-              'text': basePrompt,
-            },
-          ],
-        ));
-      } else {
-        newHistory.add(AiChatMessage(role: 'user', content: effectiveDisplayText));
+            });
+          }
+        } else if (att.isDocument) {
+          final bytes = await readLocalFileBytes(att.path);
+          if (bytes == null) {
+            debugPrint('AI attachment read failed (bytes == null): ${att.name} path=${att.path}');
+            docContextBlocks.add('【附件读取失败：${att.name}（文件不存在或无法读取）】');
+            continue;
+          }
+          try {
+            final parsed = await OfficeDocumentParser.parseInBackground(
+              bytes: bytes,
+              attachmentId: att.id,
+              name: att.name,
+              kind: att.kind,
+            );
+            attachmentStore.put(parsed);
+            final ctx = parsed.toPromptContext();
+            debugPrint(
+              'AI attachment parsed: name=${att.name} kind=${att.kind.name} '
+              'bytes=${bytes.length} sheets=${parsed.sheets.length} '
+              'chars=${parsed.fullText.length} ctxLen=${ctx.length}',
+            );
+            debugPrint(
+              'AI attachment ctx preview: ${ctx.length > 400 ? ctx.substring(0, 400) : ctx}',
+            );
+            docContextBlocks.add(ctx);
+          } catch (e, st) {
+            debugPrint('AI attachment parse error (${att.name}): $e\n$st');
+            docContextBlocks.add('【附件解析失败：${att.name}（$e）】');
+          }
+        } else {
+          docContextBlocks.add('【附件：${att.name}】（暂不支持解析该格式，目前支持图片、.docx 和 .xlsx）');
+        }
       }
-    } else {
-      newHistory.add(AiChatMessage(role: 'user', content: query));
-    }
 
-    newDisplay.add(AiDisplayMessage(
-      role: 'user',
-      text: effectiveDisplayText,
-      imagePath: imagePath,
-    ));
+      final combinedTextBuffer = StringBuffer();
+      if (docContextBlocks.isNotEmpty) {
+        combinedTextBuffer.writeln(docContextBlocks.join('\n\n'));
+        combinedTextBuffer.writeln();
+      }
+      combinedTextBuffer.write(effectiveDisplayText);
+      final combinedText = combinedTextBuffer.toString().trim();
 
-    state = state.copyWith(
-      status: AiAssistantStatus.thinking,
-      conversationHistory: newHistory,
-      displayMessages: newDisplay,
-      currentToolStatus: l10n.aiThinking,
-      errorMessage: null,
-    );
+      if (contentParts.isNotEmpty) {
+        contentParts.add({
+          'type': 'text',
+          'text': combinedText,
+        });
+        newHistory.add(AiChatMessage(role: 'user', content: contentParts));
+      } else {
+        newHistory.add(AiChatMessage(role: 'user', content: combinedText));
+      }
 
-    final toolRegistry = ref.read(mcpToolRegistryProvider);
-    String? lastUsedTool;
+      state = state.copyWith(
+        status: AiAssistantStatus.thinking,
+        conversationHistory: newHistory,
+        displayMessages: newDisplay,
+        currentToolStatus: l10n.aiThinking,
+        errorMessage: null,
+      );
+
+      final toolRegistry = ref.read(mcpToolRegistryProvider);
+      String? lastUsedTool;
 
       final reply = await _service.chat(
         apiKey: state.effectiveApiKey,

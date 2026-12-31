@@ -11,6 +11,9 @@ class _QuickPromptItem {
 }
 
 List<_QuickPromptItem> _buildQuickPrompts(BuildContext context) => [
+      const _QuickPromptItem(Icons.event_note_outlined, '添加我的考试'),
+      const _QuickPromptItem(Icons.add_task_outlined, '添加我的作业'),
+      const _QuickPromptItem(Icons.edit_calendar_outlined, '更改我的课表'),
       _QuickPromptItem(
           Icons.calendar_today_outlined, context.l10n.promptTodayCourses),
       _QuickPromptItem(
@@ -19,14 +22,6 @@ List<_QuickPromptItem> _buildQuickPrompts(BuildContext context) => [
           Icons.local_library_outlined, context.l10n.promptReserveLibrary),
       _QuickPromptItem(
           Icons.wb_sunny_outlined, context.l10n.promptSubmitSunshine),
-      _QuickPromptItem(
-          Icons.credit_card_outlined, context.l10n.promptCampusCardBalance),
-      _QuickPromptItem(
-          Icons.flash_on_outlined, context.l10n.promptDormElectricity),
-      _QuickPromptItem(
-          Icons.meeting_room_outlined, context.l10n.promptEmptyClassrooms),
-      _QuickPromptItem(
-          Icons.campaign_outlined, context.l10n.promptImportantNotices),
     ];
 
 Widget _buildQuickPromptChip({

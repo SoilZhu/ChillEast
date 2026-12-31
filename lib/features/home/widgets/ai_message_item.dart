@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/ai/ai_provider.dart';
+import '../../../core/ai/models/ai_attachment.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// AI 响应卡片内的单条消息渲染组件（用户气泡 / Assistant Markdown 输出）
@@ -45,22 +46,78 @@ class AiMessageItem extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (msg.imagePath != null &&
-                      localFileExistsSync(msg.imagePath!)) ...[
-                    GestureDetector(
-                      onTap: () => _showImagePreview(context, msg.imagePath!),
-                      child: Padding(
-                        padding:
-                            EdgeInsets.only(bottom: msg.text.isNotEmpty ? 6 : 0),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: buildLocalFileImage(
-                            msg.imagePath!,
-                            width: 140,
-                            height: 140,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
+                  if (msg.attachments.isNotEmpty) ...[
+                    Padding(
+                      padding:
+                          EdgeInsets.only(bottom: msg.text.isNotEmpty ? 6 : 0),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: msg.attachments.map((att) {
+                          if (att.isImage && localFileExistsSync(att.path)) {
+                            return GestureDetector(
+                              onTap: () =>
+                                  _showImagePreview(context, att.path),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: buildLocalFileImage(
+                                  att.path,
+                                  width: msg.attachments.length == 1 ? 140 : 88,
+                                  height:
+                                      msg.attachments.length == 1 ? 140 : 88,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            );
+                          }
+                          final isXlsx = att.kind == AiAttachmentKind.xlsx;
+                          final color = isXlsx
+                              ? const Color(0xFF1D6F42)
+                              : const Color(0xFF2B579A);
+                          return Container(
+                            constraints: const BoxConstraints(maxWidth: 220),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.08)
+                                  : Colors.white.withValues(alpha: 0.85),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: color.withValues(alpha: 0.35),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isXlsx
+                                      ? Icons.table_chart_outlined
+                                      : Icons.description_outlined,
+                                  size: 16,
+                                  color: color,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    att.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF202124),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
                       ),
                     ),
                   ],

@@ -50,6 +50,8 @@ dependencies:
   share_plus: ^7.2.1
   file_picker: ^8.0.0
   permission_handler: ^11.1.0
+  archive: ^4.0.9
+  xml: ^6.6.1
   
   # Utils
   intl: ^0.20.2
