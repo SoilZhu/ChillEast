@@ -98,6 +98,8 @@ void main() {
       // 验证选中后的语义
       final selectedNode = tester.getSemantics(find.byType(GestureDetector));
       expect(selectedNode.label, '042号座位，已选中，双击取消选择');
+      expect(selectedNode.flagsCollection.isButton, isTrue);
+      expect(selectedNode.flagsCollection.isEnabled, Tristate.isTrue);
       expect(selectedNode.flagsCollection.isSelected, Tristate.isTrue);
 
       handle.dispose();
