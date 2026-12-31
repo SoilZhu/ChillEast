@@ -4,6 +4,7 @@ import '../../../app/router/app_navigator.dart';
 import '../models/notice_sender_group.dart';
 import '../providers/notice_provider.dart'; // ✅ 导入新 Provider
 import '../widgets/notice_sender_avatar.dart';
+import 'notice_detail_screen.dart';
 import 'notice_sender_screen.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
@@ -18,6 +19,10 @@ class NoticeListScreen extends ConsumerStatefulWidget {
 
 class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with AutomaticKeepAliveClientMixin {
   final ScrollController _scrollController = ScrollController();
+  String? _selectedGroupKey;
+  String _selectedSenderName = '';
+  String? _selectedNoticeId;
+  bool _isTransitioningToRoute = false;
   
   @override
   bool get wantKeepAlive => true; // ✅ 保持页面状态，切换 Tab 不会销毁
@@ -63,10 +68,154 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
     return LayoutBuilder(
       builder: (context, constraints) {
         final isLargeScreen = constraints.maxWidth >= 600;
+
+        if (!isLargeScreen &&
+            (_selectedNoticeId != null || _selectedGroupKey != null) &&
+            !_isTransitioningToRoute) {
+          _isTransitioningToRoute = true;
+          final noticeIdToOpen = _selectedNoticeId;
+          final groupKeyToOpen = _selectedGroupKey;
+          final senderNameToOpen = _selectedSenderName;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            setState(() {
+              _selectedNoticeId = null;
+              _selectedGroupKey = null;
+              _selectedSenderName = '';
+              _isTransitioningToRoute = false;
+            });
+            if (noticeIdToOpen != null) {
+              AppNavigator.push(
+                context,
+                '/notice_detail',
+                extra: noticeIdToOpen,
+                fallbackBuilder: (_) =>
+                    NoticeDetailScreen(noticeId: noticeIdToOpen),
+              );
+            } else if (groupKeyToOpen != null) {
+              AppNavigator.push(
+                context,
+                '/notice_sender',
+                extra: (groupKey: groupKeyToOpen, senderName: senderNameToOpen),
+                fallbackBuilder: (_) => NoticeSenderScreen(
+                  groupKey: groupKeyToOpen,
+                  fallbackSenderName: senderNameToOpen,
+                ),
+              );
+            }
+          });
+        }
+
+        if (isLargeScreen) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return Scaffold(
+            body: Row(
+              children: [
+                Expanded(
+                  flex: 1,
+                  child: _buildBody(authState, noticeState, isLargeScreen: true),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 0.5,
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : const Color(0x1A000000),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: _buildDetailPane(context),
+                ),
+              ],
+            ),
+          );
+        }
+
         return Scaffold(
-          body: _buildBody(authState, noticeState, isLargeScreen: isLargeScreen),
+          body: _buildBody(authState, noticeState, isLargeScreen: false),
         );
       },
+    );
+  }
+
+  Widget _buildDetailPane(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Widget child;
+    if (_selectedNoticeId != null) {
+      child = NoticeDetailScreen(
+        key: ValueKey('notice_detail_$_selectedNoticeId'),
+        noticeId: _selectedNoticeId!,
+        isEmbedded: true,
+        onClose: () {
+          setState(() {
+            _selectedNoticeId = null;
+          });
+        },
+      );
+    } else if (_selectedGroupKey != null) {
+      child = NoticeSenderScreen(
+        key: ValueKey('notice_sender_$_selectedGroupKey'),
+        groupKey: _selectedGroupKey!,
+        fallbackSenderName: _selectedSenderName,
+        isEmbedded: true,
+        selectedNoticeId: _selectedNoticeId,
+        onSelectNotice: (noticeId) {
+          setState(() {
+            _selectedNoticeId = noticeId;
+          });
+        },
+        onClose: () {
+          setState(() {
+            _selectedGroupKey = null;
+            _selectedSenderName = '';
+            _selectedNoticeId = null;
+          });
+        },
+      );
+    } else {
+      child = Center(
+        key: const ValueKey('notice_empty_pane'),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.mark_email_unread_outlined,
+              size: 64,
+              color: isDark ? Colors.white24 : Colors.grey[400],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              context.l10n.selectNoticeHint,
+              style: TextStyle(
+                fontSize: 15,
+                color: isDark ? Colors.white54 : Colors.grey[600],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      reverseDuration: const Duration(milliseconds: 250),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        final tween = Tween<Offset>(
+          begin: const Offset(0.08, 0.0),
+          end: Offset.zero,
+        ).chain(CurveTween(curve: Curves.easeOutCubic));
+
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: animation.drive(tween),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
   
@@ -246,28 +395,47 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
         Colors.primaries[displayName.hashCode % Colors.primaries.length];
     final colorScheme = Theme.of(context).colorScheme;
     final hasUnread = group.hasUnread;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isSelected = isLargeScreen && _selectedGroupKey == group.groupKey;
 
     return Padding(
       padding: isLargeScreen
           ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2)
           : EdgeInsets.zero,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
+      child: Container(
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : const Color(0xFFEBEBEB))
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
-          onTap: () {
-            AppNavigator.push(
-              context,
-              '/notice_sender',
-              extra: (groupKey: group.groupKey, senderName: group.senderName),
-              fallbackBuilder: (_) => NoticeSenderScreen(
-                groupKey: group.groupKey,
-                fallbackSenderName: group.senderName,
-              ),
-            );
-          },
-            child: Padding(
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              if (isLargeScreen) {
+                setState(() {
+                  _selectedGroupKey = group.groupKey;
+                  _selectedSenderName = group.senderName;
+                  _selectedNoticeId = null;
+                });
+              } else {
+                AppNavigator.push(
+                  context,
+                  '/notice_sender',
+                  extra: (groupKey: group.groupKey, senderName: group.senderName),
+                  fallbackBuilder: (_) => NoticeSenderScreen(
+                    groupKey: group.groupKey,
+                    fallbackSenderName: group.senderName,
+                  ),
+                );
+              }
+            },
+              child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -354,6 +522,7 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
                   ),
                 ],
               ),
+            ),
             ),
           ),
         ),
