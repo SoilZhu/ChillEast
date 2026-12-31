@@ -3690,4 +3690,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetTapToBindDormitory => 'Tap to set dormitory';
+
+  @override
+  String get teachingEvalOpenWeb => 'Web Version';
+
+  @override
+  String get teachingEvalTabPending => 'Pending';
+
+  @override
+  String get teachingEvalTabCompleted => 'Completed';
+
+  @override
+  String get teachingEvalNoTasks => 'No teaching evaluation tasks';
+
+  @override
+  String get teachingEvalAllDone => 'All courses have been evaluated';
+
+  @override
+  String get teachingEvalNoCompleted => 'No completed evaluations yet';
+
+  @override
+  String get teachingEvalNotStarted => 'This evaluation is not open yet';
+
+  @override
+  String get teachingEvalClosed => 'This evaluation has closed';
+
+  @override
+  String teachingEvalStartNow(int count) {
+    return 'Start Evaluating ($count open)';
+  }
+
+  @override
+  String get teachingEvalStatusDone => 'Done';
+
+  @override
+  String get teachingEvalStatusUpcoming => 'Upcoming';
+
+  @override
+  String get teachingEvalStatusClosed => 'Closed';
+
+  @override
+  String get teachingEvalStatusOpen => 'Open';
+
+  @override
+  String get teachingEvalPresetTitle => 'Quick Fill';
+
+  @override
+  String get teachingEvalCurrentScore => 'Total Score';
+
+  @override
+  String teachingEvalProgressLabel(int answered, int total, int remaining) {
+    return 'Answered $answered/$total · $remaining left in queue';
+  }
+
+  @override
+  String get teachingEvalReasonTitle => 'Evaluation Reason';
+
+  @override
+  String get teachingEvalReasonHint =>
+      'Your total score requires a brief explanation';
+
+  @override
+  String get teachingEvalReasonPlaceholder => 'Enter a brief reason';
+
+  @override
+  String get teachingEvalReasonRequired =>
+      'Please enter an evaluation reason before submitting';
+
+  @override
+  String get teachingEvalSuggestionPlaceholder =>
+      'Write feedback or tap quick tags below';
+
+  @override
+  String get teachingEvalIncompleteChoice =>
+      'Please answer all required rating items';
+
+  @override
+  String teachingEvalIncompleteText(int min) {
+    return 'Please enter at least $min characters';
+  }
+
+  @override
+  String get teachingEvalSubmitConfirmTitle => 'Confirm Submission';
+
+  @override
+  String get teachingEvalSubmitConfirmFallback =>
+      'Submitted evaluations cannot be modified. Submit now?';
+
+  @override
+  String get teachingEvalSubmitAction => 'Submit';
+
+  @override
+  String get teachingEvalSubmitAndNext => 'Submit & Next';
+
+  @override
+  String teachingEvalSubmittedNext(String course) {
+    return 'Submitted. Next: $course';
+  }
+
+  @override
+  String get teachingEvalSubmittedAllDone =>
+      'Submitted! All open courses are complete.';
+
+  @override
+  String get teachingEvalUnsupportedType =>
+      'This questionnaire contains unsupported question types. Please use the web version.';
 }
