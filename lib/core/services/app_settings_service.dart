@@ -1,18 +1,29 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ai/ai_provider.dart';
+import '../state/campus_proxy_provider.dart';
 import '../state/locale_provider.dart';
 import '../storage/local_key_value_store.dart';
 import '../utils/secure_storage_helper.dart';
+import 'analytics_service.dart';
 
 /// Feature-agnostic hooks injected into [appSettingsHooksProvider] at app startup.
 class AppSettingsHooks {
   final Future<void> Function(Ref ref, int minutes)? setReminderMinutes;
   final Future<void> Function(Ref ref, double hours)? setHomeworkReminderHours;
+  final Future<void> Function(Ref ref, String mode)? setHomeworkReminderMode;
+  final Future<void> Function(Ref ref, int minutes)?
+      setHomeworkRepeatIntervalMinutes;
+  final Future<void> Function(Ref ref, bool enabled)? setHomeworkRemindAfterDue;
   final Future<void> Function(Ref ref, int minutes)? setLibraryReminderMinutes;
   final Future<void> Function(Ref ref, bool enabled)? setCourseLiveEnabled;
   final Future<void> Function(Ref ref, bool enabled)? setFlymeLiveEnabled;
   final Future<void> Function(Ref ref, bool enabled)?
       setTimetableAutoSyncEnabled;
+  final Future<void> Function(Ref ref, bool enabled)? setTimetableShowEndTime;
+  final Future<void> Function(Ref ref, bool enabled)?
+      setTimetableSubscriptionEnabled;
+  final Future<String?> Function(Ref ref)? getTimetableSubscriptionUrl;
   final Future<void> Function(Ref ref, bool enabled)?
       setCloudBackupAutoSyncEnabled;
   final Future<void> Function(Ref ref, DateTime monday)?
@@ -24,10 +35,16 @@ class AppSettingsHooks {
   const AppSettingsHooks({
     this.setReminderMinutes,
     this.setHomeworkReminderHours,
+    this.setHomeworkReminderMode,
+    this.setHomeworkRepeatIntervalMinutes,
+    this.setHomeworkRemindAfterDue,
     this.setLibraryReminderMinutes,
     this.setCourseLiveEnabled,
     this.setFlymeLiveEnabled,
     this.setTimetableAutoSyncEnabled,
+    this.setTimetableShowEndTime,
+    this.setTimetableSubscriptionEnabled,
+    this.getTimetableSubscriptionUrl,
     this.setCloudBackupAutoSyncEnabled,
     this.setManualFirstWeekMonday,
     this.readManualFirstWeekMonday,
@@ -46,12 +63,20 @@ final appSettingsHooksProvider = Provider<AppSettingsHooks>((ref) {
 class AppSettingsActions {
   final Future<void> Function(int minutes)? setReminderMinutes;
   final Future<void> Function(double hours)? setHomeworkReminderHours;
+  final Future<void> Function(String mode)? setHomeworkReminderMode;
+  final Future<void> Function(int minutes)? setHomeworkRepeatIntervalMinutes;
+  final Future<void> Function(bool enabled)? setHomeworkRemindAfterDue;
   final Future<void> Function(int minutes)? setLibraryReminderMinutes;
   final Future<void> Function(bool enabled)? setCourseLiveEnabled;
   final Future<void> Function(bool enabled)? setFlymeLiveEnabled;
   final Future<void> Function(bool enabled)? setTimetableAutoSyncEnabled;
+  final Future<void> Function(bool enabled)? setTimetableShowEndTime;
+  final Future<void> Function(bool enabled)? setTimetableSubscriptionEnabled;
+  final Future<String?> Function()? getTimetableSubscriptionUrl;
   final Future<void> Function(bool enabled)? setCloudBackupAutoSyncEnabled;
   final Future<void> Function(DateTime monday)? setManualFirstWeekMonday;
+  final Future<void> Function(String mode)? setCampusProxyMode;
+  final Future<void> Function(bool enabled)? setAnalyticsEnabled;
   final Future<void> Function(String code)? setLocaleByCode;
   final Future<void> Function(String url)? setAiApiUrl;
   final Future<void> Function(String model)? setAiModel;
@@ -61,12 +86,20 @@ class AppSettingsActions {
   const AppSettingsActions({
     this.setReminderMinutes,
     this.setHomeworkReminderHours,
+    this.setHomeworkReminderMode,
+    this.setHomeworkRepeatIntervalMinutes,
+    this.setHomeworkRemindAfterDue,
     this.setLibraryReminderMinutes,
     this.setCourseLiveEnabled,
     this.setFlymeLiveEnabled,
     this.setTimetableAutoSyncEnabled,
+    this.setTimetableShowEndTime,
+    this.setTimetableSubscriptionEnabled,
+    this.getTimetableSubscriptionUrl,
     this.setCloudBackupAutoSyncEnabled,
     this.setManualFirstWeekMonday,
+    this.setCampusProxyMode,
+    this.setAnalyticsEnabled,
     this.setLocaleByCode,
     this.setAiApiUrl,
     this.setAiModel,
@@ -83,6 +116,17 @@ class AppSettingsActions {
       setHomeworkReminderHours: hooks.setHomeworkReminderHours != null
           ? (hours) => hooks.setHomeworkReminderHours!(ref, hours)
           : null,
+      setHomeworkReminderMode: hooks.setHomeworkReminderMode != null
+          ? (mode) => hooks.setHomeworkReminderMode!(ref, mode)
+          : null,
+      setHomeworkRepeatIntervalMinutes:
+          hooks.setHomeworkRepeatIntervalMinutes != null
+              ? (minutes) =>
+                  hooks.setHomeworkRepeatIntervalMinutes!(ref, minutes)
+              : null,
+      setHomeworkRemindAfterDue: hooks.setHomeworkRemindAfterDue != null
+          ? (enabled) => hooks.setHomeworkRemindAfterDue!(ref, enabled)
+          : null,
       setLibraryReminderMinutes: hooks.setLibraryReminderMinutes != null
           ? (minutes) => hooks.setLibraryReminderMinutes!(ref, minutes)
           : null,
@@ -95,12 +139,27 @@ class AppSettingsActions {
       setTimetableAutoSyncEnabled: hooks.setTimetableAutoSyncEnabled != null
           ? (enabled) => hooks.setTimetableAutoSyncEnabled!(ref, enabled)
           : null,
+      setTimetableShowEndTime: hooks.setTimetableShowEndTime != null
+          ? (enabled) => hooks.setTimetableShowEndTime!(ref, enabled)
+          : null,
+      setTimetableSubscriptionEnabled:
+          hooks.setTimetableSubscriptionEnabled != null
+              ? (enabled) =>
+                  hooks.setTimetableSubscriptionEnabled!(ref, enabled)
+              : null,
+      getTimetableSubscriptionUrl: hooks.getTimetableSubscriptionUrl != null
+          ? () => hooks.getTimetableSubscriptionUrl!(ref)
+          : null,
       setCloudBackupAutoSyncEnabled: hooks.setCloudBackupAutoSyncEnabled != null
           ? (enabled) => hooks.setCloudBackupAutoSyncEnabled!(ref, enabled)
           : null,
       setManualFirstWeekMonday: hooks.setManualFirstWeekMonday != null
           ? (monday) => hooks.setManualFirstWeekMonday!(ref, monday)
           : null,
+      setCampusProxyMode: (mode) => ref
+          .read(campusProxyModeProvider.notifier)
+          .setMode(CampusProxyMode.fromStorage(mode)),
+      setAnalyticsEnabled: (enabled) => AnalyticsService.setEnabled(enabled),
       setLocaleByCode: (code) =>
           ref.read(localeProvider.notifier).setLocaleByCode(code),
       setAiApiUrl: (url) =>
@@ -144,9 +203,29 @@ class AppSettingsService {
   SecureStorageHelper get _secure => _secureStorage;
 
   static const String timetableAutoSyncKey = 'timetable_auto_sync_enabled';
+  static const String timetableShowEndTimeKey = 'timetable_show_end_time';
+  static const String timetableSubscriptionEnabledKey =
+      'timetable_subscription_enabled';
+  static const String homeworkReminderModeKey = 'homework_reminder_mode';
+  static const String homeworkRepeatEnabledKey = 'homework_repeat_enabled';
+  static const String homeworkRepeatIntervalKey =
+      'homework_repeat_interval_minutes';
+  static const String homeworkRemindAfterDueKey = 'homework_remind_after_due';
   static const String cloudBackupAutoSyncKey = 'cloud_backup_auto_sync';
   static const String manualFirstWeekMondayKey =
       'timetable_first_week_monday_manual';
+
+  static const List<String> validHomeworkReminderModes = [
+    'follow_course',
+    'repeat',
+    'once',
+  ];
+
+  static const List<String> validCampusProxyModes = [
+    'auto',
+    'direct',
+    'webvpn',
+  ];
 
   static const List<int> validCourseReminderMinutes = [
     0,
@@ -189,12 +268,38 @@ class AppSettingsService {
 
     final courseReminder = (await prefs.getInt('course_reminder_minutes')) ?? 0;
     final hwReminder = (await prefs.getDouble('homework_reminder_hours')) ?? 0.0;
+    final hwRepeatEnabled =
+        (await prefs.getBool(homeworkRepeatEnabledKey)) ?? false;
+    final storedHwMode = await prefs.getString(homeworkReminderModeKey);
+    final hwReminderMode = validHomeworkReminderModes.contains(storedHwMode)
+        ? storedHwMode!
+        : (hwRepeatEnabled ? 'repeat' : 'follow_course');
+    final hwRepeatInterval =
+        (await prefs.getInt(homeworkRepeatIntervalKey)) ?? 60;
+    final hwRemindAfterDue =
+        (await prefs.getBool(homeworkRemindAfterDueKey)) ?? false;
     final libReminder = (await prefs.getInt('library_reminder_minutes')) ?? 0;
     final courseLive = (await prefs.getBool('course_live_enabled')) ?? false;
     final flymeLive = (await prefs.getBool('flyme_live_enabled')) ?? false;
     final timetableSync = (await prefs.getBool(timetableAutoSyncKey)) ?? true;
+    final timetableShowEndTime =
+        (await prefs.getBool(timetableShowEndTimeKey)) ?? false;
+    final timetableSubEnabled =
+        (await prefs.getBool(timetableSubscriptionEnabledKey)) ?? false;
+    String? timetableSubUrl;
+    if (timetableSubEnabled && _actions?.getTimetableSubscriptionUrl != null) {
+      try {
+        timetableSubUrl = await _actions!.getTimetableSubscriptionUrl!();
+      } catch (_) {}
+    }
     final cloudBackupSync = (await prefs.getBool(cloudBackupAutoSyncKey)) ?? false;
     final manualMonday = await _readManualFirstWeekMonday(prefs, hooks);
+    final rawProxyMode =
+        await prefs.getString(CampusProxyModeNotifier.storageKey);
+    final campusProxyMode =
+        CampusProxyMode.fromStorage(rawProxyMode).storageValue;
+    final analyticsEnabled =
+        (await prefs.getBool(AnalyticsService.enabledKey)) ?? false;
     final langCode = (await prefs.getString(LocaleNotifier.localeKey)) ?? 'system';
 
     String? aiApiUrl;
@@ -211,17 +316,29 @@ class AppSettingsService {
       'notifications': {
         'course_reminder_minutes': courseReminder,
         'homework_reminder_hours': hwReminder,
+        'homework_reminder_mode': hwReminderMode,
+        'homework_repeat_interval_minutes': hwRepeatInterval,
+        'homework_remind_after_due': hwRemindAfterDue,
         'library_reminder_minutes': libReminder,
         'course_live_enabled': courseLive,
         'flyme_live_enabled': flymeLive,
       },
       'timetable': {
         'timetable_auto_sync': timetableSync,
+        'timetable_show_end_time': timetableShowEndTime,
+        'timetable_subscription_enabled': timetableSubEnabled,
+        'timetable_subscription_url': timetableSubUrl,
         'manual_first_week_monday':
             manualMonday?.toIso8601String().split('T').first,
       },
       'sync': {
         'cloud_backup_auto_sync': cloudBackupSync,
+      },
+      'network': {
+        'campus_proxy_mode': campusProxyMode,
+      },
+      'privacy': {
+        'analytics_enabled': analyticsEnabled,
       },
       'language': {
         'code': langCode,
@@ -289,6 +406,53 @@ class AppSettingsService {
       }
     }
 
+    // 2.1 作业提醒模式
+    if (updates.containsKey('homework_reminder_mode')) {
+      final raw = updates['homework_reminder_mode']?.toString().trim() ?? '';
+      final mode = _normalizeHomeworkReminderMode(raw);
+      if (mode != null) {
+        if (actions?.setHomeworkReminderMode != null) {
+          await actions!.setHomeworkReminderMode!(mode);
+        } else {
+          await prefs.setString(homeworkReminderModeKey, mode);
+          await prefs.setBool(homeworkRepeatEnabledKey, mode == 'repeat');
+        }
+        updatedEntries['homework_reminder_mode'] = mode;
+        notices.add('作业提醒模式已设置为: ${_homeworkModeLabel(mode)}');
+      } else if (raw.isNotEmpty) {
+        notices.add('不支持的作业提醒模式: $raw');
+      }
+    }
+
+    // 2.2 作业重复提醒间隔（分钟）
+    if (updates.containsKey('homework_repeat_interval_minutes')) {
+      final raw = updates['homework_repeat_interval_minutes'];
+      if (raw is num) {
+        final clamped = raw.toInt().clamp(5, 1440);
+        if (actions?.setHomeworkRepeatIntervalMinutes != null) {
+          await actions!.setHomeworkRepeatIntervalMinutes!(clamped);
+        } else {
+          await prefs.setInt(homeworkRepeatIntervalKey, clamped);
+        }
+        updatedEntries['homework_repeat_interval_minutes'] = clamped;
+        notices.add('作业重复提醒间隔已设置为: $clamped分钟');
+      }
+    }
+
+    // 2.3 作业截止后是否继续提醒
+    if (updates.containsKey('homework_remind_after_due')) {
+      final raw = updates['homework_remind_after_due'];
+      if (raw is bool) {
+        if (actions?.setHomeworkRemindAfterDue != null) {
+          await actions!.setHomeworkRemindAfterDue!(raw);
+        } else {
+          await prefs.setBool(homeworkRemindAfterDueKey, raw);
+        }
+        updatedEntries['homework_remind_after_due'] = raw;
+        notices.add('作业截止后继续提醒已${raw ? "开启" : "关闭"}');
+      }
+    }
+
     // 3. 图书馆座位提前提醒分钟数
     if (updates.containsKey('library_reminder_minutes')) {
       final raw = updates['library_reminder_minutes'];
@@ -352,6 +516,65 @@ class AppSettingsService {
         }
         updatedEntries['timetable_auto_sync'] = raw;
         notices.add('课表自动同步已${raw ? "开启" : "关闭"}');
+      }
+    }
+
+    // 6.1 课表周视图显示下课时间
+    if (updates.containsKey('timetable_show_end_time')) {
+      final raw = updates['timetable_show_end_time'];
+      if (raw is bool) {
+        if (actions?.setTimetableShowEndTime != null) {
+          await actions!.setTimetableShowEndTime!(raw);
+        } else {
+          await prefs.setBool(timetableShowEndTimeKey, raw);
+        }
+        updatedEntries['timetable_show_end_time'] = raw;
+        notices.add('课表显示下课时间已${raw ? "开启" : "关闭"}');
+      }
+    }
+
+    // 6.2 课表日历订阅开关
+    if (updates.containsKey('timetable_subscription_enabled')) {
+      final raw = updates['timetable_subscription_enabled'];
+      if (raw is bool) {
+        if (actions?.setTimetableSubscriptionEnabled != null) {
+          await actions!.setTimetableSubscriptionEnabled!(raw);
+        } else {
+          await prefs.setBool(timetableSubscriptionEnabledKey, raw);
+        }
+        updatedEntries['timetable_subscription_enabled'] = raw;
+        notices.add('课表日历订阅已${raw ? "开启" : "关闭"}');
+      }
+    }
+
+    // 6.3 校园网络代理模式
+    if (updates.containsKey('campus_proxy_mode')) {
+      final raw = updates['campus_proxy_mode']?.toString().trim() ?? '';
+      final mode = _normalizeCampusProxyMode(raw);
+      if (mode != null) {
+        if (actions?.setCampusProxyMode != null) {
+          await actions!.setCampusProxyMode!(mode);
+        } else {
+          await prefs.setString(CampusProxyModeNotifier.storageKey, mode);
+        }
+        updatedEntries['campus_proxy_mode'] = mode;
+        notices.add('校园网络代理模式已设置为: ${_campusProxyModeLabel(mode)}');
+      } else if (raw.isNotEmpty) {
+        notices.add('不支持的代理模式: $raw');
+      }
+    }
+
+    // 6.4 匿名活跃统计开关
+    if (updates.containsKey('analytics_enabled')) {
+      final raw = updates['analytics_enabled'];
+      if (raw is bool) {
+        if (actions?.setAnalyticsEnabled != null) {
+          await actions!.setAnalyticsEnabled!(raw);
+        } else {
+          await prefs.setBool(AnalyticsService.enabledKey, raw);
+        }
+        updatedEntries['analytics_enabled'] = raw;
+        notices.add('匿名统计已${raw ? "开启" : "关闭"}');
       }
     }
 
@@ -534,6 +757,64 @@ class AppSettingsService {
     }
     return closest;
   }
+
+  String? _normalizeHomeworkReminderMode(String input) {
+    final lower = input.trim().toLowerCase();
+    switch (lower) {
+      case 'follow_course':
+      case 'followcourse':
+      case '跟随上课':
+      case '跟课':
+        return 'follow_course';
+      case 'repeat':
+      case '持续提醒':
+      case '重复提醒':
+      case '重复':
+        return 'repeat';
+      case 'once':
+      case '仅通知一次':
+      case '仅一次':
+      case '单次':
+        return 'once';
+      default:
+        return null;
+    }
+  }
+
+  String _homeworkModeLabel(String mode) => switch (mode) {
+        'follow_course' => '跟随上课时间 (follow_course)',
+        'repeat' => '持续重复提醒 (repeat)',
+        'once' => '仅通知一次 (once)',
+        _ => mode,
+      };
+
+  String? _normalizeCampusProxyMode(String input) {
+    final lower = input.trim().toLowerCase();
+    switch (lower) {
+      case 'auto':
+      case '自动':
+      case '自动切换':
+        return 'auto';
+      case 'direct':
+      case '直连':
+      case '校园网直连':
+        return 'direct';
+      case 'webvpn':
+      case 'vpn':
+      case '校外':
+      case 'webvpn代理':
+        return 'webvpn';
+      default:
+        return null;
+    }
+  }
+
+  String _campusProxyModeLabel(String mode) => switch (mode) {
+        'auto' => '自动 (auto)',
+        'direct' => '直连 (direct)',
+        'webvpn' => 'WebVPN (webvpn)',
+        _ => mode,
+      };
 
   String? _normalizeLanguageCode(String input) {
     final lower = input.trim().toLowerCase();
