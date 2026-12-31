@@ -16,6 +16,7 @@ class GeneralSettingsBackupContributor extends BackupContributor {
         'languageCode',
         'courseReminderMinutes',
         'homeworkReminderHours',
+        'homeworkReminderMode',
         'homeworkRepeatEnabled',
         'homeworkRepeatIntervalMinutes',
         'homeworkRemindAfterDue',
@@ -37,6 +38,10 @@ class GeneralSettingsBackupContributor extends BackupContributor {
         prefs.getInt('course_reminder_minutes') ?? 0;
     settings['homeworkReminderHours'] =
         prefs.getDouble('homework_reminder_hours') ?? 0;
+    final storedHwMode = prefs.getString('homework_reminder_mode');
+    if (storedHwMode != null && storedHwMode.isNotEmpty) {
+      settings['homeworkReminderMode'] = storedHwMode;
+    }
     settings['homeworkRepeatEnabled'] =
         prefs.getBool('homework_repeat_enabled') ?? false;
     settings['homeworkRepeatIntervalMinutes'] =
@@ -73,6 +78,13 @@ class GeneralSettingsBackupContributor extends BackupContributor {
         prefs, 'course_reminder_minutes', settings, 'courseReminderMinutes');
     await BackupStorageUtils.writeDouble(
         prefs, 'homework_reminder_hours', settings, 'homeworkReminderHours');
+    if (settings.containsKey('homeworkReminderMode')) {
+      final mode =
+          BackupStorageUtils.asStringOrNull(settings['homeworkReminderMode']);
+      if (mode == 'follow_course' || mode == 'repeat' || mode == 'once') {
+        await prefs.setString('homework_reminder_mode', mode!);
+      }
+    }
     await BackupStorageUtils.writeBool(
         prefs, 'homework_repeat_enabled', settings, 'homeworkRepeatEnabled');
     await BackupStorageUtils.writeInt(

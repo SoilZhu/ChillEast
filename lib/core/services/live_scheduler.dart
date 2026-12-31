@@ -17,10 +17,10 @@ final liveSchedulerProvider = Provider<LiveScheduler>((ref) {
   );
 });
 
-/// 一次“课前/预约前倒计时”窗口：[start - leadMin, start)。
+/// 一次“课前/考试前/预约前/截止前倒计时”窗口：[start - leadMin, start)。
 class LiveWindow {
   final int id;
-  final String kind; // 'course' | 'library'
+  final String kind; // 'course' | 'library' | 'exam' | 'homework'
   final String name;
   final String location;
   final DateTime start;
@@ -62,12 +62,14 @@ class LiveScheduler {
   final CourseLiveService _courseLiveService;
   final FlymeLiveService _flymeLiveService;
 
-  /// Feature-layer hook for collecting upcoming course & library countdown windows.
+  /// Feature-layer hook for collecting upcoming course, exam, homework & library countdown windows.
   /// Wired at app startup so `core/services/` stays independent of `features/`.
   static Future<List<LiveWindow>> Function(
     DateTime now,
     int reminderMin,
     int libMin,
+    double hwHours,
+    String hwMode,
   )? windowCollector;
 
   static const MethodChannel _alarmChannel = MethodChannel('live_alarm');
@@ -77,6 +79,19 @@ class LiveScheduler {
   static const String _kFlymeLive = 'flyme_live_enabled';
   static const String _kReminder = 'course_reminder_minutes';
   static const String _kLibReminder = 'library_reminder_minutes';
+  static const String _kHwReminder = 'homework_reminder_hours';
+  static const String _kHwMode = 'homework_reminder_mode';
+  static const String _kHwRepeatEnabled = 'homework_repeat_enabled';
+
+  String _resolveHwMode(SharedPreferences prefs) {
+    final stored = prefs.getString(_kHwMode);
+    if (stored == 'follow_course' || stored == 'repeat' || stored == 'once') {
+      return stored!;
+    }
+    return (prefs.getBool(_kHwRepeatEnabled) ?? false)
+        ? 'repeat'
+        : 'follow_course';
+  }
 
   Future<AppLocalizations> getL10n() => _getL10n();
 
@@ -129,7 +144,10 @@ class LiveScheduler {
     final now = DateTime.now();
     final reminderMin = prefs.getInt(_kReminder) ?? 0;
     final libMin = prefs.getInt(_kLibReminder) ?? 0;
-    final windows = await _computeWindows(now, reminderMin, libMin);
+    final hwHours = prefs.getDouble(_kHwReminder) ?? 0;
+    final hwMode = _resolveHwMode(prefs);
+    final windows =
+        await _computeWindows(now, reminderMin, libMin, hwHours, hwMode);
 
     if (channel == null) {
       // 双双关闭：清原生闹钟 + 撤掉窗口期附近可能残留的卡
@@ -175,15 +193,19 @@ class LiveScheduler {
       String? channel = channelOverride;
       int reminderMin = 0;
       int libMin = 0;
+      double hwHours = 0;
+      String hwMode = 'follow_course';
       if (channel == null || windowsOverride == null) {
         final prefs = await SharedPreferences.getInstance();
         channel ??= _channelOf(prefs);
         reminderMin = prefs.getInt(_kReminder) ?? 0;
         libMin = prefs.getInt(_kLibReminder) ?? 0;
+        hwHours = prefs.getDouble(_kHwReminder) ?? 0;
+        hwMode = _resolveHwMode(prefs);
       }
       if (channel == null) return;
-      final windows =
-          windowsOverride ?? await _computeWindows(now, reminderMin, libMin);
+      final windows = windowsOverride ??
+          await _computeWindows(now, reminderMin, libMin, hwHours, hwMode);
       for (final w in windows) {
         if (!w.windowStart.isAfter(now) && now.isBefore(w.start)) {
           await _fireNow(w, channel, now);
@@ -216,10 +238,12 @@ class LiveScheduler {
     DateTime now,
     int reminderMin,
     int libMin,
+    double hwHours,
+    String hwMode,
   ) async {
     final collector = windowCollector;
     if (collector == null) return [];
-    return collector(now, reminderMin, libMin);
+    return collector(now, reminderMin, libMin, hwHours, hwMode);
   }
 
   /// 单个窗口的原生闹钟事件：发卡 + 数个更新点 + 到点撤卡（更新点至多 6 个）。
@@ -282,15 +306,17 @@ class LiveScheduler {
     final mm = w.start.minute.toString().padLeft(2, '0');
     final l10n = await _getL10n();
 
+    final title = w.location.isNotEmpty ? '${w.name} · ${w.location}' : w.name;
+    final capsule = w.location.isNotEmpty ? w.location : w.name;
+
     if (w.kind == 'library') {
-      final title = '${w.name} · ${w.location}';
       final text = l10n.liveMinutesRemainingSeat(remaining);
       if (channel == 'flyme') {
         await _flymeLiveService.upsert(
           id: w.id,
           title: title,
           text: text,
-          capsuleText: w.location,
+          capsuleText: capsule,
           timeText: l10n.liveSeatStartingTime('$hh:$mm'),
           whenMs: w.start.millisecondsSinceEpoch,
         );
@@ -299,21 +325,74 @@ class LiveScheduler {
           id: w.id,
           title: title,
           text: text,
-          shortText: w.location,
+          shortText: capsule,
+          progress: w.leadMin - remaining,
+          total: w.leadMin,
+          whenMs: w.start.millisecondsSinceEpoch,
+        );
+      }
+    } else if (w.kind == 'exam') {
+      final text = l10n.liveMinutesRemainingExam(remaining);
+      if (channel == 'flyme') {
+        await _flymeLiveService.upsert(
+          id: w.id,
+          title: title,
+          text: text,
+          capsuleText: capsule,
+          timeText: l10n.liveExamStartingTime('$hh:$mm'),
+          whenMs: w.start.millisecondsSinceEpoch,
+        );
+      } else {
+        await _courseLiveService.upsert(
+          id: w.id,
+          title: title,
+          text: text,
+          shortText: capsule,
+          progress: w.leadMin - remaining,
+          total: w.leadMin,
+          whenMs: w.start.millisecondsSinceEpoch,
+        );
+      }
+    } else if (w.kind == 'homework') {
+      final String timeLabel;
+      if (remaining < 60) {
+        timeLabel = l10n.minutesCount(remaining);
+      } else {
+        final h = remaining ~/ 60;
+        final m = remaining % 60;
+        timeLabel = m == 0
+            ? l10n.hoursCount('$h')
+            : '${l10n.hoursCount('$h')}${l10n.minutesCount(m)}';
+      }
+      final text = l10n.homeworkDueIn(timeLabel);
+      if (channel == 'flyme') {
+        await _flymeLiveService.upsert(
+          id: w.id,
+          title: title,
+          text: text,
+          capsuleText: capsule,
+          timeText: l10n.liveHomeworkDueTime('$hh:$mm'),
+          whenMs: w.start.millisecondsSinceEpoch,
+        );
+      } else {
+        await _courseLiveService.upsert(
+          id: w.id,
+          title: title,
+          text: text,
+          shortText: capsule,
           progress: w.leadMin - remaining,
           total: w.leadMin,
           whenMs: w.start.millisecondsSinceEpoch,
         );
       }
     } else {
-      final title = '${w.name} · ${w.location}';
       final text = l10n.liveMinutesRemainingClass(remaining);
       if (channel == 'flyme') {
         await _flymeLiveService.upsert(
           id: w.id,
           title: title,
           text: text,
-          capsuleText: w.location,
+          capsuleText: capsule,
           timeText: l10n.liveClassStartingTime('$hh:$mm'),
           whenMs: w.start.millisecondsSinceEpoch,
         );
@@ -322,7 +401,7 @@ class LiveScheduler {
           id: w.id,
           title: title,
           text: text,
-          shortText: w.location,
+          shortText: capsule,
           progress: w.leadMin - remaining,
           total: w.leadMin,
           whenMs: w.start.millisecondsSinceEpoch,

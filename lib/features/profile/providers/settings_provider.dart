@@ -6,10 +6,31 @@ import '../../../core/services/live_scheduler.dart';
 import '../../../core/services/notification_service.dart';
 import 'profile_hooks.dart';
 
+/// 作业提醒模式
+enum HomeworkReminderMode {
+  followCourse('follow_course'),
+  repeat('repeat'),
+  once('once');
+
+  const HomeworkReminderMode(this.storageValue);
+  final String storageValue;
+
+  static HomeworkReminderMode resolve({
+    required String? storedMode,
+    required bool legacyRepeatEnabled,
+  }) {
+    for (final mode in values) {
+      if (mode.storageValue == storedMode) return mode;
+    }
+    return legacyRepeatEnabled ? repeat : followCourse;
+  }
+}
+
 class SettingsState {
   final int reminderMinutes; // 0: 不通知, 5, 10, 20, 30, 40, 50, 60
   final double homeworkReminderHours; // 0: 不通知, 0.5, 1, 2, 6, 12, 24, 48
-  final bool homeworkRepeatEnabled; // 是否在完成前重复提醒
+  final HomeworkReminderMode homeworkReminderMode; // 跟随上课 / 持续提醒 / 仅通知一次
+  final bool homeworkRepeatEnabled; // 是否在完成前重复提醒（兼容旧版本字段）
   final int homeworkRepeatIntervalMinutes; // 重复提醒间隔（分钟，默认 60）
   final bool homeworkRemindAfterDue; // 截止后是否继续提醒（最多24小时）
   final int libraryReminderMinutes; // 0: 不通知, 5, 10, 20, 30, 40, 50, 60
@@ -25,6 +46,7 @@ class SettingsState {
   SettingsState({
     required this.reminderMinutes,
     required this.homeworkReminderHours,
+    this.homeworkReminderMode = HomeworkReminderMode.followCourse,
     this.homeworkRepeatEnabled = false,
     this.homeworkRepeatIntervalMinutes = 60,
     this.homeworkRemindAfterDue = false,
@@ -42,6 +64,7 @@ class SettingsState {
   SettingsState copyWith({
     int? reminderMinutes,
     double? homeworkReminderHours,
+    HomeworkReminderMode? homeworkReminderMode,
     bool? homeworkRepeatEnabled,
     int? homeworkRepeatIntervalMinutes,
     bool? homeworkRemindAfterDue,
@@ -59,6 +82,7 @@ class SettingsState {
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
       homeworkReminderHours:
           homeworkReminderHours ?? this.homeworkReminderHours,
+      homeworkReminderMode: homeworkReminderMode ?? this.homeworkReminderMode,
       homeworkRepeatEnabled:
           homeworkRepeatEnabled ?? this.homeworkRepeatEnabled,
       homeworkRepeatIntervalMinutes:
@@ -95,6 +119,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
   int _settingsRevision = 0;
   static const String _reminderKey = 'course_reminder_minutes';
   static const String _hwReminderKey = 'homework_reminder_hours';
+  static const String _hwReminderModeKey = 'homework_reminder_mode';
   static const String _hwRepeatEnabledKey = 'homework_repeat_enabled';
   static const String _hwRepeatIntervalKey = 'homework_repeat_interval_minutes';
   static const String _hwRemindAfterDueKey = 'homework_remind_after_due';
@@ -133,6 +158,10 @@ class SettingsNotifier extends Notifier<SettingsState> {
     final minutes = prefs.getInt(_reminderKey) ?? 0;
     final hwHours = prefs.getDouble(_hwReminderKey) ?? 0;
     final hwRepeatEnabled = prefs.getBool(_hwRepeatEnabledKey) ?? false;
+    final hwMode = HomeworkReminderMode.resolve(
+      storedMode: prefs.getString(_hwReminderModeKey),
+      legacyRepeatEnabled: hwRepeatEnabled,
+    );
     final hwRepeatInterval = prefs.getInt(_hwRepeatIntervalKey) ?? 60;
     final hwRemindAfterDue = prefs.getBool(_hwRemindAfterDueKey) ?? false;
     final libMinutes = prefs.getInt(_libraryReminderKey) ?? 0;
@@ -151,7 +180,8 @@ class SettingsNotifier extends Notifier<SettingsState> {
     state = state.copyWith(
       reminderMinutes: minutes,
       homeworkReminderHours: hwHours,
-      homeworkRepeatEnabled: hwRepeatEnabled,
+      homeworkReminderMode: hwMode,
+      homeworkRepeatEnabled: hwMode == HomeworkReminderMode.repeat,
       homeworkRepeatIntervalMinutes: hwRepeatInterval,
       homeworkRemindAfterDue: hwRemindAfterDue,
       libraryReminderMinutes: libMinutes,
@@ -194,14 +224,25 @@ class SettingsNotifier extends Notifier<SettingsState> {
     _markCloudBackupDirty();
   }
 
-  Future<void> setHomeworkRepeatEnabled(bool enabled) async {
+  Future<void> setHomeworkReminderMode(HomeworkReminderMode mode) async {
     _settingsRevision++;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_hwRepeatEnabledKey, enabled);
-    state = state.copyWith(homeworkRepeatEnabled: enabled);
+    await prefs.setString(_hwReminderModeKey, mode.storageValue);
+    final repeatEnabled = mode == HomeworkReminderMode.repeat;
+    await prefs.setBool(_hwRepeatEnabledKey, repeatEnabled);
+    state = state.copyWith(
+      homeworkReminderMode: mode,
+      homeworkRepeatEnabled: repeatEnabled,
+    );
 
     await rescheduleNotifications();
     _markCloudBackupDirty();
+  }
+
+  Future<void> setHomeworkRepeatEnabled(bool enabled) async {
+    await setHomeworkReminderMode(
+      enabled ? HomeworkReminderMode.repeat : HomeworkReminderMode.once,
+    );
   }
 
   Future<void> setHomeworkRepeatIntervalMinutes(int minutes) async {

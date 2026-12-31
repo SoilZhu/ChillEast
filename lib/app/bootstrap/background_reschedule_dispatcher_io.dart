@@ -40,6 +40,16 @@ void rescheduleCallbackDispatcher() {
         final reminderMinutes = prefs.getInt('course_reminder_minutes') ?? 0;
         final hwHours = prefs.getDouble('homework_reminder_hours') ?? 0;
         final libMinutes = prefs.getInt('library_reminder_minutes') ?? 0;
+        final liveOn = (prefs.getBool('course_live_enabled') ?? false) ||
+            (prefs.getBool('flyme_live_enabled') ?? false);
+        final hwRepeatEnabled =
+            prefs.getBool('homework_repeat_enabled') ?? false;
+        final storedHwMode = prefs.getString('homework_reminder_mode');
+        final hwMode = (storedHwMode == 'follow_course' ||
+                storedHwMode == 'repeat' ||
+                storedHwMode == 'once')
+            ? storedHwMode!
+            : (hwRepeatEnabled ? 'repeat' : 'follow_course');
 
         if (reminderMinutes <= 0 && hwHours <= 0 && libMinutes <= 0) {
           return Future.value(true);
@@ -49,8 +59,8 @@ void rescheduleCallbackDispatcher() {
         await NotificationService().cancelAll();
         var allSucceeded = true;
 
-        // 课程
-        if (reminderMinutes > 0) {
+        // 课程 & 考试（开启实时通知时跳过传统通知）
+        if (reminderMinutes > 0 && !liveOn) {
           try {
             final storage = TimetableStorage();
             final has = await storage.hasLocalTimetable();
@@ -82,13 +92,12 @@ void rescheduleCallbackDispatcher() {
         }
 
         // 作业
-        if (hwHours > 0) {
+        if (hwHours > 0 && !(hwMode == 'follow_course' && liveOn)) {
           try {
             final hwStorage = HomeworkStorage();
             final list = await hwStorage.readHomeworkList();
             if (list.isNotEmpty) {
-              final hwRepeatEnabled =
-                  prefs.getBool('homework_repeat_enabled') ?? false;
+              final isRepeat = hwMode == 'repeat';
               final hwRepeatInterval =
                   prefs.getInt('homework_repeat_interval_minutes') ?? 60;
               final hwRemindAfterDue =
@@ -96,9 +105,10 @@ void rescheduleCallbackDispatcher() {
               await NotificationService().scheduleHomeworkReminders(
                 list,
                 hwHours,
-                repeatEnabled: hwRepeatEnabled,
+                repeatEnabled: isRepeat,
                 repeatIntervalMinutes: hwRepeatInterval,
-                remindAfterDue: hwRemindAfterDue,
+                remindAfterDue: isRepeat ? hwRemindAfterDue : false,
+                useCourseChannel: hwMode == 'follow_course',
               );
             }
           } catch (e) {
@@ -108,7 +118,7 @@ void rescheduleCallbackDispatcher() {
         }
 
         // 图书馆
-        if (libMinutes > 0) {
+        if (libMinutes > 0 && !liveOn) {
           try {
             final reserves = await LibraryStorage.getCachedReserves();
             if (reserves.isNotEmpty) {

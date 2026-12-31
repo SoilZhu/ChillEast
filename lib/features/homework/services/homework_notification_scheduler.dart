@@ -26,16 +26,27 @@ extension HomeworkNotificationScheduler on NotificationService {
   /// [repeatEnabled]: 是否在完成前重复提醒
   /// [repeatIntervalMinutes]: 重复提醒间隔（分钟）
   /// [remindAfterDue]: 截止后是否继续提醒
+  /// [useCourseChannel]: 是否复用课程提醒通道（跟随上课设置时使用）
   Future<void> scheduleHomeworkReminders(
     List<HomeworkModel> homeworks,
     double advanceHours, {
     bool repeatEnabled = false,
     int repeatIntervalMinutes = 60,
     bool remindAfterDue = false,
+    bool useCourseChannel = false,
   }) async {
     if (advanceHours <= 0) return;
 
     final l10n = await getL10n();
+    final channelId = useCourseChannel
+        ? 'course_reminder_channel'
+        : 'homework_reminder_channel';
+    final channelName = useCourseChannel
+        ? l10n.classReminderChannelName
+        : l10n.homeworkReminderChannelName;
+    final channelDesc = useCourseChannel
+        ? l10n.classReminderChannelDesc
+        : l10n.homeworkReminderChannelDesc;
     final now = DateTime.now();
     final prefs = await SharedPreferences.getInstance();
     int scheduledCount = 0;
@@ -104,9 +115,9 @@ extension HomeworkNotificationScheduler on NotificationService {
               body,
               NotificationDetails(
                 android: AndroidNotificationDetails(
-                  'homework_reminder_channel',
-                  l10n.homeworkReminderChannelName,
-                  channelDescription: l10n.homeworkReminderChannelDesc,
+                  channelId,
+                  channelName,
+                  channelDescription: channelDesc,
                   importance: Importance.max,
                   priority: Priority.high,
                 ),
@@ -148,9 +159,9 @@ extension HomeworkNotificationScheduler on NotificationService {
           scheduledDate: tz.TZDateTime.from(reminderTime, tz.local),
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
-              'homework_reminder_channel',
-              l10n.homeworkReminderChannelName,
-              channelDescription: l10n.homeworkReminderChannelDesc,
+              channelId,
+              channelName,
+              channelDescription: channelDesc,
               importance: Importance.max,
               priority: Priority.high,
               showWhen: true,

@@ -1,4 +1,6 @@
 import '../../core/services/live_scheduler.dart';
+import '../../features/exam/services/exam_storage.dart';
+import '../../features/homework/services/homework_storage.dart';
 import '../../features/library/services/library_storage.dart';
 import 'package:chilleast_core/chilleast_core.dart';
 import '../../features/timetable/services/timetable_storage.dart';
@@ -10,6 +12,8 @@ Future<List<LiveWindow>> collectLiveWindows(
   DateTime now,
   int reminderMin,
   int libMin,
+  double hwHours,
+  String hwMode,
 ) async {
   final windows = <LiveWindow>[];
   final horizon = now.add(const Duration(days: 7));
@@ -34,6 +38,60 @@ Future<List<LiveWindow>> collectLiveWindows(
               past,
             ));
           }
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (reminderMin > 0) {
+    try {
+      final exams = await ExamStorage().readExamList();
+      for (final exam in exams) {
+        final start = exam.time;
+        if (start == null) continue;
+        final ws = start.subtract(Duration(minutes: reminderMin));
+        if (start.isBefore(past) || ws.isAfter(horizon)) continue;
+        final id = 83000000 +
+            ((exam.id.hashCode ^ start.millisecondsSinceEpoch) & 0x7fffffff) %
+                1000000;
+        final location = (exam.location != null && exam.location!.isNotEmpty)
+            ? exam.location!
+            : exam.courseName;
+        windows.add(LiveWindow(
+          id: id,
+          kind: 'exam',
+          name: exam.title,
+          location: location,
+          start: start,
+          leadMin: reminderMin,
+        ));
+      }
+    } catch (_) {}
+  }
+
+  if (hwHours > 0 && hwMode == 'follow_course') {
+    try {
+      final homeworks = await HomeworkStorage().readHomeworkList();
+      final leadMin = (hwHours * 60).round();
+      if (leadMin > 0) {
+        for (final hw in homeworks) {
+          if (hw.status != HomeworkStatus.pending || hw.endTime == null) {
+            continue;
+          }
+          final start = hw.endTime!;
+          final ws = start.subtract(Duration(minutes: leadMin));
+          if (start.isBefore(past) || ws.isAfter(horizon)) continue;
+          final id = 84000000 +
+              ((hw.id.hashCode ^ start.millisecondsSinceEpoch) & 0x7fffffff) %
+                  1000000;
+          windows.add(LiveWindow(
+            id: id,
+            kind: 'homework',
+            name: hw.title,
+            location: hw.courseName,
+            start: start,
+            leadMin: leadMin,
+          ));
         }
       }
     } catch (_) {}

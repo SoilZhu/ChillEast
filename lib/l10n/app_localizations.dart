@@ -1154,13 +1154,13 @@ abstract class AppLocalizations {
   /// No description provided for @courseReminder.
   ///
   /// In zh, this message translates to:
-  /// **'上课提醒'**
+  /// **'上课与考试提醒'**
   String get courseReminder;
 
   /// No description provided for @courseReminderTime.
   ///
   /// In zh, this message translates to:
-  /// **'上课提醒时间'**
+  /// **'上课与考试提醒时间'**
   String get courseReminderTime;
 
   /// No description provided for @homeworkReminder.
@@ -1174,6 +1174,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'作业提醒时间'**
   String get homeworkReminderTime;
+
+  /// No description provided for @homeworkReminderMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒方式'**
+  String get homeworkReminderMode;
+
+  /// No description provided for @homeworkReminderModeFollowCourse.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随上课'**
+  String get homeworkReminderModeFollowCourse;
+
+  /// No description provided for @homeworkReminderModeFollowCourseDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'与上课提醒方式保持一致（含实时活动/实况通知）'**
+  String get homeworkReminderModeFollowCourseDesc;
+
+  /// No description provided for @homeworkReminderModeRepeat.
+  ///
+  /// In zh, this message translates to:
+  /// **'持续提醒'**
+  String get homeworkReminderModeRepeat;
+
+  /// No description provided for @homeworkReminderModeRepeatDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'未完成前按设定频率重复提醒'**
+  String get homeworkReminderModeRepeatDesc;
+
+  /// No description provided for @homeworkReminderModeOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅通知一次'**
+  String get homeworkReminderModeOnce;
+
+  /// No description provided for @homeworkReminderModeOnceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在设定时间发送一次普通提醒'**
+  String get homeworkReminderModeOnceDesc;
 
   /// No description provided for @homeworkRepeatReminder.
   ///
@@ -4826,6 +4868,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{time}开始'**
   String liveSeatStartingTime(String time);
+
+  /// No description provided for @liveMinutesRemainingExam.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {minutes} 分钟考试'**
+  String liveMinutesRemainingExam(int minutes);
+
+  /// No description provided for @liveExamStartingTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time}开考'**
+  String liveExamStartingTime(String time);
+
+  /// No description provided for @liveHomeworkDueTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time}截止'**
+  String liveHomeworkDueTime(String time);
 
   /// No description provided for @aiApiKeyNotConfigured.
   ///

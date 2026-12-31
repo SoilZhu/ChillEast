@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/widgets/brand_switch.dart';
@@ -169,7 +168,7 @@ void showNotificationDurationPicker<T>(
                         ? const Icon(Icons.check, color: Color(0xFF09C489))
                         : null,
                     onTap: () async {
-                      sheetContext.pop();
+                      Navigator.of(sheetContext).pop();
                       try {
                         await onSelected(opt.value);
                         if (!context.mounted) return;

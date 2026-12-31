@@ -538,16 +538,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gradeFailed => 'Failed';
 
   @override
-  String get courseReminder => 'Class Reminder';
+  String get courseReminder => 'Class & Exam Reminder';
 
   @override
-  String get courseReminderTime => 'Class Reminder Time';
+  String get courseReminderTime => 'Class & Exam Reminder Time';
 
   @override
   String get homeworkReminder => 'Homework Due Reminder';
 
   @override
   String get homeworkReminderTime => 'Homework Reminder Time';
+
+  @override
+  String get homeworkReminderMode => 'Reminder Mode';
+
+  @override
+  String get homeworkReminderModeFollowCourse => 'Follow Class';
+
+  @override
+  String get homeworkReminderModeFollowCourseDesc =>
+      'Match class reminder behavior (including Live Updates / Live Notifications)';
+
+  @override
+  String get homeworkReminderModeRepeat => 'Repeat Reminder';
+
+  @override
+  String get homeworkReminderModeRepeatDesc =>
+      'Keep reminding periodically until completed';
+
+  @override
+  String get homeworkReminderModeOnce => 'Notify Once';
+
+  @override
+  String get homeworkReminderModeOnceDesc =>
+      'Send a single standard reminder at the set time';
 
   @override
   String get homeworkRepeatReminder => 'Continuous Homework Reminders';
@@ -2604,6 +2628,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String liveSeatStartingTime(String time) {
     return 'Starts $time';
+  }
+
+  @override
+  String liveMinutesRemainingExam(int minutes) {
+    return '$minutes mins until exam';
+  }
+
+  @override
+  String liveExamStartingTime(String time) {
+    return 'Exam $time';
+  }
+
+  @override
+  String liveHomeworkDueTime(String time) {
+    return 'Due $time';
   }
 
   @override

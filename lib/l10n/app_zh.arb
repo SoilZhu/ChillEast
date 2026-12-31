@@ -273,10 +273,17 @@
   "normalExam": "正常考试",
   "gradeExcellent": "优秀",
   "gradeFailed": "不及格",
-  "courseReminder": "上课提醒",
-  "courseReminderTime": "上课提醒时间",
+  "courseReminder": "上课与考试提醒",
+  "courseReminderTime": "上课与考试提醒时间",
   "homeworkReminder": "作业截止提醒",
   "homeworkReminderTime": "作业提醒时间",
+  "homeworkReminderMode": "提醒方式",
+  "homeworkReminderModeFollowCourse": "跟随上课",
+  "homeworkReminderModeFollowCourseDesc": "与上课提醒方式保持一致（含实时活动/实况通知）",
+  "homeworkReminderModeRepeat": "持续提醒",
+  "homeworkReminderModeRepeatDesc": "未完成前按设定频率重复提醒",
+  "homeworkReminderModeOnce": "仅通知一次",
+  "homeworkReminderModeOnceDesc": "仅在设定时间发送一次普通提醒",
   "homeworkRepeatReminder": "作业持续提醒",
   "homeworkRepeatReminderDesc": "未完成前定期再次提醒",
   "homeworkRepeatInterval": "提醒频率",
@@ -1506,6 +1513,30 @@
   },
   "liveSeatStartingTime": "{time}开始",
   "@liveSeatStartingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveMinutesRemainingExam": "还有 {minutes} 分钟考试",
+  "@liveMinutesRemainingExam": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "liveExamStartingTime": "{time}开考",
+  "@liveExamStartingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveHomeworkDueTime": "{time}截止",
+  "@liveHomeworkDueTime": {
     "placeholders": {
       "time": {
         "type": "String"

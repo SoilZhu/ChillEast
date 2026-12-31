@@ -541,6 +541,27 @@ class AppLocalizationsYue extends AppLocalizations {
   String get homeworkReminderTime => '功课提醒时间';
 
   @override
+  String get homeworkReminderMode => '提醒方式';
+
+  @override
+  String get homeworkReminderModeFollowCourse => '跟随上课';
+
+  @override
+  String get homeworkReminderModeFollowCourseDesc => '与上课提醒方式保持一致（含实时活动/实况通知）';
+
+  @override
+  String get homeworkReminderModeRepeat => '持续提醒';
+
+  @override
+  String get homeworkReminderModeRepeatDesc => '未完成前按设定频率重复提醒';
+
+  @override
+  String get homeworkReminderModeOnce => '仅通知一次';
+
+  @override
+  String get homeworkReminderModeOnceDesc => '仅在设定时间发送一次普通提醒';
+
+  @override
   String get homeworkRepeatReminder => '作业持续提醒';
 
   @override
@@ -2525,6 +2546,21 @@ class AppLocalizationsYue extends AppLocalizations {
   @override
   String liveSeatStartingTime(String time) {
     return '$time开始用位';
+  }
+
+  @override
+  String liveMinutesRemainingExam(int minutes) {
+    return '还有 $minutes 分钟考试';
+  }
+
+  @override
+  String liveExamStartingTime(String time) {
+    return '$time开考';
+  }
+
+  @override
+  String liveHomeworkDueTime(String time) {
+    return '$time截止';
   }
 
   @override
