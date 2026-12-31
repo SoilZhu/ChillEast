@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/core/ai/ai_provider.dart';
+import 'package:ChillEast/core/ai/models/ai_attachment.dart';
 import 'package:ChillEast/core/state/locale_provider.dart';
 import 'package:ChillEast/features/home/screens/main_scaffold.dart';
 import 'package:ChillEast/features/home/widgets/ai_response_card.dart';
@@ -139,18 +140,18 @@ void main() {
       await tester.tap(aiBtnFinder);
       await tester.pump(const Duration(milliseconds: 300));
 
-      // 验证图片按钮与发送按钮均已渲染
-      final imageBtnFinder = find.byIcon(Icons.image_outlined);
+      // 验证附件按钮与发送按钮均已渲染
+      final attachBtnFinder = find.byIcon(Icons.add_circle_outline_rounded);
       final sendBtnFinder = find.byIcon(Icons.arrow_upward_rounded);
 
-      expect(imageBtnFinder, findsOneWidget);
+      expect(attachBtnFinder, findsOneWidget);
       expect(sendBtnFinder, findsOneWidget);
 
-      // 验证图片按钮位于发送键左侧
-      final imagePos = tester.getCenter(imageBtnFinder);
+      // 验证附件按钮位于发送键左侧
+      final attachPos = tester.getCenter(attachBtnFinder);
       final sendPos = tester.getCenter(sendBtnFinder);
-      expect(imagePos.dx, lessThan(sendPos.dx));
-      expect((imagePos.dy - sendPos.dy).abs(), lessThan(5.0));
+      expect(attachPos.dx, lessThan(sendPos.dx));
+      expect((attachPos.dy - sendPos.dy).abs(), lessThan(5.0));
 
       // 验证点击之后先不展示卡片，而是直接暴露快捷提问按钮
       expect(find.byType(AiResponseCard), findsNothing);
@@ -197,6 +198,54 @@ void main() {
 
       // 确保组件内的延迟定时器跑完
       await tester.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('clicking quick prompt sends bubble text together with draft attachments', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          localeProvider.overrideWith(() => LocaleNotifier(const Locale('zh'))),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(aiAssistantProvider.notifier).state = AiAssistantState(
+        apiKey: 'test-key',
+      );
+
+      // 预置草稿附件（模拟外部分享或手动选择多文件）
+      container.read(aiAssistantProvider.notifier).addDraftAttachments([
+        AiAttachment.fromLocalFile(
+          path: sampleImage.path,
+          name: 'test_image.png',
+          sizeBytes: 12,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            locale: Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: AiQuickPromptsList(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('今天有什么课？'));
+      await tester.pump();
+
+      final aiState = container.read(aiAssistantProvider);
+      expect(aiState.draftAttachments, isEmpty);
+      expect(aiState.displayMessages.length, 1);
+      final msg = aiState.displayMessages.first;
+      expect(msg.text, '今天有什么课？');
+      expect(msg.attachments.length, 1);
+      expect(msg.attachments.first.path, sampleImage.path);
     });
   });
 }

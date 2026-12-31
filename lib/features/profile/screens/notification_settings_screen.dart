@@ -34,6 +34,21 @@ class NotificationSettingsScreen extends ConsumerWidget {
       (label: l10n.notifHoursBefore('48'), value: 48.0),
     ];
 
+    final homeworkModes = [
+      (
+        label: l10n.homeworkReminderModeFollowCourse,
+        value: HomeworkReminderMode.followCourse,
+      ),
+      (
+        label: l10n.homeworkReminderModeRepeat,
+        value: HomeworkReminderMode.repeat,
+      ),
+      (
+        label: l10n.homeworkReminderModeOnce,
+        value: HomeworkReminderMode.once,
+      ),
+    ];
+
     final homeworkRepeatIntervals = [
       (label: l10n.notifMinutesInterval(15), value: 15),
       (label: l10n.notifMinutesInterval(30), value: 30),
@@ -111,21 +126,32 @@ class NotificationSettingsScreen extends ConsumerWidget {
             ),
           ),
           if (settings.homeworkReminderHours > 0) ...[
-            NotificationSwitchItem(
-              icon: Icons.repeat_rounded,
-              title: l10n.homeworkRepeatReminder,
-              subtitle: l10n.homeworkRepeatReminderDesc,
-              value: settings.homeworkRepeatEnabled,
-              onChanged: (val) async {
-                if (val) {
-                  await ensureNotificationPermissionsIfNeeded(ref);
-                }
-                await ref
-                    .read(settingsProvider.notifier)
-                    .setHomeworkRepeatEnabled(val);
+            NotificationSettingItem(
+              icon: Icons.tune_rounded,
+              title: l10n.homeworkReminderMode,
+              subtitle: switch (settings.homeworkReminderMode) {
+                HomeworkReminderMode.followCourse =>
+                  l10n.homeworkReminderModeFollowCourse,
+                HomeworkReminderMode.repeat =>
+                  l10n.homeworkReminderModeRepeat,
+                HomeworkReminderMode.once => l10n.homeworkReminderModeOnce,
               },
+              indent: 16,
+              onTap: () => showNotificationDurationPicker<HomeworkReminderMode>(
+                context,
+                title: l10n.homeworkReminderMode,
+                options: homeworkModes,
+                currentValue: settings.homeworkReminderMode,
+                onSelected: (mode) async {
+                  await ensureNotificationPermissionsIfNeeded(ref);
+                  await ref
+                      .read(settingsProvider.notifier)
+                      .setHomeworkReminderMode(mode);
+                },
+              ),
             ),
-            if (settings.homeworkRepeatEnabled) ...[
+            if (settings.homeworkReminderMode ==
+                HomeworkReminderMode.repeat) ...[
               NotificationSettingItem(
                 icon: Icons.timer_outlined,
                 title: l10n.homeworkRepeatInterval,
@@ -135,7 +161,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                       orElse: () => homeworkRepeatIntervals[2],
                     )
                     .label,
-                indent: 16,
+                indent: 32,
                 onTap: () => showNotificationDurationPicker<int>(
                   context,
                   title: l10n.homeworkRepeatIntervalTime,
@@ -153,7 +179,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 title: l10n.homeworkRemindAfterDue,
                 subtitle: l10n.homeworkRemindAfterDueDesc,
                 value: settings.homeworkRemindAfterDue,
-                indent: 16,
+                indent: 32,
                 onChanged: (val) async {
                   await ref
                       .read(settingsProvider.notifier)

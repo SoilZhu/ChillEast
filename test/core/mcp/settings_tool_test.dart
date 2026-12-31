@@ -46,11 +46,18 @@ void main() {
       expect(props.containsKey('action'), isTrue);
       expect(props.containsKey('course_reminder_minutes'), isTrue);
       expect(props.containsKey('homework_reminder_hours'), isTrue);
+      expect(props.containsKey('homework_reminder_mode'), isTrue);
+      expect(props.containsKey('homework_repeat_interval_minutes'), isTrue);
+      expect(props.containsKey('homework_remind_after_due'), isTrue);
       expect(props.containsKey('library_reminder_minutes'), isTrue);
       expect(props.containsKey('course_live_enabled'), isTrue);
       expect(props.containsKey('flyme_live_enabled'), isTrue);
       expect(props.containsKey('timetable_auto_sync'), isTrue);
+      expect(props.containsKey('timetable_show_end_time'), isTrue);
+      expect(props.containsKey('timetable_subscription_enabled'), isTrue);
       expect(props.containsKey('cloud_backup_auto_sync'), isTrue);
+      expect(props.containsKey('campus_proxy_mode'), isTrue);
+      expect(props.containsKey('analytics_enabled'), isTrue);
       expect(props.containsKey('manual_first_week_monday'), isTrue);
       expect(props.containsKey('language'), isTrue);
       expect(props.containsKey('ai_api_url'), isTrue);
@@ -77,6 +84,8 @@ void main() {
       expect(text, contains('"notifications"'));
       expect(text, contains('"timetable"'));
       expect(text, contains('"sync"'));
+      expect(text, contains('"network"'));
+      expect(text, contains('"privacy"'));
       expect(text, contains('"language"'));
       expect(text, contains('"ai"'));
     });
@@ -256,6 +265,54 @@ void main() {
       expect(result.isError, isTrue);
       expect(result.content.first.text, contains('更新设置失败'));
       expect(result.content.first.text, contains('无法解析开学第一周周一日期'));
+    });
+
+    test('Action update configures homework mode, interval, and remind after due', () async {
+      final tool = SettingsTool.create();
+
+      final result = await tool.execute({
+        'action': 'update',
+        'homework_reminder_mode': '持续提醒',
+        'homework_repeat_interval_minutes': 45,
+        'homework_remind_after_due': true,
+      });
+
+      expect(result.isError, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(AppSettingsService.homeworkReminderModeKey),
+          equals('repeat'));
+      expect(prefs.getBool(AppSettingsService.homeworkRepeatEnabledKey),
+          isTrue);
+      expect(prefs.getInt(AppSettingsService.homeworkRepeatIntervalKey),
+          equals(45));
+      expect(prefs.getBool(AppSettingsService.homeworkRemindAfterDueKey),
+          isTrue);
+    });
+
+    test('Action update configures timetable display, subscription, proxy, and analytics', () async {
+      final tool = SettingsTool.create();
+
+      final result = await tool.execute({
+        'action': 'update',
+        'timetable_show_end_time': true,
+        'timetable_subscription_enabled': true,
+        'campus_proxy_mode': 'WebVPN',
+        'analytics_enabled': true,
+      });
+
+      expect(result.isError, isFalse);
+      final text = result.content.first.text;
+      expect(text, contains('课表显示下课时间已开启'));
+      expect(text, contains('课表日历订阅已开启'));
+      expect(text, contains('webvpn'));
+      expect(text, contains('匿名统计已开启'));
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(AppSettingsService.timetableShowEndTimeKey), isTrue);
+      expect(prefs.getBool(AppSettingsService.timetableSubscriptionEnabledKey),
+          isTrue);
+      expect(prefs.getString('campus_proxy_mode'), equals('webvpn'));
+      expect(prefs.getBool('local_analytics_enabled'), isTrue);
     });
   });
 }

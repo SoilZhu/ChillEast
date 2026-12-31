@@ -80,39 +80,45 @@ abstract final class HomeWidgetConstants {
     'campus_notice': '📢',
   };
 
-  /// 功能配色（与外观设置 _masterPool 一致，原生侧为矢量图标着色）。
+  /// 功能配色（与外观设置 _masterPool 一致，原生侧为矢量图标着色，按板块统一配色）。
   static const Map<String, int> functionColors = {
+    // groupPayment (Payment Blue)
+    'payment_code': 0xFF1677FF,
+    'recharge': 0xFF1677FF,
+    'ele_recharge': 0xFF1677FF,
+    'hot_water': 0xFF1677FF,
+    // groupStudy (Lime 700)
+    'library': 0xFFAFB42B,
+    'empty_classroom': 0xFFAFB42B,
+    'score': 0xFFAFB42B,
+    'exam': 0xFFAFB42B,
+    'jwxt': 0xFFAFB42B,
+    'email_apply': 0xFFAFB42B,
+    'borrowing_records': 0xFFAFB42B,
+    'teaching_eval': 0xFFAFB42B,
+    // groupLife (Brand Primary)
+    'repairs': 0xFF09C489,
+    'leave': 0xFF09C489,
+    'questionnaire': 0xFF09C489,
     'sunshine': 0xFF09C489,
-    'ehall': 0xFF1E88E5,
-    'info_portal': 0xFF1976D2,
-    'borrowing_records': 0xFF8D6E63,
-    'questionnaire': 0xFF3476E6,
-    'leave': 0xFF009688,
-    'payment_code': 0xFF00C853,
-    'recharge': 0xFFFF9800,
-    'library': 0xFF795548,
-    'empty_classroom': 0xFF9C27B0,
-    'xgxt': 0xFF3476E6,
-    'jwxt': 0xFF009688,
-    'email_apply': 0xFF5C6BC0,
-    'deepseek': 0xFFE53935,
-    'repairs': 0xFF607D8B,
-    'gym': 0xFFE91E63,
-    'physical_test': 0xFFFF5722,
-    'teaching_eval': 0xFF00BCD4,
-    'score': 0xFFE63476,
-    'exam': 0xFF5C6BC0,
-    'vpn': 0xFF607D8B,
-    'campus_card': 0xFF008268,
-    'keychain': 0xFF1976D2,
-    'ele_recharge': 0xFFFFEB3B,
-    'hot_water': 0xFF00BCD4,
-    'bus': 0xFF34E676,
-    'cs_bus': 0xFF2196F3,
-    'campus_bus_route': 0xFF00A86B,
-    'dormitory': 0xFF5C6BC0,
-    'semester_report': 0xFF303F9F,
-    'campus_notice': 0xFF00897B,
+    'dormitory': 0xFF09C489,
+    'semester_report': 0xFF09C489,
+    'campus_notice': 0xFF09C489,
+    'ehall': 0xFF09C489,
+    // groupTravel (Teal 700)
+    'bus': 0xFF00796B,
+    'cs_bus': 0xFF00796B,
+    'campus_bus_route': 0xFF00796B,
+    // groupTools (Pink 700)
+    'vpn': 0xFFC2185B,
+    'deepseek': 0xFFC2185B,
+    // groupMiniApps (Amber 700)
+    'xgxt': 0xFFFFA000,
+    'gym': 0xFFFFA000,
+    'campus_card': 0xFFFFA000,
+    'keychain': 0xFFFFA000,
+    'physical_test': 0xFFFFA000,
+    'info_portal': 0xFFFFA000,
   };
 
   /// 课程配色（与应用内 CourseColorUtils 同一色板，保证小组件与课表日程页同色）。

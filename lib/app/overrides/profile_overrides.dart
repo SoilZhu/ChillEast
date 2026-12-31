@@ -4,6 +4,7 @@ import '../../core/contracts/backup_contracts.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/cloudisk/services/cloud_backup_manager.dart';
+import '../../features/deepseek/providers/deepseek_provider.dart';
 import '../../features/exam/providers/exam_provider.dart';
 import '../../features/exam/services/exam_notification_scheduler.dart';
 import '../../features/exam/services/exam_storage.dart';
@@ -13,8 +14,10 @@ import '../../features/homework/services/homework_storage.dart';
 import '../../features/library/services/library_notification_scheduler.dart';
 import '../../features/library/services/library_storage.dart';
 import '../../features/profile/providers/profile_hooks.dart';
+import '../../features/profile/providers/settings_provider.dart';
 import '../../features/profile/services/backup_export_service.dart';
 import 'package:chilleast_core/chilleast_core.dart';
+import '../../features/timetable/providers/timetable_settings_provider.dart';
 import '../../features/timetable/providers/timetable_status_provider.dart';
 import '../../features/timetable/services/course_notification_scheduler.dart';
 import '../../features/timetable/services/course_reminder_storage.dart';
@@ -120,7 +123,9 @@ List<Override> buildProfileOverrides() {
         },
         // 2. 考试提醒
         (notificationService, settings) async {
-          if (settings.reminderMinutes <= 0) return;
+          final liveOn =
+              settings.courseLiveEnabled || settings.flymeLiveEnabled;
+          if (liveOn || settings.reminderMinutes <= 0) return;
           final exams = await ExamStorage().readExamList();
           if (exams.isEmpty) return;
           await notificationService.scheduleExamReminders(
@@ -130,14 +135,22 @@ List<Override> buildProfileOverrides() {
         },
         // 3. 作业提醒
         (notificationService, settings) async {
+          if (settings.homeworkReminderHours <= 0) return;
+          final liveOn =
+              settings.courseLiveEnabled || settings.flymeLiveEnabled;
+          final mode = settings.homeworkReminderMode;
+          if (mode == HomeworkReminderMode.followCourse && liveOn) return;
+
           final homeworks = await HomeworkStorage().readHomeworkList();
           if (homeworks.isEmpty) return;
+          final isRepeat = mode == HomeworkReminderMode.repeat;
           await notificationService.scheduleHomeworkReminders(
             homeworks,
             settings.homeworkReminderHours,
-            repeatEnabled: settings.homeworkRepeatEnabled,
+            repeatEnabled: isRepeat,
             repeatIntervalMinutes: settings.homeworkRepeatIntervalMinutes,
-            remindAfterDue: settings.homeworkRemindAfterDue,
+            remindAfterDue: isRepeat ? settings.homeworkRemindAfterDue : false,
+            useCourseChannel: mode == HomeworkReminderMode.followCourse,
           );
         },
         // 4. 图书馆预约提醒
@@ -162,6 +175,8 @@ List<Override> buildProfileOverrides() {
         (r, _) => r.read(electricityCacheProvider.notifier).refresh(),
         (r, _) => r.read(campusCardCacheProvider.notifier).refresh(),
         (r, _) => r.read(timetableStatusProvider.notifier).refresh(),
+        (r, _) => r.read(timetableDisplaySettingsProvider.notifier).reload(),
+        (r, _) => r.read(deepSeekConversationPrefsProvider.notifier).reload(),
       ];
     }),
     profileLoginSheetBuilderProvider.overrideWith(

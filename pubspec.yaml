@@ -1,7 +1,7 @@
 name: ChillEast
 description: 自在东湖 - 校园服务 App
 publish_to: 'none'
-version: 1.2.12+29
+version: 1.2.13+30
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -14,7 +14,7 @@ dependencies:
   chilleast_core:
     git:
       url: https://github.com/SoilZhu/chilleast_core.git
-      ref: 4b6ae607b7515031c5ba6ff894435a4128630ff7
+      ref: 4181dc5cccda422c0b6b9e560daef8a0ec35af58
   
   # UI & Icons
   flutter_svg: ^2.0.9
@@ -50,6 +50,8 @@ dependencies:
   share_plus: ^7.2.1
   file_picker: ^8.0.0
   permission_handler: ^11.1.0
+  archive: ^4.0.9
+  xml: ^6.6.1
   
   # Utils
   intl: ^0.20.2

@@ -1154,13 +1154,13 @@ abstract class AppLocalizations {
   /// No description provided for @courseReminder.
   ///
   /// In zh, this message translates to:
-  /// **'上课提醒'**
+  /// **'上课与考试提醒'**
   String get courseReminder;
 
   /// No description provided for @courseReminderTime.
   ///
   /// In zh, this message translates to:
-  /// **'上课提醒时间'**
+  /// **'上课与考试提醒时间'**
   String get courseReminderTime;
 
   /// No description provided for @homeworkReminder.
@@ -1174,6 +1174,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'作业提醒时间'**
   String get homeworkReminderTime;
+
+  /// No description provided for @homeworkReminderMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒方式'**
+  String get homeworkReminderMode;
+
+  /// No description provided for @homeworkReminderModeFollowCourse.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随上课'**
+  String get homeworkReminderModeFollowCourse;
+
+  /// No description provided for @homeworkReminderModeFollowCourseDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'与上课提醒方式保持一致（含实时活动/实况通知）'**
+  String get homeworkReminderModeFollowCourseDesc;
+
+  /// No description provided for @homeworkReminderModeRepeat.
+  ///
+  /// In zh, this message translates to:
+  /// **'持续提醒'**
+  String get homeworkReminderModeRepeat;
+
+  /// No description provided for @homeworkReminderModeRepeatDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'未完成前按设定频率重复提醒'**
+  String get homeworkReminderModeRepeatDesc;
+
+  /// No description provided for @homeworkReminderModeOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅通知一次'**
+  String get homeworkReminderModeOnce;
+
+  /// No description provided for @homeworkReminderModeOnceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在设定时间发送一次普通提醒'**
+  String get homeworkReminderModeOnceDesc;
 
   /// No description provided for @homeworkRepeatReminder.
   ///
@@ -4827,6 +4869,24 @@ abstract class AppLocalizations {
   /// **'{time}开始'**
   String liveSeatStartingTime(String time);
 
+  /// No description provided for @liveMinutesRemainingExam.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {minutes} 分钟考试'**
+  String liveMinutesRemainingExam(int minutes);
+
+  /// No description provided for @liveExamStartingTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time}开考'**
+  String liveExamStartingTime(String time);
+
+  /// No description provided for @liveHomeworkDueTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'{time}截止'**
+  String liveHomeworkDueTime(String time);
+
   /// No description provided for @aiApiKeyNotConfigured.
   ///
   /// In zh, this message translates to:
@@ -6818,6 +6878,186 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'点击设置宿舍'**
   String get widgetTapToBindDormitory;
+
+  /// No description provided for @teachingEvalOpenWeb.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页版'**
+  String get teachingEvalOpenWeb;
+
+  /// No description provided for @teachingEvalTabPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待评价'**
+  String get teachingEvalTabPending;
+
+  /// No description provided for @teachingEvalTabCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已评价'**
+  String get teachingEvalTabCompleted;
+
+  /// No description provided for @teachingEvalNoTasks.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无教学评价任务'**
+  String get teachingEvalNoTasks;
+
+  /// No description provided for @teachingEvalAllDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部课程已评价完成'**
+  String get teachingEvalAllDone;
+
+  /// No description provided for @teachingEvalNoCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无已评价记录'**
+  String get teachingEvalNoCompleted;
+
+  /// No description provided for @teachingEvalNotStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'该课程评价尚未开放'**
+  String get teachingEvalNotStarted;
+
+  /// No description provided for @teachingEvalClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'该课程评价已截止'**
+  String get teachingEvalClosed;
+
+  /// No description provided for @teachingEvalStartNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始评价（{count} 门可评）'**
+  String teachingEvalStartNow(int count);
+
+  /// No description provided for @teachingEvalStatusDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已评价'**
+  String get teachingEvalStatusDone;
+
+  /// No description provided for @teachingEvalStatusUpcoming.
+  ///
+  /// In zh, this message translates to:
+  /// **'未开放'**
+  String get teachingEvalStatusUpcoming;
+
+  /// No description provided for @teachingEvalStatusClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已截止'**
+  String get teachingEvalStatusClosed;
+
+  /// No description provided for @teachingEvalStatusOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'可评价'**
+  String get teachingEvalStatusOpen;
+
+  /// No description provided for @teachingEvalPresetTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷填写'**
+  String get teachingEvalPresetTitle;
+
+  /// No description provided for @teachingEvalCurrentScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前总分'**
+  String get teachingEvalCurrentScore;
+
+  /// No description provided for @teachingEvalProgressLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已答 {answered}/{total} · 队列剩余 {remaining} 门'**
+  String teachingEvalProgressLabel(int answered, int total, int remaining);
+
+  /// No description provided for @teachingEvalReasonTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'评价理由'**
+  String get teachingEvalReasonTitle;
+
+  /// No description provided for @teachingEvalReasonHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前总分处于需要说明理由的区间，请简述评价原因'**
+  String get teachingEvalReasonHint;
+
+  /// No description provided for @teachingEvalReasonPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入简短评价理由'**
+  String get teachingEvalReasonPlaceholder;
+
+  /// No description provided for @teachingEvalReasonRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写评价理由后再提交'**
+  String get teachingEvalReasonRequired;
+
+  /// No description provided for @teachingEvalSuggestionPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入课程或教师建议，也可点选下方快捷标签'**
+  String get teachingEvalSuggestionPlaceholder;
+
+  /// No description provided for @teachingEvalIncompleteChoice.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有必答评分题未选择'**
+  String get teachingEvalIncompleteChoice;
+
+  /// No description provided for @teachingEvalIncompleteText.
+  ///
+  /// In zh, this message translates to:
+  /// **'建议题至少需要填写 {min} 个字'**
+  String teachingEvalIncompleteText(int min);
+
+  /// No description provided for @teachingEvalSubmitConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认提交评价'**
+  String get teachingEvalSubmitConfirmTitle;
+
+  /// No description provided for @teachingEvalSubmitConfirmFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'评价内容一经提交无法修改，是否确认提交？'**
+  String get teachingEvalSubmitConfirmFallback;
+
+  /// No description provided for @teachingEvalSubmitAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交评价'**
+  String get teachingEvalSubmitAction;
+
+  /// No description provided for @teachingEvalSubmitAndNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交并评价下一门'**
+  String get teachingEvalSubmitAndNext;
+
+  /// No description provided for @teachingEvalSubmittedNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'已提交，正在进入：{course}'**
+  String teachingEvalSubmittedNext(String course);
+
+  /// No description provided for @teachingEvalSubmittedAllDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交成功，可评课程已全部完成'**
+  String get teachingEvalSubmittedAllDone;
+
+  /// No description provided for @teachingEvalUnsupportedType.
+  ///
+  /// In zh, this message translates to:
+  /// **'该问卷包含暂未支持的题型，请使用网页版完成'**
+  String get teachingEvalUnsupportedType;
 }
 
 class _AppLocalizationsDelegate

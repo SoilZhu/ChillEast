@@ -90,7 +90,6 @@ class AppConstants {
 
   // 长沙公交查询
   static const String changshaBusUrl = 'https://xlcxweb.busrise.cn/h5/mycs/#/';
-  static const String schoolBusUrl = 'https://bus.jingzhixx.com/h5/';
   static const String lecturesUrl =
       'https://hd.chaoxing.com/hd/?marketId=18614&fidEnc=a915b52ee0aa18ad';
 

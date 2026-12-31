@@ -10,7 +10,8 @@ class FeedSorter {
     'feed_repair',
     'feed_ehall_order',
     'feed_questionnaire',
-    'feed_balance',
+    'feed_electricity',
+    'feed_campus_card',
   ];
 
   static const List<String> baselineWithoutQuick = [
@@ -21,7 +22,8 @@ class FeedSorter {
     'feed_repair',
     'feed_ehall_order',
     'feed_questionnaire',
-    'feed_balance',
+    'feed_electricity',
+    'feed_campus_card',
   ];
 
   /// 根据自动排序规则计算信息流项 ID 列表
@@ -43,7 +45,7 @@ class FeedSorter {
     if (hasLeaveP1) boosted.add(const MapEntry('feed_leave', 1));
     if (hasAgendaP2) boosted.add(const MapEntry('feed_agenda', 2));
     if (hasHomeworkP3) boosted.add(const MapEntry('feed_homework', 3));
-    if (hasBalanceP4) boosted.add(const MapEntry('feed_balance', 4));
+    if (hasBalanceP4) boosted.add(const MapEntry('feed_electricity', 4));
 
     boosted.sort((a, b) => a.value.compareTo(b.value));
     final boostedIds = boosted.map((e) => e.key).toList();

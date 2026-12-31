@@ -103,7 +103,15 @@ const List<FunctionGroup> functionGroups = [
       ids: ['payment_code', 'recharge', 'ele_recharge', 'hot_water']),
   FunctionGroup(
       titleKey: 'groupStudy',
-      ids: ['library', 'empty_classroom', 'score', 'exam', 'jwxt', 'email_apply']),
+      ids: [
+        'library',
+        'empty_classroom',
+        'score',
+        'exam',
+        'jwxt',
+        'teaching_eval',
+        'email_apply',
+      ]),
   FunctionGroup(
       titleKey: 'groupLife',
       ids: [
@@ -121,7 +129,6 @@ const List<FunctionGroup> functionGroups = [
   FunctionGroup(titleKey: 'groupTools', ids: ['vpn', 'deepseek']),
   FunctionGroup(titleKey: 'groupMiniApps', ids: [
     'xgxt',
-    'teaching_eval',
     'gym',
     'campus_card',
     'keychain',

@@ -21,6 +21,7 @@ import '../../features/library/screens/library_room_screen.dart';
 import '../../features/library/screens/library_seat_screen.dart';
 import '../../features/notice/screens/notice_detail_screen.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
+import '../../features/notice/screens/notice_sender_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
 import '../../features/profile/widgets/legal_document_view.dart';
 import '../../features/questionnaire/models/questionnaire_models.dart';
@@ -300,6 +301,21 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           child: const ScannerScreen(),
         ),
+      ),
+      GoRoute(
+        path: '/notice_sender',
+        name: 'notice_sender',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) {
+          final args = state.extra as ({String groupKey, String senderName});
+          return buildSlideHorizontalPage(
+            key: state.pageKey,
+            child: NoticeSenderScreen(
+              groupKey: args.groupKey,
+              fallbackSenderName: args.senderName,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/notice_detail',

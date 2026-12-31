@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/ai/ai_provider.dart';
+import '../../../core/ai/models/ai_attachment.dart';
 import '../../../core/contracts/settings_contracts.dart';
 import '../../../core/services/hitokoto_service.dart';
 import '../../../core/services/home_widget_service.dart';
+import '../../../core/services/share_intent_service.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/state/widget_action_provider.dart';
@@ -47,10 +50,12 @@ class MainLifecycleCoordinator {
   /// and delayed update check.
   void init() {
     _initHitokoto();
+    ShareIntentService.setSharedAttachmentsListener(_handleIncomingAttachments);
 
     // 桌面小组件点进来时，取原生暂存的动作并路由；同时检查开始引导更新
     WidgetsBinding.instance.addPostFrameCallback((_) {
       consumeWidgetAction();
+      _consumeInitialSharedAttachments();
       checkOnboardingGuide();
     });
 
@@ -62,6 +67,11 @@ class MainLifecycleCoordinator {
     });
   }
 
+  /// Releases platform listeners when [MainScaffold] disposes.
+  void dispose() {
+    ShareIntentService.setSharedAttachmentsListener(null);
+  }
+
   /// Handles foreground/background lifecycle transitions.
   void handleAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
@@ -70,10 +80,24 @@ class MainLifecycleCoordinator {
       // 从桌面小组件点进来时（App 活着走 onNewIntent），这里取走暂存动作并路由；
       // 冷启动路径仍由 initState 的 postFrame 消费。
       consumeWidgetAction();
+      _consumeInitialSharedAttachments();
     } else if (state == AppLifecycleState.paused) {
       // 当应用切入后台时，若有未同步的离线修改，立刻触发一次同步
       ref.read(homeSyncCloudBackupProvider)?.call();
     }
+  }
+
+  Future<void> _consumeInitialSharedAttachments() async {
+    final items = await ShareIntentService.consumeInitialSharedAttachments();
+    if (items.isNotEmpty) {
+      _handleIncomingAttachments(items);
+    }
+  }
+
+  void _handleIncomingAttachments(List<AiAttachment> items) {
+    if (!isMounted() || items.isEmpty) return;
+    ref.read(aiAssistantProvider.notifier).addDraftAttachments(items);
+    ref.read(aiOverlayOpenProvider.notifier).setOpen(true);
   }
 
   void _maybePullCloudBackupOnResume() {

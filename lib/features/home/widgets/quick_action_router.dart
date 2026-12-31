@@ -131,16 +131,7 @@ Future<void> openFunctionById(
       );
       break;
     case 'teaching_eval':
-      requireLogin(
-        '/webview',
-        extra: {
-          'title': context.l10n.funcTeachingEval,
-          'url': AppConstants.teachingEvalUrl,
-          'showAppBar': false,
-          'showWebBack': false,
-          'appBarColor': Colors.white,
-        },
-      );
+      requireLogin('/teaching_eval');
       break;
     case 'score':
       requireLogin('/score');
@@ -220,13 +211,6 @@ Future<void> openFunctionById(
       }
       break;
     case 'bus':
-      if (kIsWeb) {
-        await launchUrl(
-          Uri.parse(AppConstants.schoolBusUrl),
-          mode: LaunchMode.externalApplication,
-        );
-        break;
-      }
       navigate('/bus');
       break;
     case 'campus_bus_route':

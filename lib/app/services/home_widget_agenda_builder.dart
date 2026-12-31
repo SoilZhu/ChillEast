@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/services/home_widget_service.dart';
 import 'package:chilleast_core/chilleast_core.dart';
+import '../../features/exam/services/exam_storage.dart';
 import '../../features/homework/services/homework_storage.dart';
 import '../../features/timetable/services/timetable_storage.dart';
 import '../../features/timetable/utils/course_color_utils.dart';
@@ -80,8 +81,34 @@ class HomeWidgetAgendaBuilder {
         '${two(end.hour)}:${two(end.minute)}';
   }
 
-  /// 组装日程数据（作业在前、课程在后，默认展示全部未发生日程，
-  /// [maxItems] 仅作兜底上限，避免极端数据撑爆小组件）。
+  /// 筛选预览日期的未过期本学期（或手动添加）考试，按开始时间升序排序。
+  static List<ExamScheduleModel> filterDayExams(
+    List<ExamScheduleModel> all,
+    DateTime previewDate, {
+    DateTime? firstWeekMonday,
+    DateTime? referenceTime,
+  }) {
+    final ref = referenceTime ?? DateTime.now();
+    final result = all.where((e) {
+      if (ExamStorage.isExamExpired(e, ref)) return false;
+      final isCurrent = e.isCurrentSemester(
+            firstWeekMonday: firstWeekMonday,
+            referenceTime: ref,
+          ) ||
+          e.isManual;
+      if (!isCurrent) return false;
+      final t = e.time;
+      if (t == null) return false;
+      return t.year == previewDate.year &&
+          t.month == previewDate.month &&
+          t.day == previewDate.day;
+    }).toList()
+      ..sort((a, b) => a.time!.compareTo(b.time!));
+    return result;
+  }
+
+  /// 组装日程数据（按开始/截止时间升序混排，同刻优先级：考试 > 作业 > 课程；
+  /// 异常节次课程兜底排最后，[maxItems] 仅作兜底上限，避免极端数据撑爆小组件）。
   static Map<String, dynamic> buildAgendaMap({
     required String title,
     required String dateLine,
@@ -89,33 +116,76 @@ class HomeWidgetAgendaBuilder {
     required String emptyText,
     required List<HomeworkModel> dayHomework,
     required List<CourseModel> dayCourses,
+    List<ExamScheduleModel> dayExams = const [],
     required String deadlinePrefix,
     required String noDeadline,
     DateTime? targetDate,
     int maxItems = 20,
   }) {
-    final items = <Map<String, dynamic>>[];
-    for (final h in dayHomework) {
-      if (items.length >= maxItems) break;
+    const fallbackMinutes = 24 * 60;
+    final entries = <({
+      int sortMinutes,
+      int priority,
+      int orderIndex,
+      Map<String, dynamic> item,
+    })>[];
+
+    for (int i = 0; i < dayExams.length; i++) {
+      final e = dayExams[i];
+      final t = e.time;
+      final timeStr = t != null
+          ? '${t.hour.toString().padLeft(2, '0')}:'
+              '${t.minute.toString().padLeft(2, '0')}'
+          : '';
+      final rawTitle = e.title.trim();
+      final course = e.courseName.trim();
+      final displayTitle = course.isNotEmpty
+          ? (rawTitle.isNotEmpty && rawTitle != course
+              ? '$course · $rawTitle'
+              : course)
+          : rawTitle;
+      entries.add((
+        sortMinutes: t != null ? t.hour * 60 + t.minute : fallbackMinutes,
+        priority: 0,
+        orderIndex: i,
+        item: {
+          'kind': 'exam',
+          'title': displayTitle,
+          'room': e.location?.trim() ?? '',
+          'sub': timeStr,
+          'color': HomeWidgetService.examAccent,
+          'endTimeMs': t?.millisecondsSinceEpoch ?? 0,
+        },
+      ));
+    }
+
+    for (int i = 0; i < dayHomework.length; i++) {
+      final h = dayHomework[i];
       final end = h.endTime;
       final time = end != null
           ? '${end.hour.toString().padLeft(2, '0')}:'
               '${end.minute.toString().padLeft(2, '0')}'
           : noDeadline;
       final course = h.courseName.trim();
-      items.add({
-        'kind': 'homework',
-        'title': h.title,
-        'sub': course.isEmpty
-            ? '$deadlinePrefix $time'
-            : '$course · $deadlinePrefix $time',
-        'room': '',
-        'color': HomeWidgetService.homeworkAccent,
-        'endTimeMs': end?.millisecondsSinceEpoch ?? 0,
-      });
+      entries.add((
+        sortMinutes: end != null ? end.hour * 60 + end.minute : fallbackMinutes,
+        priority: 1,
+        orderIndex: i,
+        item: {
+          'kind': 'homework',
+          'title': h.title,
+          'sub': course.isEmpty
+              ? '$deadlinePrefix $time'
+              : '$course · $deadlinePrefix $time',
+          'room': '',
+          'color': HomeWidgetService.homeworkAccent,
+          'endTimeMs': end?.millisecondsSinceEpoch ?? 0,
+        },
+      ));
     }
-    for (final c in dayCourses) {
-      if (items.length >= maxItems) break;
+
+    for (int i = 0; i < dayCourses.length; i++) {
+      final c = dayCourses[i];
       // 小组件三行样式：标题课程名 / `@教室` / 副文本`时间段, 老师`
       final room = c.classroom.trim();
       final teacher = c.teacher.trim();
@@ -123,6 +193,13 @@ class HomeWidgetAgendaBuilder {
         courseTimeRange(c),
         teacher,
       ].where((s) => s.isNotEmpty).join(', ');
+      int sortMinutes = fallbackMinutes;
+      if (c.startPeriod >= 1 && c.startPeriod <= 12) {
+        final startSection = DateCalculator.getSectionTime(c.startPeriod)['start'];
+        if (startSection != null) {
+          sortMinutes = startSection.hour * 60 + startSection.minute;
+        }
+      }
       int endTimeMs = 0;
       if (targetDate != null) {
         final endSection = DateCalculator.getSectionTime(c.endPeriod)['end'];
@@ -137,15 +214,30 @@ class HomeWidgetAgendaBuilder {
           endTimeMs = endDt.millisecondsSinceEpoch;
         }
       }
-      items.add({
-        'kind': 'course',
-        'title': c.name,
-        'room': room,
-        'sub': sub,
-        'color': courseColorFor(c.name),
-        'endTimeMs': endTimeMs,
-      });
+      entries.add((
+        sortMinutes: sortMinutes,
+        priority: 2,
+        orderIndex: i,
+        item: {
+          'kind': 'course',
+          'title': c.name,
+          'room': room,
+          'sub': sub,
+          'color': courseColorFor(c.name),
+          'endTimeMs': endTimeMs,
+        },
+      ));
     }
+
+    entries.sort((a, b) {
+      final byTime = a.sortMinutes.compareTo(b.sortMinutes);
+      if (byTime != 0) return byTime;
+      final byPriority = a.priority.compareTo(b.priority);
+      if (byPriority != 0) return byPriority;
+      return a.orderIndex.compareTo(b.orderIndex);
+    });
+
+    final items = entries.take(maxItems).map((e) => e.item).toList();
     return {
       'title': title,
       'dateLine': dateLine,
@@ -185,6 +277,11 @@ class HomeWidgetAgendaBuilder {
       allHomework = await HomeworkStorage().readHomeworkList();
     } catch (_) {}
 
+    List<ExamScheduleModel> allExams = [];
+    try {
+      allExams = await ExamStorage().readExamList();
+    } catch (_) {}
+
     // 1. 单日传统数据（供老逻辑及顶层字段兼容）
     int currentWeek = 0;
     if (firstWeekMonday != null) {
@@ -199,6 +296,12 @@ class HomeWidgetAgendaBuilder {
           filterFinishedCourses(dayCourses, TimeOfDay.fromDateTime(now));
     }
     final dayHomework = filterDayHomework(allHomework, target);
+    final dayExams = filterDayExams(
+      allExams,
+      target,
+      firstWeekMonday: firstWeekMonday,
+      referenceTime: now,
+    );
 
     final weekdayStr = HomeWidgetService.weekdayName(l10n, target.weekday);
     final singleDateLine = currentWeek > 0
@@ -211,12 +314,13 @@ class HomeWidgetAgendaBuilder {
       emptyText: isTomorrow ? l10n.noCoursesTomorrow : l10n.noCoursesToday,
       dayHomework: dayHomework,
       dayCourses: dayCourses,
+      dayExams: dayExams,
       deadlinePrefix: l10n.deadlinePrefix,
       noDeadline: l10n.noDeadline,
       targetDate: target,
     );
 
-    // 2. 多日结构（未来 7 天全量待办与课程，附带 endTimeMs）
+    // 2. 多日结构（未来 7 天全量待办、考试与课程，附带 endTimeMs）
     String two(int v) => v.toString().padLeft(2, '0');
     final days = <Map<String, dynamic>>[];
 
@@ -230,6 +334,12 @@ class HomeWidgetAgendaBuilder {
       }
       final coursesForDay = filterDayCourses(allCourses, dayDate.weekday, w);
       final homeworkForDay = filterDayHomework(allHomework, dayDate);
+      final examsForDay = filterDayExams(
+        allExams,
+        dayDate,
+        firstWeekMonday: firstWeekMonday,
+        referenceTime: now,
+      );
       final wdStr = HomeWidgetService.weekdayName(l10n, dayDate.weekday);
       final dl = w > 0
           ? '${l10n.weekNumber(w)} $wdStr'
@@ -244,6 +354,7 @@ class HomeWidgetAgendaBuilder {
         emptyText: '',
         dayHomework: homeworkForDay,
         dayCourses: coursesForDay,
+        dayExams: examsForDay,
         deadlinePrefix: l10n.deadlinePrefix,
         noDeadline: l10n.noDeadline,
         targetDate: dayDate,

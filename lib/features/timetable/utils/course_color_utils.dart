@@ -27,6 +27,7 @@ class CourseColorUtils {
   static final Map<String, Color> _assignedColors = {};
   static bool _initialized = false;
   static Future<void>? _initFuture;
+  static VoidCallback? onDirty;
 
   /// 来自 https://materialui.co/colors 的 19 种颜色的 700 色阶
   static const List<MaterialColorItem> materialColorItems = [
@@ -119,6 +120,7 @@ class CourseColorUtils {
         data[entry.key] = entry.value.toARGB32();
       }
       await prefs.setString(_prefsKey, jsonEncode(data));
+      onDirty?.call();
     } catch (_) {}
   }
 

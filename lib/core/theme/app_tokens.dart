@@ -121,6 +121,14 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
 
 /// Static non-context palette constants for catalog metadata (e.g. function icons).
 abstract final class AppPalette {
+  // Function & quick-action group colors (one unified color per section).
+  static const Color groupPayment = Color(0xFF1677FF); // Payment Blue
+  static const Color groupStudy = Color(0xFFAFB42B); // Lime 700
+  static const Color groupLife = Color(0xFF09C489); // Brand Primary
+  static const Color groupTravel = Color(0xFF00796B); // Teal 700
+  static const Color groupTools = Color(0xFFC2185B); // Pink 700
+  static const Color groupMiniApps = Color(0xFFFFA000); // Amber 700
+
   static const Color jwxt = Color(0xFF009688);
   static const Color emailApply = Color(0xFF5C6BC0);
   static const Color deepseek = Color(0xFFE53935);

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/ai/providers/ai_memory_provider.dart';
+import '../../core/ai/services/ai_attachment_store.dart';
 import '../../core/mcp/services/mcp_tool_registry_core.dart';
+import '../../core/mcp/tools/attachment_tool.dart';
 import '../../core/mcp/tools/memory_tool.dart';
 import '../../core/mcp/tools/open_page_tool.dart';
 import '../../core/mcp/tools/settings_tool.dart';
@@ -14,13 +16,16 @@ import 'tools/electricity_tool.dart';
 import 'tools/exam_tool.dart';
 import 'tools/homework_tools.dart';
 import 'tools/hot_water_tool.dart';
+import 'tools/layout_tool.dart';
 import 'tools/leave_tool.dart';
 import 'tools/library_tool.dart';
 import 'tools/notice_tool.dart';
+import 'tools/personal_info_tool.dart';
 import 'tools/questionnaire_tool.dart';
 import 'tools/repair_tool.dart';
 import 'tools/score_tool.dart';
 import 'tools/sunshine_tool.dart';
+import 'tools/sync_tool.dart';
 import 'tools/timetable_rule_tool.dart';
 import 'tools/timetable_tool.dart';
 import 'tools/transaction_tool.dart';
@@ -34,6 +39,7 @@ import '../../features/homework/providers/homework_provider.dart';
 import '../../features/leave/services/leave_service.dart';
 import '../../features/library/providers/library_provider.dart';
 import '../../features/notice/services/notice_service.dart';
+import '../../features/profile/providers/personal_info_provider.dart';
 import '../../features/questionnaire/services/questionnaire_service.dart';
 import '../../features/repairs/services/repair_service.dart';
 import '../../features/score/services/score_service.dart';
@@ -72,6 +78,10 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   final scoreService = ref.watch(scoreServiceProvider);
   final noticeService = ref.watch(noticeServiceProvider);
   final campusNoticeService = ref.watch(campusNoticeServiceProvider);
+  final profileCachedReader = ref.watch(studentProfileCachedReaderProvider);
+  final profileCacheWriter = ref.watch(studentProfileCacheWriterProvider);
+  final profileFetcher = ref.watch(studentProfileFetcherProvider);
+  final attachmentStore = ref.watch(aiAttachmentStoreProvider);
   final campusBusGateway = ref.watch(campusBusGatewayProvider);
   final dormitoryService = ref.watch(dormitoryServiceProvider);
   final hotWaterService = ref.watch(hotWaterServiceProvider);
@@ -251,6 +261,12 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   registry.registerAlias('configure_settings', 'manage_settings');
   registry.registerAlias('query_settings', 'manage_settings');
 
+  // 31.1 界面布局、功能入口与桌面小组件显隐/排序
+  registry.register(LayoutTool.create(ref: ref));
+
+  // 31.2 手动同步数据（云端备份 / 课表刷新）
+  registry.register(SyncTool.create(ref: ref));
+
   // 32. 校园官网公告与学术活动查询
   registry.register(CampusNoticeTool.create(service: campusNoticeService));
 
@@ -269,6 +285,18 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
       .register(ClassroomBorrowSubmitTool.create(service: classroomService));
   registry
       .register(ClassroomBorrowRevokeTool.create(service: classroomService));
+
+  // 37. 个人信息查询（学号、姓名、学院、专业、班级、年级等）
+  registry.register(PersonalInfoTool.create(
+    readCached: profileCachedReader,
+    fetchRemote: profileFetcher,
+    writeCached: profileCacheWriter,
+  ));
+
+  // 38. 会话文档附件（docx / xlsx）按需读取与检索
+  registry.register(AttachmentListTool.create(store: attachmentStore));
+  registry.register(AttachmentReadTool.create(store: attachmentStore));
+  registry.register(AttachmentSearchTool.create(store: attachmentStore));
 
   return registry;
 }

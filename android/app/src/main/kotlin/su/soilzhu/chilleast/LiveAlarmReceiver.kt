@@ -59,23 +59,50 @@ class LiveAlarmReceiver : BroadcastReceiver() {
         val cal = Calendar.getInstance().apply { timeInMillis = startTs }
         val hh = cal.get(Calendar.HOUR_OF_DAY).toString().padStart(2, '0')
         val mm = cal.get(Calendar.MINUTE).toString().padStart(2, '0')
-        if (kind == "library") {
-            val title = "$name · $location"
-            val text = "还有 $remaining 分钟开始 · 请按时签到"
-            val time = "${hh}:${mm}开始"
-            if (channel == "flyme") {
-                FlymeLiveManager.upsert(ctx, liveId, title, text, location, time, startTs)
-            } else {
-                CourseLiveManager.upsert(ctx, liveId, title, text, location, elapsed, leadMin, startTs)
+        val title = if (location.isNotEmpty()) "$name · $location" else name
+        val capsule = if (location.isNotEmpty()) location else name
+        when (kind) {
+            "library" -> {
+                val text = "还有 $remaining 分钟开始 · 请按时签到"
+                val time = "${hh}:${mm}开始"
+                if (channel == "flyme") {
+                    FlymeLiveManager.upsert(ctx, liveId, title, text, capsule, time, startTs)
+                } else {
+                    CourseLiveManager.upsert(ctx, liveId, title, text, capsule, elapsed, leadMin, startTs)
+                }
             }
-        } else {
-            val title = "$name · $location"
-            val text = "还有 $remaining 分钟上课"
-            val time = "${hh}:${mm}开课"
-            if (channel == "flyme") {
-                FlymeLiveManager.upsert(ctx, liveId, title, text, location, time, startTs)
-            } else {
-                CourseLiveManager.upsert(ctx, liveId, title, text, location, elapsed, leadMin, startTs)
+            "exam" -> {
+                val text = "还有 $remaining 分钟考试"
+                val time = "${hh}:${mm}开考"
+                if (channel == "flyme") {
+                    FlymeLiveManager.upsert(ctx, liveId, title, text, capsule, time, startTs)
+                } else {
+                    CourseLiveManager.upsert(ctx, liveId, title, text, capsule, elapsed, leadMin, startTs)
+                }
+            }
+            "homework" -> {
+                val text = if (remaining >= 60) {
+                    val h = remaining / 60
+                    val m = remaining % 60
+                    if (m == 0) "还有 ${h} 小时截止" else "还有 ${h} 小时 ${m} 分钟截止"
+                } else {
+                    "还有 $remaining 分钟截止"
+                }
+                val time = "${hh}:${mm}截止"
+                if (channel == "flyme") {
+                    FlymeLiveManager.upsert(ctx, liveId, title, text, capsule, time, startTs)
+                } else {
+                    CourseLiveManager.upsert(ctx, liveId, title, text, capsule, elapsed, leadMin, startTs)
+                }
+            }
+            else -> {
+                val text = "还有 $remaining 分钟上课"
+                val time = "${hh}:${mm}开课"
+                if (channel == "flyme") {
+                    FlymeLiveManager.upsert(ctx, liveId, title, text, capsule, time, startTs)
+                } else {
+                    CourseLiveManager.upsert(ctx, liveId, title, text, capsule, elapsed, leadMin, startTs)
+                }
             }
         }
     }

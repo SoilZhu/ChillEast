@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../controllers/home_split_navigation.dart';
 import '../models/home_feed_models.dart';
@@ -81,6 +82,8 @@ class HomeLeaveSection extends ConsumerWidget {
 
     return HomeMergedSection(
       title: context.l10n.funcLeave,
+      icon: Icons.event_note_outlined,
+      iconColor: context.appColors.textMuted,
       onMore: () {
         onNavigate('/leave', id: 'leave');
       },
@@ -94,8 +97,6 @@ class HomeLeaveSection extends ConsumerWidget {
         return HomeSectionItem(
           onTap: () => _openLeaveDetail(context, ref, record),
           child: HomeSectionRow(
-            icon: Icons.event_note_outlined,
-            iconColor: const Color(0xFF009688),
             title: title,
             time: record.timeRange,
             status: record.getLocalizedStatus(context),

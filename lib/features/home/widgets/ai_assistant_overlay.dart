@@ -1,10 +1,12 @@
-import '../../../core/platform/local_file_image.dart';
-
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/ai/ai_provider.dart';
+import '../../../core/ai/models/ai_attachment.dart';
+import '../../../core/platform/local_file_image.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import 'ai_response_card.dart';
 
@@ -28,7 +30,6 @@ class AiAssistantOverlay extends ConsumerStatefulWidget {
 class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
-  String? _selectedImagePath;
 
   @override
   void initState() {
@@ -59,9 +60,9 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
     widget.onExit();
   }
 
-  Future<void> _pickImage() async {
+  Future<void> _pickAttachment() async {
     _inputFocusNode.unfocus();
-    final source = await showModalBottomSheet<ImageSource>(
+    final choice = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Theme.of(context).cardColor,
       shape: const RoundedRectangleBorder(
@@ -74,50 +75,96 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
               title: Text(context.l10n.chooseFromGallery),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
+              onTap: () => Navigator.pop(context, 'gallery'),
             ),
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
               title: Text(context.l10n.takePhoto),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('选择文档（.docx / .xlsx）'),
+              onTap: () => Navigator.pop(context, 'document'),
             ),
           ],
         ),
       ),
     );
 
-    if (source != null) {
-      try {
+    if (choice == null || !mounted) return;
+    final notifier = ref.read(aiAssistantProvider.notifier);
+
+    try {
+      if (choice == 'gallery') {
+        final picker = ImagePicker();
+        final files = await picker.pickMultiImage(
+          maxWidth: 1600,
+          maxHeight: 1600,
+          imageQuality: 80,
+        );
+        if (files.isNotEmpty && mounted) {
+          final items = <AiAttachment>[];
+          for (final file in files) {
+            final size = await file.length();
+            items.add(AiAttachment.fromLocalFile(
+              path: file.path,
+              name: file.name,
+              sizeBytes: size,
+            ));
+          }
+          notifier.addDraftAttachments(items);
+        }
+      } else if (choice == 'camera') {
         final picker = ImagePicker();
         final file = await picker.pickImage(
-          source: source,
-          maxWidth: 1920,
-          maxHeight: 1920,
-          imageQuality: 85,
+          source: ImageSource.camera,
+          maxWidth: 1600,
+          maxHeight: 1600,
+          imageQuality: 80,
         );
         if (file != null && mounted) {
-          setState(() {
-            _selectedImagePath = file.path;
-          });
+          final size = await file.length();
+          notifier.addDraftAttachments([
+            AiAttachment.fromLocalFile(
+              path: file.path,
+              name: file.name,
+              sizeBytes: size,
+            ),
+          ]);
         }
-      } catch (e) {
-        debugPrint('Failed to pick image: $e');
+      } else if (choice == 'document') {
+        final result = await FilePicker.platform.pickFiles(
+          allowMultiple: true,
+          type: FileType.custom,
+          allowedExtensions: const ['docx', 'xlsx'],
+        );
+        if (result != null && result.files.isNotEmpty && mounted) {
+          final items = <AiAttachment>[];
+          for (final f in result.files) {
+            final path = f.path;
+            if (path == null || path.isEmpty) continue;
+            items.add(AiAttachment.fromLocalFile(
+              path: path,
+              name: f.name,
+              sizeBytes: f.size,
+            ));
+          }
+          notifier.addDraftAttachments(items);
+        }
       }
+    } catch (e) {
+      debugPrint('Failed to pick attachment: $e');
     }
   }
 
   void _submitAiQuery(String text) {
     final query = text.trim();
-    final imagePath = _selectedImagePath;
-    if (query.isEmpty && (imagePath == null || imagePath.isEmpty)) return;
-    if (ref.read(aiAssistantProvider).isLoading) return;
+    final aiState = ref.read(aiAssistantProvider);
+    if (query.isEmpty && aiState.draftAttachments.isEmpty) return;
+    if (aiState.isLoading) return;
     _inputController.clear();
-    setState(() {
-      _selectedImagePath = null;
-    });
-    ref
-        .read(aiAssistantProvider.notifier)
-        .sendMessage(query, imagePath: imagePath);
+    ref.read(aiAssistantProvider.notifier).sendMessage(query);
   }
 
   @override
@@ -197,9 +244,6 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
                                   onClose: _handleExit,
                                   onQuickQuerySelected: (query) {
                                     _inputController.clear();
-                                    setState(() {
-                                      _selectedImagePath = null;
-                                    });
                                   },
                                 ),
                               )
@@ -210,9 +254,6 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
                                   onPromptSelected: (prompt) {
                                     _inputController.clear();
                                     _inputFocusNode.unfocus();
-                                    setState(() {
-                                      _selectedImagePath = null;
-                                    });
                                   },
                                 ),
                               ),
@@ -242,9 +283,10 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
   Widget _buildAiBottomBar(BuildContext context, AiAssistantState aiState) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLimitReached = aiState.isRoundLimitReached;
+    final drafts = aiState.draftAttachments;
     final canSend = !isLimitReached &&
         !aiState.isLoading &&
-        (_inputController.text.trim().isNotEmpty || _selectedImagePath != null);
+        (_inputController.text.trim().isNotEmpty || drafts.isNotEmpty);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -321,69 +363,40 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
             ),
           ),
           const SizedBox(height: 4),
-          // 操作行：图片预览（若有）+ 图片选择 + 发送按钮
+          // 操作行：已附带文件预览（左侧横向滚动）+ 附件选择 + 发送按钮
           SizedBox(
-            height: 40,
+            height: 42,
             child: Row(
               children: [
-                if (_selectedImagePath != null)
-                  Container(
-                    height: 36,
-                    padding: const EdgeInsets.only(left: 3, right: 8),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.black.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: const Color(0xFF09C489).withValues(alpha: 0.4),
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: buildLocalFileImage(
-                            _selectedImagePath!,
-                            width: 30,
-                            height: 30,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedImagePath = null;
-                            });
+                Expanded(
+                  child: drafts.isNotEmpty
+                      ? ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: drafts.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 6),
+                          itemBuilder: (context, index) {
+                            final att = drafts[index];
+                            return _buildDraftAttachmentChip(att, isDark);
                           },
-                          behavior: HitTestBehavior.opaque,
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 16,
-                            color: isDark ? Colors.white70 : Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const Spacer(),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                const SizedBox(width: 6),
                 GestureDetector(
-                  onTap: isLimitReached ? null : _pickImage,
+                  onTap: isLimitReached ? null : _pickAttachment,
                   behavior: HitTestBehavior.opaque,
                   child: SizedBox(
                     width: 40,
                     height: 40,
                     child: Center(
                       child: Icon(
-                        _selectedImagePath != null
-                            ? Icons.image_rounded
-                            : Icons.image_outlined,
+                        drafts.isNotEmpty
+                            ? Icons.attach_file_rounded
+                            : Icons.add_circle_outline_rounded,
                         color: isLimitReached
                             ? (isDark ? Colors.white24 : Colors.grey[400])
-                            : (_selectedImagePath != null
+                            : (drafts.isNotEmpty
                                 ? const Color(0xFF09C489)
                                 : (isDark ? Colors.white70 : Colors.grey[600])),
                         size: 22,
@@ -423,6 +436,96 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDraftAttachmentChip(AiAttachment att, bool isDark) {
+    final docIcon = att.kind == AiAttachmentKind.xlsx
+        ? Icons.table_chart_outlined
+        : Icons.description_outlined;
+    final colors = context.appColors;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final docColor = att.kind == AiAttachmentKind.xlsx
+        ? colors.success
+        : colors.info;
+
+    return Container(
+      height: 40,
+      constraints: const BoxConstraints(maxWidth: 190),
+      padding: const EdgeInsets.only(left: 4, right: 6),
+      decoration: BoxDecoration(
+        color: colors.surfaceSubtle,
+        borderRadius: AppRadius.card,
+        border: Border.all(
+          color: colors.brandPrimary.withValues(alpha: 0.4),
+          width: 1.0,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (att.isImage && localFileExistsSync(att.path))
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: buildLocalFileImage(
+                att.path,
+                width: 32,
+                height: 32,
+                fit: BoxFit.cover,
+              ),
+            )
+          else
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: docColor.withValues(alpha: isDark ? 0.25 : 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(docIcon, size: 18, color: docColor),
+            ),
+          if (!att.isImage) ...[
+            const SizedBox(width: 6),
+            Flexible(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    att.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: onSurface,
+                    ),
+                  ),
+                  if (att.formattedSize.isNotEmpty)
+                    Text(
+                      att.formattedSize,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: colors.textMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(width: 4),
+          GestureDetector(
+            onTap: () => ref
+                .read(aiAssistantProvider.notifier)
+                .removeDraftAttachment(att.id),
+            behavior: HitTestBehavior.opaque,
+            child: Icon(
+              Icons.close_rounded,
+              size: 16,
+              color: colors.textMuted,
             ),
           ),
         ],

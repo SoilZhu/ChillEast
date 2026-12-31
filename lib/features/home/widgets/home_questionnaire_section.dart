@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../controllers/home_split_navigation.dart';
 import '../models/home_feed_models.dart';
@@ -31,10 +32,11 @@ class HomeQuestionnaireSection extends ConsumerWidget {
     if (pending.isEmpty) return const SizedBox.shrink();
 
     final display = pending.take(3).toList();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return HomeMergedSection(
       title: context.l10n.pendingQuestionnaires,
+      icon: Icons.assignment_outlined,
+      iconColor: context.appColors.textMuted,
       onMore: () {
         onNavigate('/questionnaire', id: 'questionnaire');
       },
@@ -42,10 +44,6 @@ class HomeQuestionnaireSection extends ConsumerWidget {
           .map((item) => HomeSectionItem(
                 onTap: () => _openQuestionnaireDetail(context, ref, item),
                 child: HomeSectionRow(
-                  icon: Icons.assignment_outlined,
-                  iconColor: isDark
-                      ? const Color(0xFF81C784)
-                      : const Color(0xFF2E7D32),
                   title: item.title.isEmpty
                       ? context.l10n.unnamedQuestionnaire
                       : item.title,

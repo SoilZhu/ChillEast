@@ -1,8 +1,11 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../providers/notice_provider.dart';
 import '../services/notice_service.dart';
+import '../widgets/notice_rich_content_view.dart';
+import '../widgets/notice_sender_avatar.dart';
 import 'package:logger/logger.dart';
 
 class NoticeDetailScreen extends ConsumerStatefulWidget {
@@ -59,8 +62,13 @@ class _NoticeDetailScreenState extends ConsumerState<NoticeDetailScreen> {
         
         // ✨ 加载成功后发送“标记已读”请求
         _noticeService.setNoticeRead(widget.noticeId);
-        // ✨ 同时更新本地 Provider 状态，让列表页即时消除红点/加粗
-        ref.read(noticeProvider.notifier).markAsRead(widget.noticeId);
+        // ✨ 同时更新本地 Provider 状态，让列表页即时消除红点/加粗并回填老师头像
+        final detail = NoticeParser.parseNoticeDetailFromMsg(data);
+        ref.read(noticeProvider.notifier).markAsRead(
+              widget.noticeId,
+              createrPic: detail.createrPic,
+              createrPuid: detail.createrPuid,
+            );
       }
     } catch (e) {
       if (mounted) {
@@ -123,17 +131,20 @@ class _NoticeDetailScreenState extends ConsumerState<NoticeDetailScreen> {
       return Center(child: Text(context.l10n.noticeNotFound));
     }
 
-    final String title = _detailData!['title'] ?? context.l10n.noTitle;
-    final String sender = _detailData!['createrName'] ?? context.l10n.senderSystem;
-    final String time = _detailData!['sendTime'] ?? '';
-    
-    // ✨ 使用原始 content 字段，并将 \r 转换为标准的换行符 \n
-    final String rawContent = _detailData!['content'] ?? '';
-    final String cleanText = rawContent.replaceAll('\r', '\n');
+    final detail = NoticeParser.parseNoticeDetailFromMsg(_detailData!);
+    final String title =
+        detail.title.isNotEmpty ? detail.title : context.l10n.noTitle;
+    final String sender = detail.createrName.isNotEmpty
+        ? detail.createrName
+        : context.l10n.senderSystem;
+    final String time = detail.sendTime;
+    final String initial =
+        sender.isNotEmpty ? sender[0] : context.l10n.noticeTagNotice;
+    final avatarColor = NoticeSenderAvatar.colorForName(sender);
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,59 +152,58 @@ class _NoticeDetailScreenState extends ConsumerState<NoticeDetailScreen> {
           Text(
             title,
             style: const TextStyle(
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: FontWeight.bold,
-              letterSpacing: -0.5,
-              height: 1.3,
+              letterSpacing: -0.3,
+              height: 1.35,
             ),
           ),
           const SizedBox(height: 16),
-          
-          // 发布信息栏
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+
+          // 简洁发件人栏（大头像 + 姓名 + 具体时间）
+          Row(
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.person_outline,
-                      size: 16, color: Colors.grey[600]),
-                  const SizedBox(width: 6),
-                  Text(
-                    sender,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w500, fontSize: 13),
-                  ),
-                ],
+              NoticeSenderAvatar(
+                senderName: sender,
+                avatarUrl: detail.createrPic,
+                initial: initial,
+                backgroundColor: avatarColor,
               ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.schedule,
-                      size: 16, color: Colors.grey[600]),
-                  const SizedBox(width: 6),
-                  Text(
-                    time,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
-                        color: Colors.grey[600]),
-                  ),
-                ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sender,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (time.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        time,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 20),
-          
-          // 正文渲染 (原生 Text 实现)
-          Text(
-            cleanText.trim(),
-            style: TextStyle(
-              fontSize: 17,
-              height: 1.7,
-              color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : const Color(0xFF2C3E50),
-            ),
+
+          // 图文混排正文渲染（段落、链接、图片、附件）
+          NoticeRichContentView(
+            blocks: detail.blocks,
+            images: detail.images,
           ),
           const SizedBox(height: 40),
         ],

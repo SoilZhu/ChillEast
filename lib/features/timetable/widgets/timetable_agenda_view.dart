@@ -167,14 +167,10 @@ class TimetableAgendaView extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 12),
-          // 右侧课程卡片列表
+          // 右侧日程卡片列表（按开始/截止时间升序混排，同刻优先级：考试 > 作业 > 课程）
           Expanded(
             child: Column(
-              children: [
-                ..._buildDayExamItems(context, ref, date),
-                ..._buildDayHomeworkItems(context, ref, date),
-                ...courses.map(_buildCourseAgendaCard),
-              ],
+              children: _buildDaySortedItems(context, ref, date, courses),
             ),
           ),
         ],
@@ -231,12 +227,25 @@ class TimetableAgendaView extends ConsumerWidget {
     );
   }
 
-  List<Widget> _buildDayExamItems(
+  static const int _fallbackMinutes = 24 * 60;
+
+  static int _courseStartMinutes(CourseModel course) {
+    if (course.startPeriod < 1 || course.startPeriod > 12) {
+      return _fallbackMinutes;
+    }
+    final start = DateCalculator.getSectionTime(course.startPeriod)['start']!;
+    return start.hour * 60 + start.minute;
+  }
+
+  List<Widget> _buildDaySortedItems(
     BuildContext context,
     WidgetRef ref,
     DateTime date,
+    List<CourseModel> courses,
   ) {
     final items = ref.watch(timetableExternalAgendaItemsProvider);
+    final entries = <_DayAgendaEntry>[];
+
     final dayExams = items
         .where((e) =>
             e.kind == TimetableAgendaItemKind.exam &&
@@ -247,16 +256,56 @@ class TimetableAgendaView extends ConsumerWidget {
             e.time!.month == date.month &&
             e.time!.day == date.day)
         .toList()
-      ..sort((a, b) {
-        if (a.time == null && b.time == null) return 0;
-        if (a.time == null) return 1;
-        if (b.time == null) return -1;
-        return a.time!.compareTo(b.time!);
-      });
+      ..sort((a, b) => a.time!.compareTo(b.time!));
+    for (int i = 0; i < dayExams.length; i++) {
+      final t = dayExams[i].time!;
+      entries.add(_DayAgendaEntry(
+        sortMinutes: t.hour * 60 + t.minute,
+        priority: 0,
+        orderIndex: i,
+        widget: _buildExamAgendaTask(context, dayExams[i]),
+      ));
+    }
 
-    return dayExams
-        .map((e) => _buildExamAgendaTask(context, e))
-        .toList();
+    final dayHomework = items
+        .where((h) =>
+            h.kind == TimetableAgendaItemKind.homework &&
+            h.isPending &&
+            h.time != null &&
+            h.time!.year == date.year &&
+            h.time!.month == date.month &&
+            h.time!.day == date.day)
+        .toList()
+      ..sort((a, b) => a.time!.compareTo(b.time!));
+    for (int i = 0; i < dayHomework.length; i++) {
+      final t = dayHomework[i].time!;
+      entries.add(_DayAgendaEntry(
+        sortMinutes: t.hour * 60 + t.minute,
+        priority: 1,
+        orderIndex: i,
+        widget: _buildHomeworkAgendaTask(context, dayHomework[i]),
+      ));
+    }
+
+    for (int i = 0; i < courses.length; i++) {
+      final course = courses[i];
+      entries.add(_DayAgendaEntry(
+        sortMinutes: _courseStartMinutes(course),
+        priority: 2,
+        orderIndex: i,
+        widget: _buildCourseAgendaCard(course),
+      ));
+    }
+
+    entries.sort((a, b) {
+      final byTime = a.sortMinutes.compareTo(b.sortMinutes);
+      if (byTime != 0) return byTime;
+      final byPriority = a.priority.compareTo(b.priority);
+      if (byPriority != 0) return byPriority;
+      return a.orderIndex.compareTo(b.orderIndex);
+    });
+
+    return entries.map((e) => e.widget).toList();
   }
 
   Widget _buildExamAgendaTask(BuildContext context, TimetableAgendaItem item) {
@@ -282,28 +331,6 @@ class TimetableAgendaView extends ConsumerWidget {
       title: displayTitle,
       subtitle: timeLocation,
     );
-  }
-
-  List<Widget> _buildDayHomeworkItems(
-    BuildContext context,
-    WidgetRef ref,
-    DateTime date,
-  ) {
-    final items = ref.watch(timetableExternalAgendaItemsProvider);
-    final dayHomework = items
-        .where((h) =>
-            h.kind == TimetableAgendaItemKind.homework &&
-            h.isPending &&
-            h.time != null &&
-            h.time?.year == date.year &&
-            h.time?.month == date.month &&
-            h.time?.day == date.day)
-        .toList()
-      ..sort((a, b) => a.time!.compareTo(b.time!));
-
-    return dayHomework
-        .map((h) => _buildHomeworkAgendaTask(context, h))
-        .toList();
   }
 
   Widget _buildHomeworkAgendaTask(
@@ -404,4 +431,18 @@ class TimetableAgendaView extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DayAgendaEntry {
+  final int sortMinutes;
+  final int priority;
+  final int orderIndex;
+  final Widget widget;
+
+  const _DayAgendaEntry({
+    required this.sortMinutes,
+    required this.priority,
+    required this.orderIndex,
+    required this.widget,
+  });
 }

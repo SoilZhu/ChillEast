@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../controllers/home_split_navigation.dart';
 import '../models/home_feed_models.dart';
@@ -40,6 +41,8 @@ class HomeRepairSection extends ConsumerWidget {
 
     return HomeMergedSection(
       title: context.l10n.repairWorkOrders,
+      icon: Icons.handyman_outlined,
+      iconColor: context.appColors.textMuted,
       onMore: () {
         onNavigate('/repairs', id: 'repairs');
       },
@@ -47,8 +50,6 @@ class HomeRepairSection extends ConsumerWidget {
           .map((order) => HomeSectionItem(
                 onTap: () => _openRepairDetail(context, ref, order),
                 child: HomeSectionRow(
-                  icon: Icons.handyman_outlined,
-                  iconColor: Colors.blueGrey,
                   title: order.title.isEmpty
                       ? context.l10n.repairsUnnamedOrder
                       : order.title,

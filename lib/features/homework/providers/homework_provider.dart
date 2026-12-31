@@ -242,16 +242,29 @@ class HomeworkNotifier extends Notifier<AsyncValue<List<HomeworkModel>>> {
     if (list.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
     final hours = prefs.getDouble('homework_reminder_hours') ?? 0;
+    if (hours <= 0) return;
+    final liveOn = (prefs.getBool('course_live_enabled') ?? false) ||
+        (prefs.getBool('flyme_live_enabled') ?? false);
     final repeatEnabled = prefs.getBool('homework_repeat_enabled') ?? false;
+    final storedMode = prefs.getString('homework_reminder_mode');
+    final mode = (storedMode == 'follow_course' ||
+            storedMode == 'repeat' ||
+            storedMode == 'once')
+        ? storedMode!
+        : (repeatEnabled ? 'repeat' : 'follow_course');
+    if (mode == 'follow_course' && liveOn) return;
+
+    final isRepeat = mode == 'repeat';
     final repeatIntervalMinutes =
         prefs.getInt('homework_repeat_interval_minutes') ?? 60;
     final remindAfterDue = prefs.getBool('homework_remind_after_due') ?? false;
     _ref.read(notificationServiceProvider).scheduleHomeworkReminders(
           list,
           hours,
-          repeatEnabled: repeatEnabled,
+          repeatEnabled: isRepeat,
           repeatIntervalMinutes: repeatIntervalMinutes,
-          remindAfterDue: remindAfterDue,
+          remindAfterDue: isRepeat ? remindAfterDue : false,
+          useCourseChannel: mode == 'follow_course',
         );
   }
 }

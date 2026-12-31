@@ -235,13 +235,13 @@ void main() {
       expect(find.text('课表自动同步'), findsOneWidget);
       expect(find.text('自动拉取教务系统，时刻获取最新课表。'), findsOneWidget);
 
-      // Advance to Step 3: 上课提醒 (with dropdown)
+      // Advance to Step 3: 上课与考试提醒 (with dropdown)
       await tester.tap(find.text('跳过'));
       await tester.pumpAndSettle();
 
-      expect(find.text('上课提醒'), findsOneWidget);
+      expect(find.text('上课与考试提醒'), findsOneWidget);
       expect(find.text('在课程开始前通知提醒上课教室。'), findsOneWidget);
-      expect(find.text('上课提醒时间'), findsOneWidget);
+      expect(find.text('上课与考试提醒时间'), findsOneWidget);
       // Default: 30min
       expect(find.text('30分钟前'), findsOneWidget);
 
@@ -256,7 +256,7 @@ void main() {
       await tester.tap(find.text('开启'));
       await tester.pumpAndSettle();
 
-      expect(find.text('上课提醒'), findsOneWidget);
+      expect(find.text('上课与考试提醒'), findsOneWidget);
 
       // Advance to Step 4: 作业截止提醒 (with dropdown)
       await tester.tap(find.text('开启'));

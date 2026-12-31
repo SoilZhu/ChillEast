@@ -7,6 +7,7 @@ import 'package:ChillEast/features/workspace/providers/workspace_functions_provi
 import 'package:ChillEast/features/workspace/screens/functions_screen.dart';
 import 'package:ChillEast/features/notice/screens/notice_list_screen.dart';
 import 'package:ChillEast/features/notice/screens/notice_detail_screen.dart';
+import 'package:ChillEast/features/notice/screens/notice_sender_screen.dart';
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/notice/providers/notice_provider.dart';
 import 'package:ChillEast/features/home/screens/home_screen.dart';
@@ -380,28 +381,26 @@ void main() {
       // Divider and placeholder prompt exist
       expect(find.byType(VerticalDivider), findsOneWidget);
       expect(find.text('选择左侧通知查看详情'), findsOneWidget);
+      expect(find.byType(NoticeSenderScreen), findsNothing);
       expect(find.byType(NoticeDetailScreen), findsNothing);
 
-      // Tap message in the list
+      // Tap sender group in the left list
       await tester.tap(find.text('关于期末考试安排的通知'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 350));
 
-      // NoticeDetailScreen is now rendered in the right pane as embedded
-      expect(find.byType(NoticeDetailScreen), findsOneWidget);
-      final detailWidget = tester.widget<NoticeDetailScreen>(find.byType(NoticeDetailScreen));
-      expect(detailWidget.isEmbedded, isTrue);
-      expect(detailWidget.noticeId, equals('test-notice-123'));
+      // NoticeSenderScreen is rendered embedded in the right pane
+      expect(find.byType(NoticeSenderScreen), findsOneWidget);
+      final senderWidget = tester.widget<NoticeSenderScreen>(find.byType(NoticeSenderScreen));
+      expect(senderWidget.isEmbedded, isTrue);
+      expect(senderWidget.fallbackSenderName, isNotEmpty);
 
-      // NoticeDetailScreen Scaffold has pure white background in light mode
-      final detailScaffold = tester.widget<Scaffold>(
-        find.descendant(of: find.byType(NoticeDetailScreen), matching: find.byType(Scaffold)),
-      );
-      expect(detailScaffold.backgroundColor, equals(Colors.white));
-
-      // Active notice card has gray rounded rectangle background (#EBEBEB)
+      // Active sender card has gray rounded rectangle background (#EBEBEB)
       final cardContainers = tester.widgetList<Container>(
-        find.descendant(of: find.byType(ListView), matching: find.byType(Container)),
+        find.descendant(
+          of: find.byType(NoticeListScreen),
+          matching: find.byType(Container),
+        ),
       );
       final hasSelectedCard = cardContainers.any((c) {
         final dec = c.decoration;
@@ -409,23 +408,21 @@ void main() {
       });
       expect(hasSelectedCard, isTrue);
 
-      // Embedded NoticeDetailScreen has BackButton in AppBar
-      final backButton = find.descendant(
-        of: find.byType(NoticeDetailScreen),
+      // Tap back inside embedded NoticeSenderScreen returns to placeholder
+      final senderBackButton = find.descendant(
+        of: find.byType(NoticeSenderScreen),
         matching: find.byType(IconButton),
       );
-      expect(backButton, findsOneWidget);
-
-      // Tapping back button deselects the notice and returns to placeholder
-      await tester.tap(backButton);
+      expect(senderBackButton, findsOneWidget);
+      await tester.tap(senderBackButton);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
 
-      expect(find.byType(NoticeDetailScreen), findsNothing);
+      expect(find.byType(NoticeSenderScreen), findsNothing);
       expect(find.text('选择左侧通知查看详情'), findsOneWidget);
     });
 
-    testWidgets('NoticeListScreen displays notice detail full screen when resized to narrow width', (tester) async {
+    testWidgets('NoticeListScreen pushes NoticeSenderScreen full screen when resized to narrow width', (tester) async {
       await tester.pumpWidget(
         buildTestableWidget(
           tester: tester,
@@ -444,13 +441,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      // Tap message in the list
+      // Tap sender group in the left list
       await tester.tap(find.text('关于期末考试安排的通知'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.byType(VerticalDivider), findsOneWidget);
-      expect(find.byType(NoticeDetailScreen), findsOneWidget);
+      expect(find.byType(NoticeSenderScreen), findsOneWidget);
 
       // Resize to narrow width (< 600)
       await tester.pumpWidget(
@@ -469,22 +466,22 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 350));
 
-      // Now detail is displayed full screen without VerticalDivider
+      // Now sender list is displayed full screen without VerticalDivider
       expect(find.byType(VerticalDivider), findsNothing);
-      expect(find.byType(NoticeDetailScreen), findsOneWidget);
+      expect(find.byType(NoticeSenderScreen), findsOneWidget);
 
-      // Back button closes the full screen notice and returns to list
+      // Back button closes the full screen sender view and returns to list
       final backButton = find.descendant(
-        of: find.byType(NoticeDetailScreen),
+        of: find.byType(NoticeSenderScreen),
         matching: find.byType(BackButton),
       );
       expect(backButton, findsOneWidget);
       await tester.tap(backButton);
       await tester.pumpAndSettle();
 
-      expect(find.byType(NoticeDetailScreen), findsNothing);
+      expect(find.byType(NoticeSenderScreen), findsNothing);
       expect(find.text('关于期末考试安排的通知'), findsOneWidget);
     });
   });

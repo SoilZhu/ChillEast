@@ -31,13 +31,13 @@ void main() {
           AppearanceNotifier.masterPool.firstWhere((i) => i.id == 'dormitory');
       expect(item.label, equals('我的宿舍'));
       expect(item.icon, equals(Icons.hotel_outlined));
-      expect(item.color, equals(const Color(0xFF5C6BC0)));
+      expect(item.color, equals(const Color(0xFF09C489)));
     });
 
     test('HomeWidgetService includes dormitory id, emoji and color', () {
       expect(HomeWidgetService.allFunctionIds, contains('dormitory'));
       expect(HomeWidgetService.functionEmoji['dormitory'], equals('🛏️'));
-      expect(HomeWidgetService.functionColors['dormitory'], equals(0xFF5C6BC0));
+      expect(HomeWidgetService.functionColors['dormitory'], equals(0xFF09C489));
     });
   });
 }
