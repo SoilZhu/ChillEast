@@ -95,6 +95,7 @@ abstract final class HomeWidgetConstants {
     'jwxt': 0xFFAFB42B,
     'email_apply': 0xFFAFB42B,
     'borrowing_records': 0xFFAFB42B,
+    'teaching_eval': 0xFFAFB42B,
     // groupLife (Brand Primary)
     'repairs': 0xFF09C489,
     'leave': 0xFF09C489,
@@ -113,7 +114,6 @@ abstract final class HomeWidgetConstants {
     'deepseek': 0xFFC2185B,
     // groupMiniApps (Amber 700)
     'xgxt': 0xFFFFA000,
-    'teaching_eval': 0xFFFFA000,
     'gym': 0xFFFFA000,
     'campus_card': 0xFFFFA000,
     'keychain': 0xFFFFA000,

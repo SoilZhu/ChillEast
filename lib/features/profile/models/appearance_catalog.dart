@@ -116,12 +116,12 @@ class AppearanceCatalog {
         label: '体测预约',
         icon: Icons.directions_run_outlined,
         color: AppPalette.groupMiniApps),
+    // groupStudy
     const FunctionItem(
         id: 'teaching_eval',
         label: '教评系统',
         icon: Icons.rate_review_outlined,
-        color: AppPalette.groupMiniApps),
-    // groupStudy
+        color: AppPalette.groupStudy),
     const FunctionItem(
         id: 'score',
         label: '成绩查询',
