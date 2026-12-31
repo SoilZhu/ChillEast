@@ -41,6 +41,23 @@ HomeworkModel homework({
   );
 }
 
+ExamScheduleModel exam({
+  required String title,
+  String courseName = '',
+  DateTime? time,
+  String? location = '教1-101',
+  bool isManual = true,
+}) {
+  return ExamScheduleModel(
+    id: title,
+    title: title,
+    courseName: courseName,
+    time: time,
+    location: location,
+    isManual: isManual,
+  );
+}
+
 void main() {
   group('previewDateFor', () {
     test('22 点前预览今天', () {
@@ -112,42 +129,106 @@ void main() {
     });
   });
 
+  group('filterDayExams', () {
+    test('只保留当天未过期的本学期/手动考试并按时间排序', () {
+      final date = DateTime(2026, 9, 28);
+      final ref = DateTime(2026, 9, 28, 7, 0);
+      final all = [
+        exam(title: '下午考', time: DateTime(2026, 9, 28, 14, 0)),
+        exam(title: '上午考', time: DateTime(2026, 9, 28, 9, 0)),
+        exam(title: '昨天考', time: DateTime(2026, 9, 27, 9, 0)),
+        exam(title: '明天考', time: DateTime(2026, 9, 29, 9, 0)),
+        exam(title: '无时间'),
+      ];
+      final result = HomeWidgetAgendaBuilder.filterDayExams(
+        all,
+        date,
+        referenceTime: ref,
+      );
+      expect(result.map((e) => e.title), ['上午考', '下午考']);
+    });
+  });
+
   group('buildAgendaMap', () {
-    test('作业排在课程前面且不超过上限', () {
+    test('按开始/截止时间混排且不超过上限，同刻考试>作业>课程，异常节次排最后', () {
       final map = HomeWidgetAgendaBuilder.buildAgendaMap(
         title: '今日日程',
         dateLine: '9月28日 周日',
         isTomorrow: false,
         emptyText: '无课',
+        dayExams: [
+          exam(
+            title: '期中考试',
+            courseName: '高数',
+            time: DateTime(2026, 9, 28, 8, 0),
+          ),
+        ],
         dayHomework: [
-          homework(title: '作业1', endTime: DateTime(2026, 9, 28, 20, 0)),
-          homework(title: '作业2', endTime: DateTime(2026, 9, 28, 21, 0)),
+          homework(title: '早8作业', endTime: DateTime(2026, 9, 28, 8, 0)),
+          homework(title: '晚作业', endTime: DateTime(2026, 9, 28, 20, 0)),
         ],
         dayCourses: [
+          // 1-2 节 08:00-09:40
           course(name: '数学', dayOfWeek: 1, weeks: '1-16(周)', start: 1, end: 2),
-          course(name: '英语', dayOfWeek: 1, weeks: '1-16(周)', start: 3, end: 4),
+          // 5-6 节 14:30-16:10
           course(name: '物理', dayOfWeek: 1, weeks: '1-16(周)', start: 5, end: 6),
+          // 异常节次 99 -> 兜底排最后
+          course(name: '异常课', dayOfWeek: 1, weeks: '1-16(周)', start: 99, end: 99),
         ],
         deadlinePrefix: '截止',
         noDeadline: '无截止',
-        maxItems: 4,
+        maxItems: 5,
       );
       final items = map['items'] as List;
-      expect(items.length, 4);
-      expect(items[0]['kind'], 'homework');
+      expect(items.length, 5);
+      // 08:00 同刻：考试 > 作业 > 课程
+      expect(items[0]['kind'], 'exam');
+      expect(items[0]['title'], '高数 · 期中考试');
+      expect(items[0]['room'], '教1-101');
+      expect(items[0]['sub'], '08:00');
+      expect(items[0]['color'], HomeWidgetService.examAccent);
       expect(items[1]['kind'], 'homework');
+      expect(items[1]['title'], '早8作业');
       expect(items[2]['kind'], 'course');
+      expect(items[2]['title'], '数学');
       expect((items[2]['sub'] as String).contains('08:00-09:40'), isTrue);
+      // 14:30 物理 -> 20:00 晚作业（异常课 99 节排最后被 maxItems=5 截断）
+      expect(items[3]['title'], '物理');
+      expect(items[4]['title'], '晚作业');
+    });
+
+    test('异常节次课程排在当天所有正常时间条目之后', () {
+      final map = HomeWidgetAgendaBuilder.buildAgendaMap(
+        title: '今日日程',
+        dateLine: '9月28日 周一',
+        isTomorrow: false,
+        emptyText: '无课',
+        dayHomework: [
+          homework(title: '晚作业', endTime: DateTime(2026, 9, 28, 23, 59)),
+        ],
+        dayCourses: [
+          course(name: '异常课', dayOfWeek: 1, weeks: '1-16(周)', start: 0, end: 0),
+          course(name: '早课', dayOfWeek: 1, weeks: '1-16(周)', start: 1, end: 2),
+        ],
+        deadlinePrefix: '截止',
+        noDeadline: '无截止',
+      );
+      final items = map['items'] as List;
+      expect(items.map((e) => e['title']), ['早课', '晚作业', '异常课']);
     });
 
     test('传入 targetDate 时正确生成 endTimeMs', () {
       final target = DateTime(2026, 9, 28);
+      final examTime = DateTime(2026, 9, 28, 8, 0);
       final hwDeadline = DateTime(2026, 9, 28, 20, 0);
       final map = HomeWidgetAgendaBuilder.buildAgendaMap(
         title: '今日日程',
         dateLine: '9月28日 周一',
         isTomorrow: false,
         emptyText: '无课',
+        dayExams: [
+          exam(title: '考试1', time: examTime),
+        ],
         dayHomework: [
           homework(title: '作业1', endTime: hwDeadline),
         ],
@@ -160,9 +241,13 @@ void main() {
         targetDate: target,
       );
       final items = map['items'] as List;
-      expect(items[0]['endTimeMs'], hwDeadline.millisecondsSinceEpoch);
+      expect(items[0]['kind'], 'exam');
+      expect(items[0]['endTimeMs'], examTime.millisecondsSinceEpoch);
       final expectedCourseEnd = DateTime(2026, 9, 28, 9, 40).millisecondsSinceEpoch;
+      expect(items[1]['kind'], 'course');
       expect(items[1]['endTimeMs'], expectedCourseEnd);
+      expect(items[2]['kind'], 'homework');
+      expect(items[2]['endTimeMs'], hwDeadline.millisecondsSinceEpoch);
     });
   });
 

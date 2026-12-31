@@ -97,7 +97,9 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
       orElse: () => <HomeExamItem>[],
     );
 
-    if (!isLoading && courses.isEmpty && dayExams.isEmpty) {
+    final sortedEntries = _buildSortedEntries(dayExams, courses);
+
+    if (!isLoading && sortedEntries.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -144,18 +146,109 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (int i = 0; i < dayExams.length; i++) ...[
+              for (int i = 0; i < sortedEntries.length; i++) ...[
                 if (i > 0) const SizedBox(height: 4),
-                HomeExamTaskCard(item: dayExams[i]),
-              ],
-              for (int i = 0; i < courses.length; i++) ...[
-                if (i > 0 || dayExams.isNotEmpty) const SizedBox(height: 4),
-                HomeCourseItemCard(course: courses[i]),
+                sortedEntries[i].buildWidget(),
               ],
             ],
           ),
       ],
     );
+  }
+
+  /// Merges exams and courses for the preview day and sorts by start time
+  /// (minutes since midnight), breaking ties with exam before course.
+  /// Courses with out-of-range periods or unparseable start times sort last.
+  static List<_PreviewAgendaEntry> _buildSortedEntries(
+    List<HomeExamItem> exams,
+    List<HomeCourseItem> courses,
+  ) {
+    final entries = <_PreviewAgendaEntry>[];
+    for (int i = 0; i < exams.length; i++) {
+      final exam = exams[i];
+      final t = exam.time;
+      final minutes = t != null ? t.hour * 60 + t.minute : _fallbackMinutes;
+      entries.add(_PreviewAgendaEntry.exam(
+        exam: exam,
+        sortMinutes: minutes,
+        orderIndex: i,
+      ));
+    }
+    for (int i = 0; i < courses.length; i++) {
+      final course = courses[i];
+      entries.add(_PreviewAgendaEntry.course(
+        course: course,
+        sortMinutes: _parseCourseStartMinutes(course),
+        orderIndex: i,
+      ));
+    }
+    entries.sort((a, b) {
+      final byTime = a.sortMinutes.compareTo(b.sortMinutes);
+      if (byTime != 0) return byTime;
+      final byPriority = a.priority.compareTo(b.priority);
+      if (byPriority != 0) return byPriority;
+      return a.orderIndex.compareTo(b.orderIndex);
+    });
+    return entries;
+  }
+
+  static const int _fallbackMinutes = 24 * 60;
+
+  static int _parseCourseStartMinutes(HomeCourseItem course) {
+    if (course.startPeriod < 1 || course.startPeriod > 12) {
+      return _fallbackMinutes;
+    }
+    final parts = course.startTimeText.split(':');
+    if (parts.length != 2) return _fallbackMinutes;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return _fallbackMinutes;
+    return hour * 60 + minute;
+  }
+}
+
+class _PreviewAgendaEntry {
+  final int sortMinutes;
+  final int priority;
+  final int orderIndex;
+  final HomeExamItem? exam;
+  final HomeCourseItem? course;
+
+  const _PreviewAgendaEntry._({
+    required this.sortMinutes,
+    required this.priority,
+    required this.orderIndex,
+    this.exam,
+    this.course,
+  });
+
+  factory _PreviewAgendaEntry.exam({
+    required HomeExamItem exam,
+    required int sortMinutes,
+    required int orderIndex,
+  }) =>
+      _PreviewAgendaEntry._(
+        sortMinutes: sortMinutes,
+        priority: 0,
+        orderIndex: orderIndex,
+        exam: exam,
+      );
+
+  factory _PreviewAgendaEntry.course({
+    required HomeCourseItem course,
+    required int sortMinutes,
+    required int orderIndex,
+  }) =>
+      _PreviewAgendaEntry._(
+        sortMinutes: sortMinutes,
+        priority: 2,
+        orderIndex: orderIndex,
+        course: course,
+      );
+
+  Widget buildWidget() {
+    if (exam != null) return HomeExamTaskCard(item: exam!);
+    return HomeCourseItemCard(course: course!);
   }
 }
 

@@ -57,7 +57,29 @@ private class AgendaViewsFactory(
             } else {
                 row.setViewVisibility(R.id.widget_agenda_row_room, View.GONE)
             }
-            if (item.kind == "homework") {
+            if (item.kind == "exam") {
+                // 对齐课表日程页/首页的考试卡片：浅红底 + 深色字 + 红色竖条
+                val night = isNightMode()
+                row.setInt(
+                    R.id.widget_agenda_row_root,
+                    "setBackgroundColor",
+                    if (night) EXAM_BG_DARK else EXAM_BG_LIGHT,
+                )
+                row.setTextColor(
+                    R.id.widget_agenda_row_title,
+                    if (night) HW_TITLE_DARK else HW_TITLE_LIGHT,
+                )
+                row.setTextColor(
+                    R.id.widget_agenda_row_room,
+                    if (night) HW_SUB_DARK else HW_SUB_LIGHT,
+                )
+                row.setTextColor(
+                    R.id.widget_agenda_row_sub,
+                    if (night) HW_SUB_DARK else HW_SUB_LIGHT,
+                )
+                row.setViewVisibility(R.id.widget_agenda_row_bar, View.VISIBLE)
+                row.setInt(R.id.widget_agenda_row_bar, "setBackgroundColor", item.color)
+            } else if (item.kind == "homework") {
                 // 对齐课表日程页的作业卡片：浅黄底 + 深色字 + 橙色竖条（呼应页内橙色图标）
                 val night = isNightMode()
                 row.setInt(
@@ -119,6 +141,10 @@ private class AgendaViewsFactory(
 
     companion object {
         private const val TAG = "AgendaWidgetService"
+
+        // 考试卡片配色与课表日程页/首页一致（浅红 / 深红，深浅模式切换）
+        private val EXAM_BG_LIGHT = 0xFFFFEBEE.toInt()
+        private val EXAM_BG_DARK = 0xFF382326.toInt()
 
         // 作业卡片配色与课表日程页一致（浅黄 / 深黄，深浅模式切换）
         private val HW_BG_LIGHT = 0xFFFFF9E6.toInt()
