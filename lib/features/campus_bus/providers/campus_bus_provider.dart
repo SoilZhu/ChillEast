@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
+import '../../../core/contracts/backup_contracts.dart';
 import '../../../core/utils/coordinate_converter.dart';
 
 enum CampusBusViewMode { both, inner, outer }
@@ -341,6 +342,7 @@ class CampusBusController extends AutoDisposeNotifier<CampusBusState> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(_favoritesKey, next.toList());
+      ref.read(backupDirtyNotifierProvider).markDirty();
     } catch (_) {}
   }
 
@@ -349,6 +351,7 @@ class CampusBusController extends AutoDisposeNotifier<CampusBusState> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_layerKey, layer.index);
+      ref.read(backupDirtyNotifierProvider).markDirty();
     } catch (_) {}
   }
 }

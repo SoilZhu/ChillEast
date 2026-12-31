@@ -1,13 +1,17 @@
+import 'dart:convert';
+
+import '../../../../core/platform/text_file_store.dart';
 import 'backup_contributor.dart';
 import 'backup_storage_utils.dart';
 
-/// Exports and merges manual homework and manual non-expired exam records
-/// while preserving locally scraped items.
+/// Exports and merges manual homework, manual non-expired exam records, and
+/// expired exam IDs while preserving locally scraped items.
 class HomeworkExamBackupContributor extends BackupContributor {
   const HomeworkExamBackupContributor();
 
   static const String _homeworkFile = 'homework_list.json';
   static const String _examFile = 'exam_schedule_list.json';
+  static const String _expiredExamIdsFile = 'expired_exam_ids.json';
 
   @override
   String get id => 'homework_exam';
@@ -17,6 +21,7 @@ class HomeworkExamBackupContributor extends BackupContributor {
         'homeworkList',
         'examList',
         'manualExamList',
+        'expiredExamIds',
         'deletedRecords',
       };
 
@@ -33,6 +38,8 @@ class HomeworkExamBackupContributor extends BackupContributor {
       _examFile,
       extraFilter: (item) => _isNotExpired(item, todayStart),
     );
+    localData['expiredExamIds'] =
+        await BackupStorageUtils.readDocFileJson(_expiredExamIdsFile);
   }
 
   @override
@@ -52,6 +59,19 @@ class HomeworkExamBackupContributor extends BackupContributor {
       manualFilter: (item) => _isNotExpired(item, todayStart),
       finalFilter: (item) => _isNotExpired(item, todayStart),
     );
+
+    final cloudExpired = localData['expiredExamIds'];
+    if (cloudExpired is List) {
+      final merged = <String>{};
+      final localRaw =
+          await BackupStorageUtils.readDocFileJson(_expiredExamIdsFile);
+      if (localRaw is List) {
+        merged.addAll(localRaw.map((e) => e.toString()));
+      }
+      merged.addAll(cloudExpired.map((e) => e.toString()));
+      await const TextFileStore()
+          .writeString(_expiredExamIdsFile, jsonEncode(merged.toList()));
+    }
   }
 
   static DateTime _todayStart() {

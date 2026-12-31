@@ -33,9 +33,6 @@ class BackupProviderRefresh {
     try {
       await ref.read(aiMemoryProvider.notifier).reloadFromStorage();
     } catch (_) {}
-    try {
-      await HomeWidgetService().syncWidgets();
-    } catch (_) {}
 
     // 刷新其他业务 feature（homework / exam / timetable / workspace 等）
     try {
@@ -46,6 +43,11 @@ class BackupProviderRefresh {
           await hook(ref, backup);
         } catch (_) {}
       }
+    } catch (_) {}
+
+    // 所有业务 Provider 刷新后再同步桌面小组件，避免刷到旧快照
+    try {
+      await HomeWidgetService().syncWidgets();
     } catch (_) {}
   }
 }

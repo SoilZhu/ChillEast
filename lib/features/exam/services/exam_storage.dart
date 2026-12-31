@@ -79,6 +79,7 @@ class ExamStorage {
   Future<void> saveExpiredExamIds(Set<String> ids) async {
     try {
       await _store.writeString(_expiredIdsFileName, jsonEncode(ids.toList()));
+      onDirty?.call();
     } catch (_) {
       // 忽略
     }

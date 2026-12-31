@@ -4,6 +4,7 @@ import '../../core/contracts/backup_contracts.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/cloudisk/services/cloud_backup_contracts.dart';
 import '../../features/cloudisk/services/cloud_backup_manager.dart';
+import '../../features/deepseek/providers/deepseek_provider.dart';
 import '../../features/exam/providers/exam_provider.dart';
 import '../../features/exam/services/exam_notification_scheduler.dart';
 import '../../features/exam/services/exam_storage.dart';
@@ -16,6 +17,7 @@ import '../../features/profile/providers/profile_hooks.dart';
 import '../../features/profile/providers/settings_provider.dart';
 import '../../features/profile/services/backup_export_service.dart';
 import 'package:chilleast_core/chilleast_core.dart';
+import '../../features/timetable/providers/timetable_settings_provider.dart';
 import '../../features/timetable/providers/timetable_status_provider.dart';
 import '../../features/timetable/services/course_notification_scheduler.dart';
 import '../../features/timetable/services/course_reminder_storage.dart';
@@ -173,6 +175,8 @@ List<Override> buildProfileOverrides() {
         (r, _) => r.read(electricityCacheProvider.notifier).refresh(),
         (r, _) => r.read(campusCardCacheProvider.notifier).refresh(),
         (r, _) => r.read(timetableStatusProvider.notifier).refresh(),
+        (r, _) => r.read(timetableDisplaySettingsProvider.notifier).reload(),
+        (r, _) => r.read(deepSeekConversationPrefsProvider.notifier).reload(),
       ];
     }),
     profileLoginSheetBuilderProvider.overrideWith(

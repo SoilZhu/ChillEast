@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
+import '../../../core/contracts/backup_contracts.dart';
 
 final deepSeekGatewayProvider = Provider<DeepSeekGateway>((ref) {
   return ref.watch(campusApiProvider).deepseek;
@@ -62,6 +63,8 @@ class DeepSeekConversationPrefsNotifier
     return const DeepSeekConversationPrefs();
   }
 
+  Future<void> reload() => _load();
+
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -112,6 +115,7 @@ class DeepSeekConversationPrefsNotifier
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_pinOverridesKey, jsonEncode(state.pinOverrides));
       await prefs.setStringList(_hiddenIdsKey, state.hiddenIds.toList());
+      ref.read(backupDirtyNotifierProvider).markDirty();
     } catch (_) {
       // Ignore storage errors.
     }

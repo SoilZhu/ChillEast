@@ -677,6 +677,83 @@ void main() {
       expect(restoredPrefs.getString('test_custom_pref'), 'restored-plugin');
     });
   });
+
+  group('Extended backup preferences & expiredExamIds', () {
+    late io.Directory tempDir;
+
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      tempDir = await io.Directory.systemTemp.createTemp('backup-ext-test-');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+              const MethodChannel('plugins.flutter.io/path_provider'),
+              (call) async => tempDir.path);
+    });
+
+    tearDownAll(() async {
+      await tempDir.delete(recursive: true);
+    });
+
+    test('exports and merges hotWater, campusBus, deepseek, and expiredExamIds',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'hot_water_last_poscode': '1234',
+        'hot_water_poscode_history': jsonEncode(['1234', '5678', '9012', '3456', '7890']),
+        'campus_bus_favorites': ['南门', '图书馆'],
+        'campus_bus_layer': 2,
+        'deepseek_conv_pin_overrides_v1': jsonEncode({'c1': true, 'c2': false}),
+        'deepseek_conv_hidden_ids_v1': ['h1'],
+      });
+      await io.File('${tempDir.path}/expired_exam_ids.json')
+          .writeAsString(jsonEncode(['e1', 'e2']));
+
+      final exported = await BackupExportService.buildBackupData();
+      final settings = exported['settings'] as Map<String, dynamic>;
+      final localData = exported['localData'] as Map<String, dynamic>;
+
+      expect(settings['hotWaterLastPoscode'], '1234');
+      expect(settings['hotWaterPoscodeHistory'],
+          ['1234', '5678', '9012', '3456', '7890']);
+      expect(settings['campusBusFavorites'], ['南门', '图书馆']);
+      expect(settings['campusBusLayer'], 2);
+      expect(settings['deepseekConvPinOverrides'], {'c1': true, 'c2': false});
+      expect(settings['deepseekConvHiddenIds'], ['h1']);
+      expect(localData['expiredExamIds'], ['e1', 'e2']);
+
+      // Apply onto a device with existing local entries to verify merge semantics
+      SharedPreferences.setMockInitialValues({
+        'hot_water_poscode_history': jsonEncode(['local1', '5678', 'local2']),
+        'deepseek_conv_pin_overrides_v1': jsonEncode({'c2': true, 'c3': true}),
+        'deepseek_conv_hidden_ids_v1': ['h_local'],
+      });
+      await io.File('${tempDir.path}/expired_exam_ids.json')
+          .writeAsString(jsonEncode(['e_local', 'e2']));
+
+      await BackupExportService.applyBackupData(exported);
+      final prefs = await SharedPreferences.getInstance();
+
+      expect(prefs.getString('hot_water_last_poscode'), '1234');
+      expect(
+        jsonDecode(prefs.getString('hot_water_poscode_history')!),
+        ['1234', '5678', '9012', '3456', '7890', 'local1'],
+      );
+      expect(prefs.getStringList('campus_bus_favorites'), ['南门', '图书馆']);
+      expect(prefs.getInt('campus_bus_layer'), 2);
+      expect(
+        jsonDecode(prefs.getString('deepseek_conv_pin_overrides_v1')!),
+        {'c1': true, 'c2': false, 'c3': true},
+      );
+      expect(
+        prefs.getStringList('deepseek_conv_hidden_ids_v1')?.toSet(),
+        {'h_local', 'h1'},
+      );
+
+      final restoredExpired = jsonDecode(
+        await io.File('${tempDir.path}/expired_exam_ids.json').readAsString(),
+      ) as List<dynamic>;
+      expect(restoredExpired.toSet(), {'e_local', 'e2', 'e1'});
+    });
+  });
 }
 
 class _TestCustomContributor extends BackupContributor {

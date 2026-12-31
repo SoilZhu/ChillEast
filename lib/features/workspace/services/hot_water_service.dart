@@ -4,6 +4,7 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/adapters/host_ports_adapters.dart';
+import '../../../core/contracts/backup_contracts.dart';
 
 final hotWaterServiceProvider = Provider(
   (ref) => HotWaterService(
@@ -68,11 +69,13 @@ class HotWaterService {
       ...history.where((e) => e != trimmed),
     ].take(_maxHistory).toList();
     await store.setString(_poscodeHistoryKey, jsonEncode(updated));
+    _ref.read(backupDirtyNotifierProvider).markDirty();
   }
 
   Future<void> clearSavedPoscode() async {
     final store = _ref.read(keyValueStoreProvider);
     await store.remove(_lastPoscodeKey);
     await store.remove(_poscodeHistoryKey);
+    _ref.read(backupDirtyNotifierProvider).markDirty();
   }
 }

@@ -11,11 +11,14 @@ import 'services/home_widget_balance_builder.dart';
 import 'services/live_window_collector.dart';
 import '../features/profile/providers/settings_provider.dart';
 import '../features/timetable/services/timetable_storage.dart';
+import '../features/timetable/utils/course_color_utils.dart';
 import '../features/timetable/utils/date_calculator.dart';
 
 /// Builds [AppSettingsHooks] for [appSettingsHooksProvider] so `core/` stays
 /// decoupled from `features/`.
 AppSettingsHooks buildAppSettingsHooks(Ref rootRef) {
+  CourseColorUtils.onDirty =
+      () => rootRef.read(backupDirtyNotifierProvider).markDirty();
   return AppSettingsHooks(
     setReminderMinutes: (Ref ref, int minutes) =>
         ref.read(settingsProvider.notifier).setReminderMinutes(minutes),
