@@ -530,13 +530,6 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         }
         break;
       case 'bus':
-        if (kIsWeb) {
-          await launchUrl(
-            Uri.parse(AppConstants.schoolBusUrl),
-            mode: LaunchMode.externalApplication,
-          );
-          break;
-        }
         _navigateToRoute('/bus', id: id);
         break;
       case 'campus_bus_route':

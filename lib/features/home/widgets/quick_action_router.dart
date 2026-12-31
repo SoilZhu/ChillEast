@@ -211,13 +211,6 @@ Future<void> openFunctionById(
       }
       break;
     case 'bus':
-      if (kIsWeb) {
-        await launchUrl(
-          Uri.parse(AppConstants.schoolBusUrl),
-          mode: LaunchMode.externalApplication,
-        );
-        break;
-      }
       navigate('/bus');
       break;
     case 'campus_bus_route':
