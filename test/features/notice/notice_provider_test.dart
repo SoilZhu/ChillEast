@@ -11,13 +11,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeNoticeService extends NoticeService {
   int fetchCalls = 0;
-  Future<NoticeResult> Function()? onFetch;
+  final List<String?> lastValues = [];
+  Future<NoticeResult> Function(String? lastValue)? onFetch;
 
   @override
   Future<NoticeResult> fetchMessageList({String? lastValue}) async {
     fetchCalls++;
+    lastValues.add(lastValue);
     if (onFetch != null) {
-      return onFetch!();
+      return onFetch!(lastValue);
     }
     return const NoticeResult(messages: [], hasMore: false);
   }
@@ -88,7 +90,7 @@ void main() {
     final fakeService = _FakeNoticeService();
     final fakeAuth = _FakeAuthGateway();
     var attempt = 0;
-    fakeService.onFetch = () async {
+    fakeService.onFetch = (_) async {
       attempt++;
       if (attempt == 1) {
         throw const SessionExpiredException('expired', '401');
@@ -130,5 +132,187 @@ void main() {
     expect(state.hasLoaded, isTrue);
     expect(state.errorMessage, isNull);
     expect(state.messages.single.uuid, 'u-new');
+  });
+
+  test('NoticeNotifier.loadMore skips before initial refresh completes',
+      () async {
+    final fakeService = _FakeNoticeService();
+    final container = ProviderContainer(
+      overrides: [
+        noticeServiceProvider.overrideWithValue(fakeService),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(noticeProvider.notifier).loadMore();
+    expect(fakeService.fetchCalls, 0);
+  });
+
+  test('NoticeNotifier.loadMore deduplicates messages and stops on stuck cursor',
+      () async {
+    final fakeService = _FakeNoticeService();
+    fakeService.onFetch = (lastValue) async {
+      if (lastValue == null) {
+        return const NoticeResult(
+          messages: [
+            MessageModel(
+              idCode: '1',
+              title: '通知1',
+              content: '内容1',
+              createrName: '教务处',
+              sendTime: '2026-12-07 10:00',
+              isRead: false,
+              hasRedDot: true,
+              countAll: 1,
+              countRead: 0,
+              uuid: 'u-1',
+            ),
+          ],
+          nextLastValue: 'cursor-1',
+          hasMore: true,
+        );
+      }
+      if (lastValue == 'cursor-1') {
+        return const NoticeResult(
+          messages: [
+            MessageModel(
+              idCode: '1',
+              title: '通知1',
+              content: '内容1',
+              createrName: '教务处',
+              sendTime: '2026-12-07 10:00',
+              isRead: false,
+              hasRedDot: true,
+              countAll: 1,
+              countRead: 0,
+              uuid: 'u-1',
+            ),
+            MessageModel(
+              idCode: '2',
+              title: '通知2',
+              content: '内容2',
+              createrName: '学院',
+              sendTime: '2026-12-07 09:00',
+              isRead: true,
+              hasRedDot: false,
+              countAll: 1,
+              countRead: 1,
+              uuid: 'u-2',
+            ),
+          ],
+          nextLastValue: 'cursor-2',
+          hasMore: true,
+        );
+      }
+      return const NoticeResult(
+        messages: [
+          MessageModel(
+            idCode: '2',
+            title: '通知2',
+            content: '内容2',
+            createrName: '学院',
+            sendTime: '2026-12-07 09:00',
+            isRead: true,
+            hasRedDot: false,
+            countAll: 1,
+            countRead: 1,
+            uuid: 'u-2',
+          ),
+        ],
+        nextLastValue: 'cursor-2',
+        hasMore: true,
+      );
+    };
+
+    final container = ProviderContainer(
+      overrides: [
+        noticeServiceProvider.overrideWithValue(fakeService),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(noticeProvider.notifier);
+    await notifier.refresh();
+    await notifier.loadMore();
+
+    var state = container.read(noticeProvider);
+    expect(state.messages.length, 2);
+    expect(state.nextLastValue, 'cursor-2');
+    expect(state.hasMore, isTrue);
+
+    await notifier.loadMore();
+    state = container.read(noticeProvider);
+    expect(state.messages.length, 2);
+    expect(state.hasMore, isFalse);
+  });
+
+  test('NoticeNotifier.loadMore retries once via silentLogin on SessionExpiredException',
+      () async {
+    final fakeService = _FakeNoticeService();
+    final fakeAuth = _FakeAuthGateway();
+    var loadMoreAttempt = 0;
+    fakeService.onFetch = (lastValue) async {
+      if (lastValue == null) {
+        return const NoticeResult(
+          messages: [
+            MessageModel(
+              idCode: '1',
+              title: '通知1',
+              content: '内容1',
+              createrName: '教务处',
+              sendTime: '2026-12-07 10:00',
+              isRead: false,
+              hasRedDot: true,
+              countAll: 1,
+              countRead: 0,
+              uuid: 'u-1',
+            ),
+          ],
+          nextLastValue: 'cursor-1',
+          hasMore: true,
+        );
+      }
+      loadMoreAttempt++;
+      if (loadMoreAttempt == 1) {
+        throw const SessionExpiredException('expired', '401');
+      }
+      return const NoticeResult(
+        messages: [
+          MessageModel(
+            idCode: '2',
+            title: '通知2',
+            content: '内容2',
+            createrName: '学院',
+            sendTime: '2026-12-07 09:00',
+            isRead: false,
+            hasRedDot: true,
+            countAll: 1,
+            countRead: 0,
+            uuid: 'u-2',
+          ),
+        ],
+        nextLastValue: null,
+        hasMore: false,
+      );
+    };
+
+    final container = ProviderContainer(
+      overrides: [
+        noticeServiceProvider.overrideWithValue(fakeService),
+        sessionLifecycleHooksProvider.overrideWithValue(
+          SessionLifecycleHooks(authGatewayFactory: (_) => fakeAuth),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(noticeProvider.notifier);
+    await notifier.refresh();
+    await notifier.loadMore();
+
+    final state = container.read(noticeProvider);
+    expect(fakeAuth.silentLoginCalls, 1);
+    expect(state.messages.length, 2);
+    expect(state.hasMore, isFalse);
   });
 }
