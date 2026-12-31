@@ -232,6 +232,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       case 'feed_ehall_order':
         if (!HomeEhallOrderSection.hasContent(ref)) return null;
         return HomeEhallOrderSection(onNavigate: onNavigate);
+      case 'feed_electricity':
+        if (!HomeElectricitySection.hasContent(ref)) return null;
+        return HomeElectricitySection(
+          selectedActionId: _selectedActionId,
+          onNavigate: onNavigate,
+        );
+      case 'feed_campus_card':
+        if (!HomeCampusCardSection.hasContent(ref)) return null;
+        return HomeCampusCardSection(
+          selectedActionId: _selectedActionId,
+          onNavigate: onNavigate,
+        );
       case 'feed_balance':
         if (!HomeBalanceSection.hasContent(ref)) return null;
         return HomeBalanceSection(

@@ -25,12 +25,12 @@ void main() {
       final portalItem = AppearanceNotifier.masterPool.firstWhere((item) => item.id == 'info_portal');
       expect(portalItem.label, equals('更多小程序'));
       expect(portalItem.icon, equals(Icons.public_outlined));
-      expect(portalItem.color, equals(const Color(0xFF1976D2)));
+      expect(portalItem.color, equals(const Color(0xFFFFA000)));
     });
 
     test('HomeWidgetService includes info_portal emoji, color, and allFunctionIds mapping', () {
       expect(HomeWidgetService.functionEmoji['info_portal'], equals('🌐'));
-      expect(HomeWidgetService.functionColors['info_portal'], equals(0xFF1976D2));
+      expect(HomeWidgetService.functionColors['info_portal'], equals(0xFFFFA000));
       expect(HomeWidgetService.allFunctionIds, contains('info_portal'));
     });
   });

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/home_feed_models.dart';
 import '../providers/home_hooks.dart';
@@ -55,12 +56,26 @@ class HomeLibrarySeatSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.l10n.libraryReservation,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+        Row(
+          children: [
+            Icon(
+              Icons.local_library_outlined,
+              size: 20,
+              color: context.appColors.textMuted,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                context.l10n.libraryReservation,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         for (int i = 0; i < todayReserves.length; i++) ...[
@@ -298,19 +313,9 @@ class _LibrarySeatItemCard extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.local_library_outlined,
-                  size: 22,
-                  color: isDark ? Colors.white70 : Colors.grey[600],
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
                       // 1. 座位与阅览室名称
                       Text(
                         '${reserve.seatNum}@${reserve.fullRoomName}',
@@ -330,14 +335,19 @@ class _LibrarySeatItemCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Text(
-                            timeRange,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: isDark ? Colors.white54 : Colors.black54,
-                              fontWeight: FontWeight.w500,
+                          Expanded(
+                            child: Text(
+                              timeRange,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: isDark ? Colors.white54 : Colors.black54,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           if (!canSignBack)
                             Row(
                               mainAxisSize: MainAxisSize.min,
@@ -426,9 +436,6 @@ class _LibrarySeatItemCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

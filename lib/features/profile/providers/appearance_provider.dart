@@ -229,6 +229,16 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     final items = <FunctionItem>[];
     for (var data in decoded) {
       final id = data['id'];
+      // 迁移老版本合并的 feed_balance -> feed_electricity + feed_campus_card
+      if (id == 'feed_balance') {
+        final visible = data['isVisible'] is bool ? data['isVisible'] as bool : true;
+        for (final splitId in const ['feed_electricity', 'feed_campus_card']) {
+          if (items.any((item) => item.id == splitId)) continue;
+          final template = _feedPool.firstWhere((m) => m.id == splitId);
+          items.add(template.copyWith(isVisible: visible));
+        }
+        continue;
+      }
       FunctionItem? template;
       for (final master in _feedPool) {
         if (master.id == id) {
@@ -236,7 +246,7 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
           break;
         }
       }
-      if (template != null) {
+      if (template != null && !items.any((item) => item.id == template!.id)) {
         items.add(FunctionItem.fromJson(data, template));
       }
     }

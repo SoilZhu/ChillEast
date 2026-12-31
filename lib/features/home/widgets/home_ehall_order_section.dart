@@ -49,6 +49,8 @@ class HomeEhallOrderSection extends ConsumerWidget {
 
     return HomeMergedSection(
       title: context.l10n.ehallWorkOrders,
+      icon: Icons.description_outlined,
+      iconColor: context.appColors.textMuted,
       onMore: () {
         onNavigate('/ehall_orders', id: 'ehall_orders');
       },
@@ -56,8 +58,6 @@ class HomeEhallOrderSection extends ConsumerWidget {
           .map((order) => HomeSectionItem(
                 onTap: () => _openOrderDetail(context, ref, order),
                 child: HomeSectionRow(
-                  icon: Icons.description_outlined,
-                  iconColor: AppPalette.neutralSlate,
                   title: order.title.isEmpty
                       ? context.l10n.repairsUnnamedOrder
                       : order.title,

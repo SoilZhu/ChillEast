@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/services/webview_session_service.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_format_utils.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/home_feed_models.dart';
@@ -48,6 +49,8 @@ class HomeHomeworkSection extends ConsumerWidget {
 
     return HomeMergedSection(
       title: context.l10n.tabHomework,
+      icon: Icons.assignment_outlined,
+      iconColor: context.appColors.textMuted,
       onMore: () => onNavigateToTab(2),
       items: display.map((item) {
         final String deadlineStr = item.endTime != null
@@ -60,8 +63,6 @@ class HomeHomeworkSection extends ConsumerWidget {
         return HomeSectionItem(
           onTap: () => _openHomeworkItem(context, ref, item),
           child: HomeSectionRow(
-            icon: Icons.assignment_outlined,
-            iconColor: const Color(0xFFF39C12),
             title: item.title,
             time: timeInfo,
           ),

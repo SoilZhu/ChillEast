@@ -37,7 +37,7 @@ void main() {
           .firstWhere((i) => i.id == 'physical_test');
       expect(item.label, equals('体测预约'));
       expect(item.icon, equals(Icons.directions_run_outlined));
-      expect(item.color, equals(const Color(0xFFFF5722)));
+      expect(item.color, equals(const Color(0xFFFFA000)));
     });
 
     test(
@@ -46,7 +46,7 @@ void main() {
       expect(HomeWidgetService.allFunctionIds, contains('physical_test'));
       expect(HomeWidgetService.functionEmoji['physical_test'], equals('🏃'));
       expect(HomeWidgetService.functionColors['physical_test'],
-          equals(0xFFFF5722));
+          equals(0xFFFFA000));
     });
   });
 
