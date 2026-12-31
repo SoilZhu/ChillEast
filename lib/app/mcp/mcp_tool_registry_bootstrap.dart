@@ -16,6 +16,7 @@ import 'tools/electricity_tool.dart';
 import 'tools/exam_tool.dart';
 import 'tools/homework_tools.dart';
 import 'tools/hot_water_tool.dart';
+import 'tools/layout_tool.dart';
 import 'tools/leave_tool.dart';
 import 'tools/library_tool.dart';
 import 'tools/notice_tool.dart';
@@ -24,6 +25,7 @@ import 'tools/questionnaire_tool.dart';
 import 'tools/repair_tool.dart';
 import 'tools/score_tool.dart';
 import 'tools/sunshine_tool.dart';
+import 'tools/sync_tool.dart';
 import 'tools/timetable_rule_tool.dart';
 import 'tools/timetable_tool.dart';
 import 'tools/transaction_tool.dart';
@@ -258,6 +260,12 @@ McpToolRegistry buildAppMcpToolRegistry(Ref ref) {
   registry.register(SettingsTool.create(service: settingsService));
   registry.registerAlias('configure_settings', 'manage_settings');
   registry.registerAlias('query_settings', 'manage_settings');
+
+  // 31.1 界面布局、功能入口与桌面小组件显隐/排序
+  registry.register(LayoutTool.create(ref: ref));
+
+  // 31.2 手动同步数据（云端备份 / 课表刷新）
+  registry.register(SyncTool.create(ref: ref));
 
   // 32. 校园官网公告与学术活动查询
   registry.register(CampusNoticeTool.create(service: campusNoticeService));

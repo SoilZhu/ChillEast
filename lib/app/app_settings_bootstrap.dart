@@ -9,6 +9,7 @@ import 'mcp/tools/repair_tool.dart';
 import 'services/home_widget_agenda_builder.dart';
 import 'services/home_widget_balance_builder.dart';
 import 'services/live_window_collector.dart';
+import '../features/profile/providers/profile_hooks.dart';
 import '../features/profile/providers/settings_provider.dart';
 import '../features/timetable/services/timetable_storage.dart';
 import '../features/timetable/utils/course_color_utils.dart';
@@ -24,6 +25,17 @@ AppSettingsHooks buildAppSettingsHooks(Ref rootRef) {
         ref.read(settingsProvider.notifier).setReminderMinutes(minutes),
     setHomeworkReminderHours: (Ref ref, double hours) =>
         ref.read(settingsProvider.notifier).setHomeworkReminderHours(hours),
+    setHomeworkReminderMode: (Ref ref, String mode) => ref
+        .read(settingsProvider.notifier)
+        .setHomeworkReminderMode(HomeworkReminderMode.resolve(
+          storedMode: mode,
+          legacyRepeatEnabled: mode == 'repeat',
+        )),
+    setHomeworkRepeatIntervalMinutes: (Ref ref, int minutes) => ref
+        .read(settingsProvider.notifier)
+        .setHomeworkRepeatIntervalMinutes(minutes),
+    setHomeworkRemindAfterDue: (Ref ref, bool enabled) =>
+        ref.read(settingsProvider.notifier).setHomeworkRemindAfterDue(enabled),
     setLibraryReminderMinutes: (Ref ref, int minutes) =>
         ref.read(settingsProvider.notifier).setLibraryReminderMinutes(minutes),
     setCourseLiveEnabled: (Ref ref, bool enabled) =>
@@ -33,6 +45,17 @@ AppSettingsHooks buildAppSettingsHooks(Ref rootRef) {
     setTimetableAutoSyncEnabled: (Ref ref, bool enabled) => ref
         .read(settingsProvider.notifier)
         .setTimetableAutoSyncEnabled(enabled),
+    setTimetableShowEndTime: (Ref ref, bool enabled) =>
+        ref.read(settingsProvider.notifier).setTimetableShowEndTime(enabled),
+    setTimetableSubscriptionEnabled: (Ref ref, bool enabled) => ref
+        .read(settingsProvider.notifier)
+        .setTimetableSubscriptionEnabled(enabled),
+    getTimetableSubscriptionUrl: (Ref ref) async {
+      final hook = ref.read(profileTimetableSubscriptionHookProvider);
+      final uuid = await hook.getUuid();
+      if (uuid == null || uuid.isEmpty) return null;
+      return hook.buildSubscriptionUrl(uuid);
+    },
     setCloudBackupAutoSyncEnabled: (Ref ref, bool enabled) => ref
         .read(settingsProvider.notifier)
         .setCloudBackupAutoSyncEnabled(enabled),
