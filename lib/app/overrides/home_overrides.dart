@@ -7,6 +7,7 @@ import '../../features/cloudisk/services/cloud_backup_manager.dart';
 import '../../features/ehall/providers/ehall_order_cache_provider.dart';
 import '../../features/ehall/screens/ehall_order_detail_screen.dart';
 import '../../features/exam/providers/exam_provider.dart';
+import '../../features/exam/services/exam_storage.dart';
 import '../../features/home/models/home_feed_models.dart';
 import '../../features/home/providers/home_hooks.dart';
 import 'package:chilleast_core/chilleast_core.dart';
@@ -202,10 +203,11 @@ List<Override> buildHomeOverrides() {
                     status: e.status,
                     detailUrl: e.detailUrl,
                     isCurrentSemester: e.isCurrentSemester(
-                      firstWeekMonday: firstWeekMonday,
-                      referenceTime: now,
-                    ),
-                    isExpired: e.time != null && e.time!.isBefore(now),
+                          firstWeekMonday: firstWeekMonday,
+                          referenceTime: now,
+                        ) ||
+                        e.isManual,
+                    isExpired: ExamStorage.isExamExpired(e, now),
                   ),
                 )
                 .toList(),

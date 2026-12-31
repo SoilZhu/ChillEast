@@ -53,6 +53,7 @@ class TimetableAgendaController {
             h.time?.day == dayKey.day);
 
         final hasExam = examItems.any((e) =>
+            !e.isExpired &&
             e.isCurrentSemester &&
             e.time != null &&
             e.time!.year == dayKey.year &&
