@@ -6,24 +6,37 @@ import '../utils/week_parser.dart';
 import '../utils/course_color_utils.dart';
 import 'course_reminder_dialog.dart';
 import '../../../core/contracts/backup_contracts.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 Widget _buildCourseDetailRow(
-    BuildContext context, String label, String value) {
+  BuildContext context,
+  IconData icon,
+  String tooltip,
+  String value,
+) {
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SizedBox(
-          width: 60,
-          child: Text(
-            '$label:',
-            style: const TextStyle(fontWeight: FontWeight.bold),
+        Tooltip(
+          message: tooltip,
+          child: Icon(
+            icon,
+            size: 18,
+            color: context.appColors.textMuted,
           ),
         ),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
-          child: Text(value.isEmpty ? context.l10n.unknown : value),
+          child: Text(
+            value.isEmpty ? context.l10n.unknown : value,
+            style: TextStyle(
+              fontSize: 15,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
         ),
       ],
     ),
@@ -32,10 +45,21 @@ Widget _buildCourseDetailRow(
 
 List<Widget> _buildCourseInfoRows(BuildContext context, CourseModel course) {
   return [
-    _buildCourseDetailRow(context, context.l10n.teacher, course.teacher),
-    _buildCourseDetailRow(context, context.l10n.classroom, course.classroom),
     _buildCourseDetailRow(
       context,
+      Icons.person_outline_rounded,
+      context.l10n.teacher,
+      course.teacher,
+    ),
+    _buildCourseDetailRow(
+      context,
+      Icons.meeting_room_outlined,
+      context.l10n.classroom,
+      course.classroom,
+    ),
+    _buildCourseDetailRow(
+      context,
+      Icons.view_week_outlined,
       context.l10n.weeksLabel,
       formatWeeksLocalized(
         context,
@@ -44,11 +68,13 @@ List<Widget> _buildCourseInfoRows(BuildContext context, CourseModel course) {
     ),
     _buildCourseDetailRow(
       context,
+      Icons.view_agenda_outlined,
       context.l10n.periodsLabel,
       context.l10n.periodsRange(course.startPeriod, course.endPeriod),
     ),
     _buildCourseDetailRow(
       context,
+      Icons.schedule_outlined,
       context.l10n.timeLabel,
       '${DateCalculator.getSectionTime(course.startPeriod)['start']!.format(context)}-'
       '${DateCalculator.getSectionTime(course.endPeriod)['end']!.format(context)}',
@@ -56,41 +82,98 @@ List<Widget> _buildCourseInfoRows(BuildContext context, CourseModel course) {
   ];
 }
 
-List<Widget> _buildCourseDialogActions({
+Widget _buildCoursePillAction({
+  required BuildContext context,
+  required IconData icon,
+  required String label,
+  required VoidCallback onPressed,
+}) {
+  return OutlinedButton.icon(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      shape: const StadiumBorder(),
+      side: BorderSide(color: context.appColors.borderSubtle),
+      backgroundColor: context.appColors.surfaceElevated,
+      foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      minimumSize: Size.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    icon: Icon(
+      icon,
+      size: 16,
+      color: context.appColors.brandPrimary,
+    ),
+    label: Text(
+      label,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+}
+
+Widget _buildCourseActionPills({
   required BuildContext context,
   required CourseModel course,
   required int weekNumber,
   required VoidCallback onReminderChanged,
   required VoidCallback onColorChanged,
 }) {
+  return Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.md),
+    child: Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        _buildCoursePillAction(
+          context: context,
+          icon: Icons.notifications_outlined,
+          label: context.l10n.setReminder,
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (reminderCtx) => CourseReminderDialog(
+                course: course,
+                weekNumber: weekNumber,
+                onSaved: onReminderChanged,
+              ),
+            );
+          },
+        ),
+        _buildCoursePillAction(
+          context: context,
+          icon: Icons.palette_outlined,
+          label: context.l10n.changeColor,
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (pickerContext) => MaterialCourseColorPickerDialog(
+                courseName: course.name,
+                onColorChanged: onColorChanged,
+              ),
+            );
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+List<Widget> _buildCourseDialogActions({
+  required BuildContext context,
+}) {
   return [
     TextButton(
-      onPressed: () {
-        showDialog(
-          context: context,
-          builder: (reminderCtx) => CourseReminderDialog(
-            course: course,
-            weekNumber: weekNumber,
-            onSaved: onReminderChanged,
-          ),
-        );
-      },
-      child: Text(context.l10n.setReminder),
-    ),
-    TextButton(
-      onPressed: () {
-        showDialog(
-          context: context,
-          builder: (pickerContext) => MaterialCourseColorPickerDialog(
-            courseName: course.name,
-            onColorChanged: onColorChanged,
-          ),
-        );
-      },
-      child: Text(context.l10n.changeColor),
-    ),
-    TextButton(
       onPressed: () => Navigator.pop(context),
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
       child: Text(context.l10n.close),
     ),
   ];
@@ -124,18 +207,21 @@ class _SingleCourseDetailDialogState extends State<SingleCourseDetailDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: _buildCourseInfoRows(context, widget.course),
+        children: [
+          ..._buildCourseInfoRows(context, widget.course),
+          _buildCourseActionPills(
+            context: context,
+            course: widget.course,
+            weekNumber: widget.weekNumber,
+            onReminderChanged: widget.onReminderChanged,
+            onColorChanged: () {
+              setState(() {});
+              widget.onColorChanged();
+            },
+          ),
+        ],
       ),
-      actions: _buildCourseDialogActions(
-        context: context,
-        course: widget.course,
-        weekNumber: widget.weekNumber,
-        onReminderChanged: widget.onReminderChanged,
-        onColorChanged: () {
-          setState(() {});
-          widget.onColorChanged();
-        },
-      ),
+      actions: _buildCourseDialogActions(context: context),
     );
   }
 }
@@ -214,18 +300,19 @@ class _ConflictingCoursesDialogState extends State<ConflictingCoursesDialog> {
             const SizedBox(height: 8),
           ],
           ..._buildCourseInfoRows(context, current),
+          _buildCourseActionPills(
+            context: context,
+            course: current,
+            weekNumber: widget.weekNumber,
+            onReminderChanged: widget.onReminderChanged,
+            onColorChanged: () {
+              setState(() {});
+              widget.onColorChanged();
+            },
+          ),
         ],
       ),
-      actions: _buildCourseDialogActions(
-        context: context,
-        course: current,
-        weekNumber: widget.weekNumber,
-        onReminderChanged: widget.onReminderChanged,
-        onColorChanged: () {
-          setState(() {});
-          widget.onColorChanged();
-        },
-      ),
+      actions: _buildCourseDialogActions(context: context),
     );
   }
 }

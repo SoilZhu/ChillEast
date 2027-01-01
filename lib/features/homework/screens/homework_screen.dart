@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../providers/homework_provider.dart';
 import 'package:chilleast_core/chilleast_core.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/login_required_placeholder.dart';
 import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
@@ -52,6 +53,29 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showAddHomeworkSheet(context),
+        backgroundColor: context.appColors.surfaceElevated,
+        foregroundColor: context.appColors.brandPrimary,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        shape: StadiumBorder(
+          side: BorderSide(color: context.appColors.borderSubtle, width: 1),
+        ),
+        icon: Icon(
+          Icons.add_rounded,
+          color: context.appColors.brandPrimary,
+        ),
+        label: Text(
+          context.l10n.add,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
       body: Column(
         children: [
           _buildSubHeader(),
@@ -149,12 +173,6 @@ class _HomeworkScreenState extends ConsumerState<HomeworkScreen> with SingleTick
               ],
             ),
           ),
-          IconButton(
-            icon: const Icon(Icons.add_rounded),
-            tooltip: context.l10n.add,
-            onPressed: () => _showAddHomeworkSheet(context),
-          ),
-          const SizedBox(width: 8),
         ],
       ),
     );
