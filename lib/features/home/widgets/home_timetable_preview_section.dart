@@ -59,28 +59,29 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-          children: [
-            Icon(
-              Icons.calendar_today_outlined,
-              size: 20,
-              color: context.appColors.textMuted,
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                isShowingTomorrow
-                    ? context.l10n.tomorrowAgenda
-                    : context.l10n.todayAgenda,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+            children: [
+              Icon(
+                Icons.calendar_today_outlined,
+                size: 16,
+                color: context.appColors.textMuted,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(
+                  isShowingTomorrow
+                      ? context.l10n.tomorrowAgenda
+                      : context.l10n.todayAgenda,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: context.appColors.textMuted,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
           const SizedBox(height: 12),
           LoginRequiredPlaceholder(
             title: context.l10n.timetableLoginRequiredTitle,
@@ -132,10 +133,10 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
                 children: [
                   Icon(
                     Icons.calendar_today_outlined,
-                    size: 20,
+                    size: 16,
                     color: context.appColors.textMuted,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.sm),
                   Flexible(
                     child: Text(
                       isShowingTomorrow
@@ -143,9 +144,10 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
                           : context.l10n.todayAgenda,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: context.appColors.textMuted,
                       ),
                     ),
                   ),
@@ -156,13 +158,11 @@ class HomeTimetablePreviewSection extends ConsumerWidget {
               onTap: onMoreTap,
               behavior: HitTestBehavior.opaque,
               child: Padding(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(AppSpacing.xs),
                 child: Icon(
                   Icons.chevron_right_rounded,
-                  size: 22,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white54
-                      : Colors.grey,
+                  size: 18,
+                  color: context.appColors.textMuted,
                 ),
               ),
             ),

@@ -31,14 +31,6 @@ class HomeEhallOrderSection extends ConsumerWidget {
     return '${createdAt.year}/$m/$d';
   }
 
-  String _orderMetaLabel(HomeEhallOrderItem order) {
-    final date = _orderDateLabel(order);
-    if (date.isNotEmpty && order.statusName.isNotEmpty) {
-      return '$date · ${order.statusName}';
-    }
-    return date.isNotEmpty ? date : order.statusName;
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cachedAsync = ref.watch(homeEhallOrdersProvider);
@@ -61,7 +53,8 @@ class HomeEhallOrderSection extends ConsumerWidget {
                   title: order.title.isEmpty
                       ? context.l10n.repairsUnnamedOrder
                       : order.title,
-                  time: _orderMetaLabel(order),
+                  time: _orderDateLabel(order),
+                  status: order.statusName,
                 ),
               ))
           .toList(),

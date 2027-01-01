@@ -56,15 +56,14 @@ class HomeHomeworkSection extends ConsumerWidget {
         final String deadlineStr = item.endTime != null
             ? '${context.l10n.deadlinePrefix} ${formatMMMdHm(item.endTime!, locale)}'
             : context.l10n.noDeadline;
-        final String timeInfo = item.courseName.isNotEmpty
-            ? '${item.courseName} · $deadlineStr'
-            : deadlineStr;
 
         return HomeSectionItem(
           onTap: () => _openHomeworkItem(context, ref, item),
           child: HomeSectionRow(
             title: item.title,
-            time: timeInfo,
+            subtitle: item.courseName,
+            subtitleIcon: Icons.meeting_room_outlined,
+            time: deadlineStr,
           ),
         );
       }).toList(),
