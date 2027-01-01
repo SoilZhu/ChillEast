@@ -20,7 +20,7 @@ class _PluginDiscoverScreenState extends ConsumerState<PluginDiscoverScreen> {
   List<RemotePluginRepo> _repos = const [];
   bool _loading = true;
   String? _error;
-  String? _installingRepo;
+  final Set<String> _installingRepos = {};
 
   @override
   void initState() {
@@ -53,10 +53,36 @@ class _PluginDiscoverScreenState extends ConsumerState<PluginDiscoverScreen> {
   }
 
   Future<void> _installRepo(RemotePluginRepo repo) async {
-    if (_installingRepo != null) return;
+    if (_installingRepos.contains(repo.fullName)) return;
     final l10n = context.l10n;
+    final appColors = context.appColors;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('安全提示'),
+        content: Text(
+          '插件「${repo.name.isNotEmpty ? repo.name : repo.fullName}」来自社区（${repo.fullName}），安全性未经官方验证。请确认信任该来源后再继续安装。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              elevation: 0,
+              backgroundColor: appColors.warning,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onSurface,
+            ),
+            child: const Text('仍要安装'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _installingRepo = repo.fullName);
+    setState(() => _installingRepos.add(repo.fullName));
     try {
       final manager = ref.read(pluginManagerProvider.notifier);
       final release = await manager.registryClient.fetchLatestRelease(repo.fullName);
@@ -80,7 +106,7 @@ class _PluginDiscoverScreenState extends ConsumerState<PluginDiscoverScreen> {
       );
     } finally {
       if (mounted) {
-        setState(() => _installingRepo = null);
+        setState(() => _installingRepos.remove(repo.fullName));
       }
     }
   }
@@ -96,9 +122,15 @@ class _PluginDiscoverScreenState extends ConsumerState<PluginDiscoverScreen> {
         if (p.effectiveRepo != null) p.effectiveRepo!.toLowerCase(): p,
     };
 
+    final theme = Theme.of(context);
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(l10n.pluginDiscoverTitle),
+        backgroundColor: theme.scaffoldBackgroundColor,
+        surfaceTintColor: theme.scaffoldBackgroundColor,
+        foregroundColor: colorScheme.onSurface,
+        elevation: 0,
         actions: [
           IconButton(
             tooltip: l10n.refresh,
@@ -139,32 +171,79 @@ class _PluginDiscoverScreenState extends ConsumerState<PluginDiscoverScreen> {
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.all(AppSpacing.lg),
-                        itemCount: _repos.length,
+                        itemCount: _repos.length + 1,
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: AppSpacing.md),
                         itemBuilder: (context, index) {
-                          final repo = _repos[index];
+                          if (index == 0) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.md,
+                                vertical: AppSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: appColors.warning.withValues(alpha: 0.12),
+                                borderRadius: AppRadius.card,
+                                border: Border.all(
+                                  color: appColors.warning.withValues(alpha: 0.35),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.warning_amber_rounded,
+                                    size: 16,
+                                    color: appColors.warning,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: Text(
+                                      '社区插件由第三方维护，安全性未经官方验证，请谨慎安装。',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurface,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                          final repo = _repos[index - 1];
                           final installed =
                               installedRepos[repo.fullName.toLowerCase()];
-                          final isBusy = _installingRepo == repo.fullName;
+                          final isBusy =
+                              _installingRepos.contains(repo.fullName);
 
-                          return Card(
-                            shape: const RoundedRectangleBorder(
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: appColors.surfaceElevated,
                               borderRadius: AppRadius.card,
+                              border: Border.all(
+                                color: appColors.borderSubtle,
+                                width: 1,
+                              ),
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.lg),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                   Row(
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          repo.fullName,
+                                          repo.name.isNotEmpty
+                                              ? repo.name
+                                              : repo.fullName,
                                           style: Theme.of(context)
                                               .textTheme
-                                              .titleMedium,
+                                              .titleMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                         ),
                                       ),
                                       Icon(
@@ -184,6 +263,18 @@ class _PluginDiscoverScreenState extends ConsumerState<PluginDiscoverScreen> {
                                       ),
                                     ],
                                   ),
+                                  if (repo.fullName.contains('/')) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      repo.fullName.split('/').first,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: appColors.textMuted,
+                                          ),
+                                    ),
+                                  ],
                                   if (repo.description.isNotEmpty) ...[
                                     const SizedBox(height: AppSpacing.xs),
                                     Text(
@@ -217,9 +308,17 @@ class _PluginDiscoverScreenState extends ConsumerState<PluginDiscoverScreen> {
                                         ),
                                       const SizedBox(width: AppSpacing.sm),
                                       FilledButton(
-                                        onPressed: _installingRepo != null
+                                        onPressed: isBusy
                                             ? null
                                             : () => _installRepo(repo),
+                                        style: FilledButton.styleFrom(
+                                          elevation: 0,
+                                          backgroundColor: appColors.brandPrimary,
+                                          foregroundColor: colorScheme.onPrimary,
+                                          shape: const RoundedRectangleBorder(
+                                            borderRadius: AppRadius.button,
+                                          ),
+                                        ),
                                         child: isBusy
                                             ? const SizedBox(
                                                 width: 16,
@@ -242,8 +341,7 @@ class _PluginDiscoverScreenState extends ConsumerState<PluginDiscoverScreen> {
                                   ),
                                 ],
                               ),
-                            ),
-                          );
+                            );
                         },
                       ),
       ),

@@ -96,7 +96,11 @@ class _PluginXmlRendererState extends State<PluginXmlRenderer> {
   List<XmlElement> _childElements(XmlElement parent) =>
       parent.children.whereType<XmlElement>().toList(growable: false);
 
-  Widget _buildElement(BuildContext context, XmlElement el) {
+  Widget _buildElement(
+    BuildContext context,
+    XmlElement el, {
+    bool inRow = false,
+  }) {
     final tag = el.name.local.toLowerCase();
     final colorScheme = Theme.of(context).colorScheme;
     final appColors = context.appColors;
@@ -107,7 +111,8 @@ class _PluginXmlRendererState extends State<PluginXmlRenderer> {
         final gap = _parseDouble(el.getAttribute('gap'), AppSpacing.md);
         final children = _childElements(el);
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment:
+              inRow ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < children.length; i++) ...[
@@ -121,6 +126,8 @@ class _PluginXmlRendererState extends State<PluginXmlRenderer> {
         final gap = _parseDouble(el.getAttribute('gap'), AppSpacing.sm);
         final justify = (el.getAttribute('justify') ?? 'start').toLowerCase();
         final children = _childElements(el);
+        final hasInput =
+            children.any((c) => c.name.local.toLowerCase() == 'input');
         final mainAxis = switch (justify) {
           'between' => MainAxisAlignment.spaceBetween,
           'center' => MainAxisAlignment.center,
@@ -133,14 +140,34 @@ class _PluginXmlRendererState extends State<PluginXmlRenderer> {
           children: [
             for (var i = 0; i < children.length; i++) ...[
               if (i > 0) SizedBox(width: gap),
-              if (children[i].getAttribute('expand') == 'true')
-                Expanded(child: _buildElement(context, children[i]))
-              else if (justify != 'between' &&
-                  (children[i].name.local == 'button' ||
-                      children[i].name.local == 'input'))
-                Expanded(child: _buildElement(context, children[i]))
-              else
-                _buildElement(context, children[i]),
+              () {
+                final child = children[i];
+                final childTag = child.name.local.toLowerCase();
+                final flexAttr =
+                    int.tryParse((child.getAttribute('flex') ?? '').trim());
+                final explicitExpand = child.getAttribute('expand') == 'true';
+                final built = _buildElement(
+                  context,
+                  child,
+                  inRow: childTag == 'column',
+                );
+                if (flexAttr != null && flexAttr > 0) {
+                  return Expanded(flex: flexAttr, child: built);
+                }
+                if (explicitExpand) {
+                  return Expanded(child: built);
+                }
+                if (justify == 'between' && childTag == 'column') {
+                  return Expanded(child: built);
+                }
+                if (justify != 'between' && childTag == 'input') {
+                  return Expanded(child: built);
+                }
+                if (justify != 'between' && !hasInput && childTag == 'button') {
+                  return Expanded(child: built);
+                }
+                return built;
+              }(),
             ],
           ],
         );

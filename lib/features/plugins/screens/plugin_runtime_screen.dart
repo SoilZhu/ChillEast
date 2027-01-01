@@ -39,6 +39,8 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
   String _appVersion = '';
   bool _loadError = false;
   String _xmlMarkup = '';
+  bool _showWebOverlay = false;
+  String _webOverlayTitle = '';
   InAppWebViewController? _webViewController;
   PluginBleBridge? _bleBridge;
   final PluginNotificationBridge _notifyBridge = PluginNotificationBridge();
@@ -146,6 +148,8 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
     ui: {
       toast: (message) => invoke('ui.toast', { message: String(message) }),
       render: (xml) => invoke('ui.render', { xml: String(xml || '') }),
+      showWebOverlay: (title) => invoke('ui.showWebOverlay', { title: String(title || '') }),
+      hideWebOverlay: () => invoke('ui.hideWebOverlay', {}),
     },
     close: () => invoke('close', {}),
   };
@@ -245,6 +249,21 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
         final xml = payload['xml'] as String? ?? '';
         if (mounted) {
           setState(() => _xmlMarkup = xml);
+        }
+        return true;
+
+      case 'ui.showWebOverlay':
+        if (mounted) {
+          setState(() {
+            _showWebOverlay = true;
+            _webOverlayTitle = (payload['title'] as String? ?? '').trim();
+          });
+        }
+        return true;
+
+      case 'ui.hideWebOverlay':
+        if (mounted) {
+          setState(() => _showWebOverlay = false);
         }
         return true;
 
@@ -356,8 +375,10 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
     String? headlessHtml;
     if (isXmlMode && isJsEntry && entryExists) {
       final jsSource = File(entryPath).readAsStringSync();
-      headlessHtml = '<!doctype html><html><head><meta charset="utf-8"></head>'
-          '<body><script>$jsSource</script></body></html>';
+      headlessHtml = '<!doctype html><html><head><meta charset="utf-8">'
+          '<meta name="viewport" content="width=device-width,initial-scale=1">'
+          '</head><body style="margin:0;padding:24px;font-family:sans-serif;">'
+          '<script>$jsSource</script></body></html>';
     }
 
     final webView = InAppWebView(
@@ -437,10 +458,6 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
           : isXmlMode
               ? Stack(
                   children: [
-                    Offstage(
-                      offstage: true,
-                      child: SizedBox(width: 1, height: 1, child: webView),
-                    ),
                     _xmlMarkup.isEmpty
                         ? const Center(child: CircularProgressIndicator())
                         : SingleChildScrollView(
@@ -456,6 +473,63 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
                               },
                             ),
                           ),
+                    Positioned.fill(
+                      child: Offstage(
+                        offstage: !_showWebOverlay,
+                        child: ColoredBox(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          child: Column(
+                            children: [
+                              if (_showWebOverlay)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.lg,
+                                    vertical: AppSpacing.sm,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color: context.appColors.borderSubtle,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        _webOverlayTitle.isNotEmpty
+                                            ? _webOverlayTitle
+                                            : plugin.manifest.name,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          setState(
+                                            () => _showWebOverlay = false,
+                                          );
+                                          _webViewController
+                                              ?.evaluateJavascript(
+                                            source:
+                                                "window.dispatchEvent(new CustomEvent('chilleast-overlay-closed'));",
+                                          );
+                                        },
+                                        child: Text(l10n.cancel),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              Expanded(child: webView),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 )
               : webView,

@@ -80,9 +80,15 @@ class PluginManagerScreen extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final appColors = context.appColors;
 
+    final theme = Theme.of(context);
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(l10n.pluginManagerTitle),
+        backgroundColor: theme.scaffoldBackgroundColor,
+        surfaceTintColor: theme.scaffoldBackgroundColor,
+        foregroundColor: colorScheme.onSurface,
+        elevation: 0,
         actions: [
           IconButton(
             tooltip: l10n.pluginManagerImport,
@@ -124,6 +130,14 @@ class PluginManagerScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.lg),
                     FilledButton.icon(
                       onPressed: () => _importPlugin(context, ref),
+                      style: FilledButton.styleFrom(
+                        elevation: 0,
+                        backgroundColor: appColors.brandPrimary,
+                        foregroundColor: colorScheme.onPrimary,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadius.button,
+                        ),
+                      ),
                       icon: const Icon(Icons.file_upload_outlined),
                       label: Text(l10n.pluginManagerImport),
                     ),
@@ -142,15 +156,19 @@ class PluginManagerScreen extends ConsumerWidget {
                     ? l10n.pluginManagerNoPermissions
                     : manifest.permissions.map((e) => e.value).join(', ');
 
-                return Card(
-                  shape: const RoundedRectangleBorder(
+                return Container(
+                  decoration: BoxDecoration(
+                    color: appColors.surfaceElevated,
                     borderRadius: AppRadius.card,
+                    border: Border.all(
+                      color: appColors.borderSubtle,
+                      width: 1,
+                    ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                         Row(
                           children: [
                             Expanded(
@@ -255,14 +273,21 @@ class PluginManagerScreen extends ConsumerWidget {
                                         extra: {'pluginId': manifest.id},
                                       )
                                   : null,
+                              style: FilledButton.styleFrom(
+                                elevation: 0,
+                                backgroundColor: appColors.brandPrimary,
+                                foregroundColor: colorScheme.onPrimary,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: AppRadius.button,
+                                ),
+                              ),
                               child: Text(l10n.pluginManagerOpen),
                             ),
                           ],
                         ),
                       ],
                     ),
-                  ),
-                );
+                  );
               },
             ),
     );
