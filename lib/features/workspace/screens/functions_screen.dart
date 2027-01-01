@@ -113,6 +113,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       'keychain',
       'physical_test',
       'info_portal',
+      'plugins',
     };
     final currentAcademicWeek =
         ref.watch(currentAcademicWeekFutureProvider).valueOrNull;
@@ -289,61 +290,66 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
                 },
               ),
             ],
-            if (visibleGroups.isNotEmpty) const SizedBox(height: AppSpacing.xxl),
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Text(
-                context.l10n.pluginFunctionsGroupTitle,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: context.appColors.textMuted,
+            if (!kIsWeb) ...[
+              if (visibleGroups.isNotEmpty)
+                const SizedBox(height: AppSpacing.xxl),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  context.l10n.pluginFunctionsGroupTitle,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: context.appColors.textMuted,
+                  ),
                 ),
               ),
-            ),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 240,
-                mainAxisSpacing: AppSpacing.xs,
-                crossAxisSpacing: AppSpacing.sm,
-                mainAxisExtent: 56,
-              ),
-              itemCount: pluginEntries.length + 1,
-              itemBuilder: (context, index) {
-                if (index == pluginEntries.length) {
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 240,
+                  mainAxisSpacing: AppSpacing.xs,
+                  crossAxisSpacing: AppSpacing.sm,
+                  mainAxisExtent: 56,
+                ),
+                itemCount: pluginEntries.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == pluginEntries.length) {
+                    final paletteColor = AppPalette.coursePalette[
+                        (runningOffset + index) %
+                            AppPalette.coursePalette.length];
+                    return _buildFunctionGridCard(
+                      context,
+                      title: context.l10n.pluginManagerTitle,
+                      icon: Icons.extension_outlined,
+                      color: paletteColor,
+                      isSelected: false,
+                      onTap: () => _navigateToRoute(
+                        '/plugins',
+                        id: 'plugins',
+                      ),
+                    );
+                  }
+                  final item = pluginEntries[index];
                   final paletteColor = AppPalette.coursePalette[
-                      (runningOffset + index) % AppPalette.coursePalette.length];
+                      (runningOffset + index) %
+                          AppPalette.coursePalette.length];
                   return _buildFunctionGridCard(
                     context,
-                    title: context.l10n.pluginManagerTitle,
-                    icon: Icons.extension_outlined,
+                    title: item.entry.title,
+                    icon: _resolvePluginEntryIcon(item.entry.icon),
                     color: paletteColor,
                     isSelected: false,
                     onTap: () => _navigateToRoute(
-                      '/plugins',
-                      id: 'plugins',
+                      '/plugin_runtime',
+                      id: 'plugin:${item.plugin.manifest.id}:${item.entry.id}',
+                      extra: {'pluginId': item.plugin.manifest.id},
                     ),
                   );
-                }
-                final item = pluginEntries[index];
-                final paletteColor = AppPalette.coursePalette[
-                    (runningOffset + index) % AppPalette.coursePalette.length];
-                return _buildFunctionGridCard(
-                  context,
-                  title: item.entry.title,
-                  icon: _resolvePluginEntryIcon(item.entry.icon),
-                  color: paletteColor,
-                  isSelected: false,
-                  onTap: () => _navigateToRoute(
-                    '/plugin_runtime',
-                    id: 'plugin:${item.plugin.manifest.id}:${item.entry.id}',
-                    extra: {'pluginId': item.plugin.manifest.id},
-                  ),
-                );
-              },
-            ),
+                },
+              ),
+            ],
           ],
         ),
       ),
