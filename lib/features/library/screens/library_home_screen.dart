@@ -372,22 +372,23 @@ class LibraryHomeScreen extends ConsumerWidget {
               Text(
                 context.l10n.recentReservations,
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: context.appColors.textMuted,
                 ),
               ),
               const Spacer(),
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF09C489),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              InkWell(
+                borderRadius: AppRadius.button,
+                onTap: () => context.push('/library_reserve_history'),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xs),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: context.appColors.textMuted,
+                  ),
                 ),
-                onPressed: () => context.push('/library_reserve_history'),
-                child: Text(context.l10n.viewAll),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/library_models.dart';
 import '../providers/library_provider.dart';
@@ -301,22 +302,6 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                // 楼层图标装饰
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF09C489).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Icon(
-                    Icons.meeting_room_rounded,
-                    color: Color(0xFF09C489),
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-
                 // 阅览室详细信息
                 Expanded(
                   child: Column(
@@ -342,17 +327,15 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.blue
+                              color: context.appColors.brandPrimary
                                   .withValues(alpha: isDark ? 0.2 : 0.1),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                             child: Text(
                               room.floorName,
                               style: TextStyle(
                                 fontSize: 11,
-                                color: isDark
-                                    ? Colors.blue[300]
-                                    : Colors.blue[700],
+                                color: context.appColors.brandPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
