@@ -10,7 +10,8 @@ void main() {
         'name': 'Hello Plugin',
         'version': '1.0.0',
         'description': 'A demo plugin',
-        'entry': 'index.html',
+        'entry': 'main.js',
+        'ui': 'xml',
         'permissions': ['storage', 'http', 'external_launch'],
         'allowedDomains': ['API.Example.com', 'example.org'],
         'allowedSchemes': ['HTTPS', 'alipays'],
@@ -34,6 +35,7 @@ void main() {
       });
 
       expect(manifest.id, 'org.example.hello');
+      expect(manifest.ui, 'xml');
       expect(manifest.entries.length, 1);
       expect(manifest.entries.first.title, 'Hello Entry');
       expect(manifest.entries.first.location, 'functions');

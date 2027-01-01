@@ -74,11 +74,14 @@ my-plugin.ceplug
 | `description` | `string` | 否 | 简短功能说明。 |
 | `author` | `string` | 否 | 作者名称。 |
 | `minAppVersion` | `string` | 否 | 最低兼容宿主版本。 |
-| `entry` | `string` | 是 | 入口 HTML 相对路径，默认建议 `index.html`，不得越界。 |
+| `entry` | `string` | 是 | 入口相对路径；`ui: "h5"` 时为 HTML 文件（如 `index.html`），`ui: "xml"` 时为无头 JS 文件（如 `main.js`）。 |
+| `ui` | `string` | 否 | 渲染模式：`"h5"`（默认，WebView 自绘页面）或 `"xml"`（无头 JS + 宿主 Flutter 原生组件渲染 XML）。 |
 | `icon` | `string` | 否 | 图标相对路径。 |
-| `permissions` | `string[]` | 否 | 声明申请的宿主能力：`storage`、`http`、`external_launch`、`ble`（预留）。 |
+| `repo` | `string` | 否 | GitHub 仓库（如 `owner/repo`）；若仓库添加 `ceplug` topic 并在 Release 上传 `.ceplug`，可在「发现插件」页直接拉取并支持每日自动更新。 |
+| `permissions` | `string[]` | 否 | 声明申请的宿主能力：`storage`、`http`、`external_launch`、`ble`、`notify`。 |
 | `allowedDomains` | `string[]` | 否 | `http` 能力可访问的域名白名单（精确匹配或子域匹配，如 `api.example.com`）。 |
 | `allowedSchemes` | `string[]` | 否 | `external_launch` 允许唤起的外部 URI Scheme 白名单（小写字母开头）。 |
+| `allowedBleServices` | `string[]` | 否 | `ble` 能力允许扫描/访问的 GATT Service UUID 白名单（留空时不限制服务 UUID）。 |
 | `scanRules` | `object[]` | 否 | 注册到全局扫一扫的匹配规则列表。 |
 | `entries` | `object[]` | 否 | 注册到宿主 UI（目前支持「功能」页）的快捷入口列表。 |
 
@@ -149,7 +152,40 @@ const res = await window.chilleast.http.request({
 // 宿主会弹窗要求用户二次确认后才拉起外部 App
 const opened = await window.chilleast.externalLaunch("alipays://platformapi/startapp?...");
 
-// 5. 轻提示与关闭容器
+// 5. 蓝牙 BLE 桥接（需要 permission: "ble"；关闭插件时自动断连并取消订阅）
+const supported = await window.chilleast.ble.isSupported();
+const devices = await window.chilleast.ble.scan({ serviceUuids: [], timeoutMs: 5000 });
+const services = await window.chilleast.ble.connect({ deviceId: devices[0].id });
+await window.chilleast.ble.subscribe({ deviceId, serviceUuid, characteristicUuid });
+window.addEventListener("chilleast-ble-notify", (e) => {
+  // e.detail = { deviceId, serviceUuid, characteristicUuid, hex }
+});
+const valHex = await window.chilleast.ble.read({ deviceId, serviceUuid, characteristicUuid });
+await window.chilleast.ble.write({ deviceId, serviceUuid, characteristicUuid, hex: "aabbcc", withoutResponse: false });
+await window.chilleast.ble.unsubscribe({ deviceId, serviceUuid, characteristicUuid });
+await window.chilleast.ble.disconnect({ deviceId });
+
+// 6. 声明式通知快捷操作（需要 permission: "notify"；带 actionHttp 时还需 "http" 与 allowedDomains）
+await window.chilleast.notify.show({
+  id: "active-shower",
+  title: "正在用水",
+  body: "点击按钮可直接结束使用",
+  ongoing: true,
+  actionLabel: "结束使用",
+  actionHttp: { method: "POST", url: "https://api.example.com/stop", body: "..." }
+});
+await window.chilleast.notify.dismiss("active-shower");
+
+// 7. XML 原生声明式渲染（仅 ui: "xml" 时有效；H5 模式可忽略）
+window.chilleast.render(`<page gap="12"><card><text style="title">Hello</text></card></page>`);
+window.chilleast.onEvent((evt) => {
+  // evt = { type: "tap"|"change"|"input"|"select"|"tab", action, value, data, inputs }
+});
+
+// 8. 主动拉起宿主扫一扫（返回扫描结果字符串或 null）
+const scannedRaw = await window.chilleast.scan();
+
+// 9. 轻提示与关闭容器
 await window.chilleast.ui.toast("操作成功");
 await window.chilleast.close();
 ```

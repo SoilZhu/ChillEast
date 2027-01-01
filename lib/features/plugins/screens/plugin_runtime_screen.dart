@@ -4,15 +4,19 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/plugins/plugin_ble_bridge.dart';
 import '../../../core/plugins/plugin_manifest.dart';
 import '../../../core/plugins/plugin_manager.dart';
+import '../../../core/plugins/plugin_notification_bridge.dart';
 import '../../../core/plugins/plugin_security.dart';
 import '../../../core/plugins/scan_router.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
+import '../widgets/plugin_xml_renderer.dart';
 
 /// Sandboxed WebView container that runs a hot-pluggable plugin package and
 /// exposes the controlled `window.chilleast` JS Bridge.
@@ -34,6 +38,10 @@ class PluginRuntimeScreen extends ConsumerStatefulWidget {
 class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
   String _appVersion = '';
   bool _loadError = false;
+  String _xmlMarkup = '';
+  InAppWebViewController? _webViewController;
+  PluginBleBridge? _bleBridge;
+  final PluginNotificationBridge _notifyBridge = PluginNotificationBridge();
 
   @override
   void initState() {
@@ -43,6 +51,46 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
         setState(() => _appVersion = info.version);
       }
     }).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    _bleBridge?.dispose();
+    _bleBridge = null;
+    _webViewController = null;
+    super.dispose();
+  }
+
+  PluginBleBridge _ensureBleBridge(PluginManifest manifest) {
+    final existing = _bleBridge;
+    if (existing != null && existing.manifest.id == manifest.id) {
+      return existing;
+    }
+    existing?.dispose();
+    final created = PluginBleBridge(
+      manifest: manifest,
+      onNotify: ({
+        required String deviceId,
+        required String serviceUuid,
+        required String characteristicUuid,
+        required String hex,
+      }) {
+        final controller = _webViewController;
+        if (!mounted || controller == null) return;
+        final detail = jsonEncode({
+          'deviceId': deviceId,
+          'serviceUuid': serviceUuid,
+          'characteristicUuid': characteristicUuid,
+          'hex': hex,
+        });
+        controller.evaluateJavascript(
+          source:
+              "window.dispatchEvent(new CustomEvent('chilleast-ble-notify',{detail:$detail}));",
+        );
+      },
+    );
+    _bleBridge = created;
+    return created;
   }
 
   String _bridgeBootstrapScript(InstalledPlugin plugin) {
@@ -76,11 +124,36 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
     http: {
       request: (options) => invoke('http.request', options || {}),
     },
+    ble: {
+      isSupported: () => invoke('ble.isSupported', {}),
+      scan: (options) => invoke('ble.scan', options || {}),
+      stopScan: () => invoke('ble.stopScan', {}),
+      connect: (options) => invoke('ble.connect', options || {}),
+      read: (options) => invoke('ble.read', options || {}),
+      write: (options) => invoke('ble.write', options || {}),
+      subscribe: (options) => invoke('ble.subscribe', options || {}),
+      unsubscribe: (options) => invoke('ble.unsubscribe', options || {}),
+      disconnect: (options) => invoke('ble.disconnect', options || {}),
+    },
+    notify: {
+      show: (options) => invoke('notify.show', options || {}),
+      dismiss: (id) => invoke('notify.dismiss', { id: String(id || 'default') }),
+    },
+    render: (xml) => invoke('ui.render', { xml: String(xml || '') }),
+    onEvent: (handler) => { window.__chilleastEventHandler = handler; },
+    scan: () => invoke('scan', {}),
     externalLaunch: (url) => invoke('externalLaunch', { url: String(url) }),
     ui: {
       toast: (message) => invoke('ui.toast', { message: String(message) }),
+      render: (xml) => invoke('ui.render', { xml: String(xml || '') }),
     },
     close: () => invoke('close', {}),
+  };
+
+  window.__chilleastEmitEvent = function (evt) {
+    if (typeof window.__chilleastEventHandler === 'function') {
+      window.__chilleastEventHandler(evt);
+    }
   };
 
   window.dispatchEvent(new CustomEvent('chilleast-ready'));
@@ -141,8 +214,39 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
           request: payload,
         );
 
+      case 'ble.isSupported':
+      case 'ble.scan':
+      case 'ble.stopScan':
+      case 'ble.connect':
+      case 'ble.read':
+      case 'ble.write':
+      case 'ble.subscribe':
+      case 'ble.unsubscribe':
+      case 'ble.disconnect':
+        return _ensureBleBridge(manifest).handle(action, payload);
+
+      case 'notify.show':
+        return _notifyBridge.show(manifest: manifest, payload: payload);
+
+      case 'notify.dismiss':
+        return _notifyBridge.dismiss(
+          manifest: manifest,
+          logicalId: payload['id'] as String? ?? 'default',
+        );
+
       case 'externalLaunch':
         return _handleExternalLaunch(manifest, payload['url'] as String? ?? '');
+
+      case 'scan':
+        if (!mounted) return null;
+        return context.push<String>('/scanner');
+
+      case 'ui.render':
+        final xml = payload['xml'] as String? ?? '';
+        if (mounted) {
+          setState(() => _xmlMarkup = xml);
+        }
+        return true;
 
       case 'ui.toast':
         final message = payload['message'] as String? ?? '';
@@ -247,9 +351,77 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
       entryExists = false;
     }
 
+    final isXmlMode = plugin.manifest.ui == 'xml';
+    final isJsEntry = entryPath != null && entryPath.toLowerCase().endsWith('.js');
+    String? headlessHtml;
+    if (isXmlMode && isJsEntry && entryExists) {
+      final jsSource = File(entryPath).readAsStringSync();
+      headlessHtml = '<!doctype html><html><head><meta charset="utf-8"></head>'
+          '<body><script>$jsSource</script></body></html>';
+    }
+
+    final webView = InAppWebView(
+      initialData: headlessHtml != null
+          ? InAppWebViewInitialData(
+              data: headlessHtml,
+              baseUrl: WebUri.uri(Directory(plugin.installDir).uri),
+            )
+          : null,
+      initialUrlRequest: headlessHtml == null
+          ? URLRequest(url: WebUri.uri(Uri.file(entryPath!)))
+          : null,
+      initialSettings: InAppWebViewSettings(
+        allowFileAccess: true,
+        allowContentAccess: false,
+        javaScriptEnabled: true,
+        useShouldOverrideUrlLoading: true,
+      ),
+      onWebViewCreated: (controller) {
+        _webViewController = controller;
+        controller.addJavaScriptHandler(
+          handlerName: 'chilleastBridge',
+          callback: (args) => _handleBridgeCall(plugin, args),
+        );
+      },
+      onLoadStop: (controller, _) async {
+        await controller.evaluateJavascript(
+          source: _bridgeBootstrapScript(plugin),
+        );
+      },
+      onReceivedError: (_, __, ___) {
+        if (mounted) {
+          setState(() => _loadError = true);
+        }
+      },
+      shouldOverrideUrlLoading: (controller, action) async {
+        final uri = action.request.url;
+        if (uri == null) return NavigationActionPolicy.CANCEL;
+        if (uri.scheme == 'file') {
+          final filePath = uri.toFilePath();
+          final normalizedRoot = Directory(plugin.installDir).path;
+          if (filePath.startsWith(normalizedRoot)) {
+            return NavigationActionPolicy.ALLOW;
+          }
+          return NavigationActionPolicy.CANCEL;
+        }
+        if (PluginSecurity.isSchemeAllowed(
+          uri,
+          plugin.manifest.allowedSchemes,
+        )) {
+          await _handleExternalLaunch(plugin.manifest, uri.toString());
+        }
+        return NavigationActionPolicy.CANCEL;
+      },
+    );
+
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(plugin.manifest.name),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        surfaceTintColor: Theme.of(context).scaffoldBackgroundColor,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        elevation: 0,
       ),
       body: (!entryExists || entryPath == null || _loadError)
           ? Center(
@@ -262,52 +434,31 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
                 ),
               ),
             )
-          : InAppWebView(
-              initialUrlRequest: URLRequest(
-                url: WebUri.uri(Uri.file(entryPath)),
-              ),
-              initialSettings: InAppWebViewSettings(
-                allowFileAccess: true,
-                allowContentAccess: false,
-                javaScriptEnabled: true,
-                useShouldOverrideUrlLoading: true,
-              ),
-              onWebViewCreated: (controller) {
-                controller.addJavaScriptHandler(
-                  handlerName: 'chilleastBridge',
-                  callback: (args) => _handleBridgeCall(plugin, args),
-                );
-              },
-              onLoadStop: (controller, _) async {
-                await controller.evaluateJavascript(
-                  source: _bridgeBootstrapScript(plugin),
-                );
-              },
-              onReceivedError: (_, __, ___) {
-                if (mounted) {
-                  setState(() => _loadError = true);
-                }
-              },
-              shouldOverrideUrlLoading: (controller, action) async {
-                final uri = action.request.url;
-                if (uri == null) return NavigationActionPolicy.CANCEL;
-                if (uri.scheme == 'file') {
-                  final filePath = uri.toFilePath();
-                  final normalizedRoot = Directory(plugin.installDir).path;
-                  if (filePath.startsWith(normalizedRoot)) {
-                    return NavigationActionPolicy.ALLOW;
-                  }
-                  return NavigationActionPolicy.CANCEL;
-                }
-                if (PluginSecurity.isSchemeAllowed(
-                  uri,
-                  plugin.manifest.allowedSchemes,
-                )) {
-                  await _handleExternalLaunch(plugin.manifest, uri.toString());
-                }
-                return NavigationActionPolicy.CANCEL;
-              },
-            ),
+          : isXmlMode
+              ? Stack(
+                  children: [
+                    Offstage(
+                      offstage: true,
+                      child: SizedBox(width: 1, height: 1, child: webView),
+                    ),
+                    _xmlMarkup.isEmpty
+                        ? const Center(child: CircularProgressIndicator())
+                        : SingleChildScrollView(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            child: PluginXmlRenderer(
+                              xmlSource: _xmlMarkup,
+                              onEvent: (event) {
+                                final encoded = jsonEncode(event);
+                                _webViewController?.evaluateJavascript(
+                                  source:
+                                      'if (window.__chilleastEmitEvent) window.__chilleastEmitEvent($encoded);',
+                                );
+                              },
+                            ),
+                          ),
+                  ],
+                )
+              : webView,
     );
   }
 }
