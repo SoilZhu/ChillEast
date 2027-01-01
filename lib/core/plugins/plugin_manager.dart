@@ -7,9 +7,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'plugin_http_proxy.dart';
 import 'plugin_manifest.dart';
+import 'plugin_registry_client.dart';
 import 'plugin_security.dart';
 import 'plugin_storage.dart';
 import 'scan_router.dart';
@@ -19,11 +21,13 @@ import 'scan_router.dart';
 class PluginManagerState {
   final List<InstalledPlugin> plugins;
   final bool isLoaded;
+  final bool isCheckingUpdates;
   final String? lastError;
 
   const PluginManagerState({
     this.plugins = const [],
     this.isLoaded = false,
+    this.isCheckingUpdates = false,
     this.lastError,
   });
 
@@ -33,12 +37,14 @@ class PluginManagerState {
   PluginManagerState copyWith({
     List<InstalledPlugin>? plugins,
     bool? isLoaded,
+    bool? isCheckingUpdates,
     String? lastError,
     bool clearError = false,
   }) {
     return PluginManagerState(
       plugins: plugins ?? this.plugins,
       isLoaded: isLoaded ?? this.isLoaded,
+      isCheckingUpdates: isCheckingUpdates ?? this.isCheckingUpdates,
       lastError: clearError ? null : (lastError ?? this.lastError),
     );
   }
@@ -48,18 +54,23 @@ class PluginManagerState {
 class PluginManager extends StateNotifier<PluginManagerState> {
   static const int maxExtractedBytes = 20 * 1024 * 1024;
   static const String _indexFileName = 'plugins_index.json';
+  static const String _lastUpdateCheckKey = 'plugin_last_update_check_ms';
+  static const Duration autoUpdateInterval = Duration(hours: 24);
 
   final Future<Directory> Function() _resolveBaseDir;
   final PluginStorage storage;
   final PluginHttpProxy httpProxy;
+  final PluginRegistryClient registryClient;
 
   PluginManager({
     Future<Directory> Function()? resolveBaseDir,
     PluginStorage? storage,
     PluginHttpProxy? httpProxy,
+    PluginRegistryClient? registryClient,
   })  : _resolveBaseDir = resolveBaseDir ?? _defaultBaseDir,
         storage = storage ?? PluginStorage(),
         httpProxy = httpProxy ?? PluginHttpProxy(),
+        registryClient = registryClient ?? PluginRegistryClient(),
         super(const PluginManagerState());
 
   static Future<Directory> _defaultBaseDir() async {
@@ -124,7 +135,13 @@ class PluginManager extends StateNotifier<PluginManagerState> {
   }
 
   /// Extracts, validates, and atomically installs a `.ceplug` / `.zip` archive.
-  Future<InstalledPlugin> installFromArchiveBytes(Uint8List bytes) async {
+  ///
+  /// When updating an existing plugin, preserves its `enabled` state and
+  /// isolated KV storage data.
+  Future<InstalledPlugin> installFromArchiveBytes(
+    Uint8List bytes, {
+    String? sourceRepo,
+  }) async {
     final archive = ZipDecoder().decodeBytes(bytes);
     ArchiveFile? manifestEntry;
     final filesToExtract = <({String relativePath, Uint8List data})>[];
@@ -215,11 +232,13 @@ class PluginManager extends StateNotifier<PluginManagerState> {
       rethrow;
     }
 
+    final previous = findById(manifest.id);
     final installed = InstalledPlugin(
       manifest: manifest,
       installDir: targetDir.path,
-      enabled: true,
+      enabled: previous?.enabled ?? true,
       installedAt: DateTime.now(),
+      sourceRepo: sourceRepo ?? previous?.sourceRepo ?? manifest.repo,
     );
 
     final nextList = [
@@ -229,6 +248,63 @@ class PluginManager extends StateNotifier<PluginManagerState> {
     await _saveIndex(nextList);
     state = state.copyWith(plugins: nextList, isLoaded: true, clearError: true);
     return installed;
+  }
+
+  /// Downloads and installs a plugin from a resolved GitHub release.
+  Future<InstalledPlugin> installFromRemoteRelease(
+    RemotePluginRelease release,
+  ) async {
+    final bytes = await registryClient.downloadArchiveBytes(release.downloadUrl);
+    return installFromArchiveBytes(bytes, sourceRepo: release.repo);
+  }
+
+  /// Checks installed plugins with a GitHub repo for newer releases and
+  /// automatically updates them in place (preserving plugin KV data).
+  ///
+  /// Runs at most once every 24 hours unless [force] is true.
+  /// Returns the list of plugins that were updated.
+  Future<List<InstalledPlugin>> checkAndAutoUpdate({bool force = false}) async {
+    if (state.isCheckingUpdates) return const [];
+    final prefs = await SharedPreferences.getInstance();
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final lastCheckMs = prefs.getInt(_lastUpdateCheckKey) ?? 0;
+    if (!force &&
+        lastCheckMs > 0 &&
+        nowMs - lastCheckMs < autoUpdateInterval.inMilliseconds) {
+      return const [];
+    }
+
+    final candidates = state.plugins
+        .where((p) => p.effectiveRepo != null && p.effectiveRepo!.isNotEmpty)
+        .toList();
+    if (candidates.isEmpty) {
+      await prefs.setInt(_lastUpdateCheckKey, nowMs);
+      return const [];
+    }
+
+    state = state.copyWith(isCheckingUpdates: true);
+    final updated = <InstalledPlugin>[];
+    try {
+      await prefs.setInt(_lastUpdateCheckKey, nowMs);
+      for (final plugin in candidates) {
+        final repo = plugin.effectiveRepo!;
+        try {
+          final latest = await registryClient.fetchLatestRelease(repo);
+          if (latest == null) continue;
+          if (comparePluginVersions(latest.version, plugin.manifest.version) > 0) {
+            final next = await installFromRemoteRelease(latest);
+            updated.add(next);
+          }
+        } catch (_) {
+          // Skip individual repo failures so other plugins still update.
+        }
+      }
+    } finally {
+      if (mounted) {
+        state = state.copyWith(isCheckingUpdates: false);
+      }
+    }
+    return updated;
   }
 
   Future<void> setEnabled(String pluginId, bool enabled) async {
@@ -282,7 +358,9 @@ class PluginManager extends StateNotifier<PluginManagerState> {
 final pluginManagerProvider =
     StateNotifierProvider<PluginManager, PluginManagerState>((ref) {
   final manager = PluginManager();
-  manager.load();
+  manager.load().then((_) {
+    manager.checkAndAutoUpdate();
+  });
   return manager;
 });
 

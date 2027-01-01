@@ -3924,4 +3924,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginFunctionsGroupTitle => 'Plugins';
+
+  @override
+  String get pluginDiscoverTitle => 'Discover Plugins';
+
+  @override
+  String get pluginDiscoverInstall => 'Install';
+
+  @override
+  String pluginDiscoverReinstall(String version) {
+    return 'Update ($version)';
+  }
+
+  @override
+  String get pluginDiscoverOpenRepo => 'Repo';
+
+  @override
+  String get pluginDiscoverNoRelease =>
+      'No .ceplug release asset found in this repository';
+
+  @override
+  String get pluginDiscoverEmpty =>
+      'No plugins found under GitHub topic:ceplug';
+
+  @override
+  String pluginDiscoverLoadFailed(String error) {
+    return 'Failed to load plugins: $error';
+  }
 }

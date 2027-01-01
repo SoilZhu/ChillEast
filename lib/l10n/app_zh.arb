@@ -2239,5 +2239,26 @@
   "pluginScanCopied": "已复制到剪贴板",
   "pluginScanOpenLink": "打开链接",
   "pluginRuntimeLoadError": "插件入口文件不存在或无法加载",
-  "pluginFunctionsGroupTitle": "插件"
+  "pluginFunctionsGroupTitle": "插件",
+  "pluginDiscoverTitle": "发现插件",
+  "pluginDiscoverInstall": "安装",
+  "pluginDiscoverReinstall": "重装/更新 ({version})",
+  "@pluginDiscoverReinstall": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginDiscoverOpenRepo": "仓库",
+  "pluginDiscoverNoRelease": "该仓库暂无可安装的 .ceplug 发行包",
+  "pluginDiscoverEmpty": "GitHub topic:ceplug 下暂无插件仓库",
+  "pluginDiscoverLoadFailed": "拉取插件列表失败：{error}",
+  "@pluginDiscoverLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

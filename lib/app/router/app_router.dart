@@ -24,6 +24,7 @@ import '../../features/notice/screens/notice_detail_screen.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
 import '../../features/notice/screens/notice_sender_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
+import '../../features/plugins/screens/plugin_discover_screen.dart';
 import '../../features/plugins/screens/plugin_manager_screen.dart';
 import '../../features/plugins/screens/plugin_runtime_screen.dart';
 import '../../features/profile/widgets/legal_document_view.dart';
@@ -315,6 +316,15 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => buildSlideHorizontalPage(
           key: state.pageKey,
           child: const PluginManagerScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/plugin_discover',
+        name: 'plugin_discover',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideHorizontalPage(
+          key: state.pageKey,
+          child: const PluginDiscoverScreen(),
         ),
       ),
       GoRoute(

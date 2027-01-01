@@ -5,7 +5,8 @@ enum PluginPermission {
   storage('storage'),
   http('http'),
   externalLaunch('external_launch'),
-  ble('ble');
+  ble('ble'),
+  notify('notify');
 
   final String value;
   const PluginPermission(this.value);
@@ -123,6 +124,7 @@ class PluginScanRule {
 @immutable
 class PluginEntry {
   static const String locationFunctions = 'functions';
+  static const String idPrefix = 'plugin:';
 
   final String id;
   final String title;
@@ -135,6 +137,46 @@ class PluginEntry {
     this.location = locationFunctions,
     this.icon,
   });
+
+  /// Stable global action ID shared by Functions, Home quick actions, Appearance,
+  /// and desktop widgets.
+  static String fullActionId(String pluginId, String entryId) =>
+      '$idPrefix$pluginId:$entryId';
+
+  /// Parses a global action ID (`plugin:<pluginId>:<entryId>`).
+  /// Returns null if [actionId] is not a valid plugin entry ID.
+  static ({String pluginId, String entryId})? parseActionId(String actionId) {
+    if (!actionId.startsWith(idPrefix)) return null;
+    final rest = actionId.substring(idPrefix.length);
+    final sep = rest.indexOf(':');
+    if (sep <= 0 || sep >= rest.length - 1) return null;
+    return (
+      pluginId: rest.substring(0, sep),
+      entryId: rest.substring(sep + 1),
+    );
+  }
+
+  /// Resolves a plugin icon key to a fallback emoji for compact widgets.
+  static String emojiForIcon(String? iconName) {
+    switch (iconName) {
+      case 'local_laundry_service':
+        return '🧺';
+      case 'water_drop':
+        return '💧';
+      case 'bolt':
+        return '⚡';
+      case 'qr_code_scanner':
+        return '📷';
+      case 'build':
+        return '🛠️';
+      case 'shopping_bag':
+        return '🛍️';
+      case 'apps':
+        return '📦';
+      default:
+        return '🧩';
+    }
+  }
 
   factory PluginEntry.fromJson(Map<String, dynamic> json) {
     final id = _requireNonEmptyString(json['id'], 'entries[].id');
@@ -178,10 +220,13 @@ class PluginManifest {
   final String author;
   final String? minAppVersion;
   final String entry;
+  final String ui;
   final String? icon;
+  final String? repo;
   final Set<PluginPermission> permissions;
   final List<String> allowedDomains;
   final List<String> allowedSchemes;
+  final List<String> allowedBleServices;
   final List<PluginScanRule> scanRules;
   final List<PluginEntry> entries;
 
@@ -194,10 +239,13 @@ class PluginManifest {
     required this.author,
     this.minAppVersion,
     required this.entry,
+    this.ui = 'h5',
     this.icon,
+    this.repo,
     required this.permissions,
     required this.allowedDomains,
     required this.allowedSchemes,
+    this.allowedBleServices = const [],
     required this.scanRules,
     this.entries = const [],
   });
@@ -239,12 +287,25 @@ class PluginManifest {
       fieldName: 'entry',
     );
 
+    final rawUi = json['ui'];
+    final ui = rawUi is String && rawUi.trim().toLowerCase() == 'xml'
+        ? 'xml'
+        : 'h5';
+
     String? icon;
     if (json['icon'] is String && (json['icon'] as String).trim().isNotEmpty) {
       icon = normalizeSafeRelativePath(
         json['icon'] as String,
         fieldName: 'icon',
       );
+    }
+
+    String? repo;
+    if (json['repo'] is String && (json['repo'] as String).trim().isNotEmpty) {
+      final candidate = (json['repo'] as String).trim();
+      if (RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$').hasMatch(candidate)) {
+        repo = candidate;
+      }
     }
 
     final permissions = <PluginPermission>{};
@@ -277,6 +338,18 @@ class PluginManifest {
         final scheme = item.trim().toLowerCase();
         if (_schemePattern.hasMatch(scheme)) {
           if (!allowedSchemes.contains(scheme)) allowedSchemes.add(scheme);
+        }
+      }
+    }
+
+    final allowedBleServices = <String>[];
+    final rawBleServices = json['allowedBleServices'];
+    if (rawBleServices is List) {
+      for (final item in rawBleServices) {
+        if (item is! String) continue;
+        final uuid = item.trim().toLowerCase();
+        if (uuid.isNotEmpty && !allowedBleServices.contains(uuid)) {
+          allowedBleServices.add(uuid);
         }
       }
     }
@@ -326,10 +399,13 @@ class PluginManifest {
       author: author,
       minAppVersion: minAppVersion,
       entry: entry,
+      ui: ui,
       icon: icon,
+      repo: repo,
       permissions: Set.unmodifiable(permissions),
       allowedDomains: List.unmodifiable(allowedDomains),
       allowedSchemes: List.unmodifiable(allowedSchemes),
+      allowedBleServices: List.unmodifiable(allowedBleServices),
       scanRules: List.unmodifiable(scanRules),
       entries: List.unmodifiable(entries),
     );
@@ -347,10 +423,14 @@ class PluginManifest {
         'author': author,
         if (minAppVersion != null) 'minAppVersion': minAppVersion,
         'entry': entry,
+        if (ui != 'h5') 'ui': ui,
         if (icon != null) 'icon': icon,
+        if (repo != null) 'repo': repo,
         'permissions': permissions.map((e) => e.value).toList(),
         'allowedDomains': allowedDomains,
         'allowedSchemes': allowedSchemes,
+        if (allowedBleServices.isNotEmpty)
+          'allowedBleServices': allowedBleServices,
         'scanRules': scanRules.map((e) => e.toJson()).toList(),
         'entries': entries.map((e) => e.toJson()).toList(),
       };
@@ -403,25 +483,32 @@ class InstalledPlugin {
   final String installDir;
   final bool enabled;
   final DateTime installedAt;
+  final String? sourceRepo;
 
   const InstalledPlugin({
     required this.manifest,
     required this.installDir,
     required this.enabled,
     required this.installedAt,
+    this.sourceRepo,
   });
+
+  /// Effective GitHub repository (`owner/repo`) used for auto-update checks.
+  String? get effectiveRepo => sourceRepo ?? manifest.repo;
 
   InstalledPlugin copyWith({
     PluginManifest? manifest,
     String? installDir,
     bool? enabled,
     DateTime? installedAt,
+    String? sourceRepo,
   }) {
     return InstalledPlugin(
       manifest: manifest ?? this.manifest,
       installDir: installDir ?? this.installDir,
       enabled: enabled ?? this.enabled,
       installedAt: installedAt ?? this.installedAt,
+      sourceRepo: sourceRepo ?? this.sourceRepo,
     );
   }
 
@@ -430,6 +517,7 @@ class InstalledPlugin {
         'installDir': installDir,
         'enabled': enabled,
         'installedAt': installedAt.toIso8601String(),
+        if (sourceRepo != null) 'sourceRepo': sourceRepo,
       };
 
   factory InstalledPlugin.fromJson(Map<String, dynamic> json) {
@@ -441,6 +529,7 @@ class InstalledPlugin {
       enabled: (json['enabled'] as bool?) ?? true,
       installedAt: DateTime.tryParse(json['installedAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
+      sourceRepo: json['sourceRepo'] as String?,
     );
   }
 }

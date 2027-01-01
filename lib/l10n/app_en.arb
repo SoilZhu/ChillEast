@@ -1211,5 +1211,12 @@
   "pluginScanCopied": "Copied to clipboard",
   "pluginScanOpenLink": "Open Link",
   "pluginRuntimeLoadError": "Plugin entry file is missing or cannot be loaded",
-  "pluginFunctionsGroupTitle": "Plugins"
+  "pluginFunctionsGroupTitle": "Plugins",
+  "pluginDiscoverTitle": "Discover Plugins",
+  "pluginDiscoverInstall": "Install",
+  "pluginDiscoverReinstall": "Update ({version})",
+  "pluginDiscoverOpenRepo": "Repo",
+  "pluginDiscoverNoRelease": "No .ceplug release asset found in this repository",
+  "pluginDiscoverEmpty": "No plugins found under GitHub topic:ceplug",
+  "pluginDiscoverLoadFailed": "Failed to load plugins: {error}"
 }

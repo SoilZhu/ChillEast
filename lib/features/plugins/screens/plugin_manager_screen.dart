@@ -85,14 +85,14 @@ class PluginManagerScreen extends ConsumerWidget {
         title: Text(l10n.pluginManagerTitle),
         actions: [
           IconButton(
-            tooltip: l10n.pluginManagerOpenGlobalScan,
-            icon: const Icon(Icons.qr_code_scanner_rounded),
-            onPressed: () => context.push('/scanner?dispatch=1'),
+            tooltip: l10n.pluginManagerImport,
+            icon: const Icon(Icons.file_upload_outlined),
+            onPressed: () => _importPlugin(context, ref),
           ),
           IconButton(
-            tooltip: l10n.pluginManagerImport,
+            tooltip: l10n.pluginDiscoverTitle,
             icon: const Icon(Icons.add_rounded),
-            onPressed: () => _importPlugin(context, ref),
+            onPressed: () => context.push('/plugin_discover'),
           ),
         ],
       ),
@@ -215,6 +215,16 @@ class PluginManagerScreen extends ConsumerWidget {
                                 .textTheme
                                 .bodySmall
                                 ?.copyWith(color: colorScheme.onSurfaceVariant),
+                          ),
+                        ],
+                        if (plugin.effectiveRepo != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'GitHub: ${plugin.effectiveRepo}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: appColors.textMuted),
                           ),
                         ],
                         const SizedBox(height: AppSpacing.xs),

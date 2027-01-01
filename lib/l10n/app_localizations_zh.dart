@@ -3798,6 +3798,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginFunctionsGroupTitle => '插件';
+
+  @override
+  String get pluginDiscoverTitle => '发现插件';
+
+  @override
+  String get pluginDiscoverInstall => '安装';
+
+  @override
+  String pluginDiscoverReinstall(String version) {
+    return '重装/更新 ($version)';
+  }
+
+  @override
+  String get pluginDiscoverOpenRepo => '仓库';
+
+  @override
+  String get pluginDiscoverNoRelease => '该仓库暂无可安装的 .ceplug 发行包';
+
+  @override
+  String get pluginDiscoverEmpty => 'GitHub topic:ceplug 下暂无插件仓库';
+
+  @override
+  String pluginDiscoverLoadFailed(String error) {
+    return '拉取插件列表失败：$error';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).

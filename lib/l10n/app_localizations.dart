@@ -7214,6 +7214,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'插件'**
   String get pluginFunctionsGroupTitle;
+
+  /// No description provided for @pluginDiscoverTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现插件'**
+  String get pluginDiscoverTitle;
+
+  /// No description provided for @pluginDiscoverInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装'**
+  String get pluginDiscoverInstall;
+
+  /// No description provided for @pluginDiscoverReinstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'重装/更新 ({version})'**
+  String pluginDiscoverReinstall(String version);
+
+  /// No description provided for @pluginDiscoverOpenRepo.
+  ///
+  /// In zh, this message translates to:
+  /// **'仓库'**
+  String get pluginDiscoverOpenRepo;
+
+  /// No description provided for @pluginDiscoverNoRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'该仓库暂无可安装的 .ceplug 发行包'**
+  String get pluginDiscoverNoRelease;
+
+  /// No description provided for @pluginDiscoverEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub topic:ceplug 下暂无插件仓库'**
+  String get pluginDiscoverEmpty;
+
+  /// No description provided for @pluginDiscoverLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'拉取插件列表失败：{error}'**
+  String pluginDiscoverLoadFailed(String error);
 }
 
 class _AppLocalizationsDelegate
