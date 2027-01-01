@@ -42,6 +42,11 @@ class AppearanceCatalog {
         icon: Icons.qr_code_scanner_outlined,
         color: AppPalette.groupPayment),
     const FunctionItem(
+        id: 'scan',
+        label: '扫一扫',
+        icon: Icons.qr_code_scanner_rounded,
+        color: AppPalette.groupPayment),
+    const FunctionItem(
         id: 'recharge',
         label: '校园卡充值',
         icon: Icons.account_balance_wallet_outlined,
@@ -290,6 +295,7 @@ class AppearanceCatalog {
   static List<FunctionItem> getDefaultFunctionItems() {
     const functionIds = [
       'payment_code',
+      'scan',
       'recharge',
       'ele_recharge',
       'hot_water',

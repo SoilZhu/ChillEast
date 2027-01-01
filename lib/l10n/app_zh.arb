@@ -2219,7 +2219,7 @@
   "pluginManagerDomains": "网络白名单",
   "pluginManagerSchemes": "跳转协议",
   "pluginManagerNoPermissions": "无特殊权限",
-  "pluginManagerOpenGlobalScan": "全局扫一扫",
+  "pluginManagerOpenGlobalScan": "扫一扫",
   "pluginExternalLaunchTitle": "外部跳转确认",
   "pluginExternalLaunchMessage": "插件「{name}」请求打开外部应用或链接：\n{uri}",
   "@pluginExternalLaunchMessage": {
@@ -2239,5 +2239,5 @@
   "pluginScanCopied": "已复制到剪贴板",
   "pluginScanOpenLink": "打开链接",
   "pluginRuntimeLoadError": "插件入口文件不存在或无法加载",
-  "pluginFunctionsGroupTitle": "已安装插件"
+  "pluginFunctionsGroupTitle": "插件"
 }

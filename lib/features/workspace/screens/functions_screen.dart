@@ -247,41 +247,6 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GridView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 240,
-                mainAxisSpacing: AppSpacing.xs,
-                crossAxisSpacing: AppSpacing.sm,
-                mainAxisExtent: 56,
-              ),
-              children: [
-                _buildFunctionGridCard(
-                  context,
-                  title: context.l10n.pluginManagerOpenGlobalScan,
-                  icon: Icons.qr_code_scanner_rounded,
-                  color: Theme.of(context).colorScheme.primary,
-                  isSelected: false,
-                  onTap: () => _navigateToRoute(
-                    '/scanner?dispatch=1',
-                    id: 'global_scan',
-                  ),
-                ),
-                _buildFunctionGridCard(
-                  context,
-                  title: context.l10n.pluginManagerTitle,
-                  icon: Icons.extension_outlined,
-                  color: Theme.of(context).colorScheme.secondary,
-                  isSelected: false,
-                  onTap: () => _navigateToRoute(
-                    '/plugins',
-                    id: 'plugins',
-                  ),
-                ),
-              ],
-            ),
-            if (visibleGroups.isNotEmpty) const SizedBox(height: AppSpacing.xxl),
             for (int gi = 0; gi < visibleGroups.length; gi++) ...[
               if (gi > 0) const SizedBox(height: AppSpacing.xxl),
               Padding(
@@ -324,48 +289,61 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
                 },
               ),
             ],
-            if (pluginEntries.isNotEmpty) ...[
-              if (visibleGroups.isNotEmpty) const SizedBox(height: AppSpacing.xxl),
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Text(
-                  context.l10n.pluginFunctionsGroupTitle,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: context.appColors.textMuted,
-                  ),
+            if (visibleGroups.isNotEmpty) const SizedBox(height: AppSpacing.xxl),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Text(
+                context.l10n.pluginFunctionsGroupTitle,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: context.appColors.textMuted,
                 ),
               ),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 240,
-                  mainAxisSpacing: AppSpacing.xs,
-                  crossAxisSpacing: AppSpacing.sm,
-                  mainAxisExtent: 56,
-                ),
-                itemCount: pluginEntries.length,
-                itemBuilder: (context, index) {
-                  final item = pluginEntries[index];
+            ),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 240,
+                mainAxisSpacing: AppSpacing.xs,
+                crossAxisSpacing: AppSpacing.sm,
+                mainAxisExtent: 56,
+              ),
+              itemCount: pluginEntries.length + 1,
+              itemBuilder: (context, index) {
+                if (index == pluginEntries.length) {
                   final paletteColor = AppPalette.coursePalette[
                       (runningOffset + index) % AppPalette.coursePalette.length];
                   return _buildFunctionGridCard(
                     context,
-                    title: item.entry.title,
-                    icon: _resolvePluginEntryIcon(item.entry.icon),
+                    title: context.l10n.pluginManagerTitle,
+                    icon: Icons.extension_outlined,
                     color: paletteColor,
                     isSelected: false,
                     onTap: () => _navigateToRoute(
-                      '/plugin_runtime',
-                      id: 'plugin:${item.plugin.manifest.id}:${item.entry.id}',
-                      extra: {'pluginId': item.plugin.manifest.id},
+                      '/plugins',
+                      id: 'plugins',
                     ),
                   );
-                },
-              ),
-            ],
+                }
+                final item = pluginEntries[index];
+                final paletteColor = AppPalette.coursePalette[
+                    (runningOffset + index) % AppPalette.coursePalette.length];
+                return _buildFunctionGridCard(
+                  context,
+                  title: item.entry.title,
+                  icon: _resolvePluginEntryIcon(item.entry.icon),
+                  color: paletteColor,
+                  isSelected: false,
+                  onTap: () => _navigateToRoute(
+                    '/plugin_runtime',
+                    id: 'plugin:${item.plugin.manifest.id}:${item.entry.id}',
+                    extra: {'pluginId': item.plugin.manifest.id},
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -403,6 +381,9 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         isLoggedIn
             ? _navigateToRoute('/payment_code', id: id)
             : _showLoginDialog();
+        break;
+      case 'scan':
+        _navigateToRoute('/scanner?dispatch=1', id: id);
         break;
       case 'recharge':
         if (kIsWeb) {

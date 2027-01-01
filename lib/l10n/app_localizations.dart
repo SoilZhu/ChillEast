@@ -7152,7 +7152,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginManagerOpenGlobalScan.
   ///
   /// In zh, this message translates to:
-  /// **'全局扫一扫'**
+  /// **'扫一扫'**
   String get pluginManagerOpenGlobalScan;
 
   /// No description provided for @pluginExternalLaunchTitle.
@@ -7212,7 +7212,7 @@ abstract class AppLocalizations {
   /// No description provided for @pluginFunctionsGroupTitle.
   ///
   /// In zh, this message translates to:
-  /// **'已安装插件'**
+  /// **'插件'**
   String get pluginFunctionsGroupTitle;
 }
 

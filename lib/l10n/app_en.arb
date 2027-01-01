@@ -1201,7 +1201,7 @@
   "pluginManagerDomains": "Allowed domains",
   "pluginManagerSchemes": "Allowed schemes",
   "pluginManagerNoPermissions": "No special permissions",
-  "pluginManagerOpenGlobalScan": "Global Scan",
+  "pluginManagerOpenGlobalScan": "Scan",
   "pluginExternalLaunchTitle": "External Launch Request",
   "pluginExternalLaunchMessage": "Plugin \"{name}\" wants to open an external app or link:\n{uri}",
   "pluginExternalLaunchAllow": "Open",
@@ -1211,5 +1211,5 @@
   "pluginScanCopied": "Copied to clipboard",
   "pluginScanOpenLink": "Open Link",
   "pluginRuntimeLoadError": "Plugin entry file is missing or cannot be loaded",
-  "pluginFunctionsGroupTitle": "Installed Plugins"
+  "pluginFunctionsGroupTitle": "Plugins"
 }

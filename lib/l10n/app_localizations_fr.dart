@@ -3929,7 +3929,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pluginManagerNoPermissions => '无特殊权限';
 
   @override
-  String get pluginManagerOpenGlobalScan => '全局扫一扫';
+  String get pluginManagerOpenGlobalScan => '扫一扫';
 
   @override
   String get pluginExternalLaunchTitle => '外部跳转确认';
@@ -3961,5 +3961,5 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pluginRuntimeLoadError => '插件入口文件不存在或无法加载';
 
   @override
-  String get pluginFunctionsGroupTitle => '已安装插件';
+  String get pluginFunctionsGroupTitle => '插件';
 }

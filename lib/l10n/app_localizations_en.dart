@@ -3890,7 +3890,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pluginManagerNoPermissions => 'No special permissions';
 
   @override
-  String get pluginManagerOpenGlobalScan => 'Global Scan';
+  String get pluginManagerOpenGlobalScan => 'Scan';
 
   @override
   String get pluginExternalLaunchTitle => 'External Launch Request';
@@ -3923,5 +3923,5 @@ class AppLocalizationsEn extends AppLocalizations {
       'Plugin entry file is missing or cannot be loaded';
 
   @override
-  String get pluginFunctionsGroupTitle => 'Installed Plugins';
+  String get pluginFunctionsGroupTitle => 'Plugins';
 }
