@@ -10,6 +10,7 @@ import '../../../core/utils/l10n_extension.dart';
 import '../providers/cloud_sync_prompt_controller.dart';
 import '../widgets/cloud_sync_step_page.dart';
 import '../widgets/home_widget_preview_showcase.dart';
+import '../widgets/onboarding_plugin_step.dart';
 
 export '../providers/cloud_sync_prompt_controller.dart'
     show
@@ -69,8 +70,15 @@ class _CloudSyncPromptScreenState
 
   static bool get _showPwaStep => kIsWeb;
   static bool get _showAndroidWidgetStep => AppPlatform.isAndroid;
+  static bool get _showPluginStep => !kIsWeb;
+  static int get _androidWidgetStepIndex => 6 + (_showPwaStep ? 1 : 0);
+  static int get _pluginStepIndex =>
+      6 + (_showPwaStep ? 1 : 0) + (_showAndroidWidgetStep ? 1 : 0);
   static int get _totalSteps =>
-      7 + (_showPwaStep ? 1 : 0) + (_showAndroidWidgetStep ? 1 : 0);
+      7 +
+      (_showPwaStep ? 1 : 0) +
+      (_showAndroidWidgetStep ? 1 : 0) +
+      (_showPluginStep ? 1 : 0);
 
   @override
   void initState() {
@@ -153,7 +161,7 @@ class _CloudSyncPromptScreenState
     if (picked == null || !mounted) return;
     await HomeWidgetService().requestPinWidget(picked);
     if (mounted) {
-      _nextPage(_totalSteps - 2);
+      _nextPage(_androidWidgetStepIndex);
     }
   }
 
@@ -387,8 +395,20 @@ class _CloudSyncPromptScreenState
                       _isPinWidgetSupported ? l10n.add : l10n.onboardingNext,
                   onEnable: _isPinWidgetSupported
                       ? _showPinWidgetPicker
-                      : () => _nextPage(_totalSteps - 2),
-                  onSkip: () => _nextPage(_totalSteps - 2),
+                      : () => _nextPage(_androidWidgetStepIndex),
+                  onSkip: () => _nextPage(_androidWidgetStepIndex),
+                ),
+              if (_showPluginStep)
+                CloudSyncStepPage(
+                  headerWidget: const OnboardingPluginList(),
+                  title: '添加插件',
+                  message: '社区插件由第三方维护，安全性未经官方验证，请谨慎安装。',
+                  busy: state.busy,
+                  showSkipButton: false,
+                  showArrowIcon: true,
+                  enableButtonText: l10n.onboardingNext,
+                  onEnable: () => _nextPage(_pluginStepIndex),
+                  onSkip: () => _nextPage(_pluginStepIndex),
                 ),
               CloudSyncStepPage(
                 imageAsset: 'assets/images/done.webp',
