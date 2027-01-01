@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:chilleast_core/chilleast_core.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 
 /// 单个宿舍电费卡片的选中状态与余额数据
@@ -66,18 +67,22 @@ class ElectricityDormitoryCard extends StatelessWidget {
       curve: Curves.easeInOutCubic,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: isDark
-            ? themeColor.withValues(alpha: isExpanded ? 0.1 : 0.08)
-            : amberColor.withValues(alpha: isExpanded ? 0.05 : 0.04),
-        borderRadius: BorderRadius.circular(6),
+        color: isExpanded
+            ? (isDark
+                ? themeColor.withValues(alpha: 0.1)
+                : amberColor.withValues(alpha: 0.05))
+            : context.appColors.surfaceElevated,
+        borderRadius: AppRadius.card,
         border: Border.all(
-          color: isDark
-              ? themeColor.withValues(alpha: 0.2)
-              : amberColor.withValues(alpha: 0.2),
+          color: isExpanded
+              ? (isDark
+                  ? themeColor.withValues(alpha: 0.2)
+                  : amberColor.withValues(alpha: 0.2))
+              : context.appColors.borderSubtle,
         ),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.card,
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
           switchInCurve: Curves.easeInOutCubic,
@@ -103,51 +108,75 @@ class ElectricityDormitoryCard extends StatelessWidget {
           },
           child: isExpanded
               ? _buildExpandedContent(context, isDark)
-              : _buildCollapsedContent(isDark, roomDesc, balanceVal),
+              : _buildCollapsedContent(context, isDark, roomDesc, balanceVal),
         ),
       ),
     );
   }
 
   Widget _buildCollapsedContent(
-      bool isDark, String roomDesc, String? balanceVal) {
+    BuildContext context,
+    bool isDark,
+    String roomDesc,
+    String? balanceVal,
+  ) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final mutedColor = context.appColors.textMuted;
+
     return InkWell(
       key: ValueKey('collapsed_inkwell_$slot'),
       onTap: onExpand,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.card,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: Text(
-                roomDesc,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    roomDesc,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (balanceVal != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.bolt_outlined,
+                          size: 18,
+                          color: mutedColor,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          balanceVal,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: textColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (balanceVal != null) ...[
-              const SizedBox(width: 8),
-              Text(
-                balanceVal,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
-                ),
-              ),
-            ],
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             Icon(
               Icons.keyboard_arrow_down,
               size: 18,
-              color: isDark ? Colors.white54 : Colors.black45,
+              color: mutedColor,
             ),
           ],
         ),
@@ -165,15 +194,23 @@ class ElectricityDormitoryCard extends StatelessWidget {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                context.l10n.currentRechargeRoom,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white54 : Colors.black54,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  card.selectedRoom != null
+                      ? '${card.selectedArea?.name} - ${card.selectedBuilding?.name} - ${card.selectedRoom?.name}'
+                      : context.l10n.noRoomSelectedYet,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -249,57 +286,50 @@ class ElectricityDormitoryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            card.selectedRoom != null
-                ? '${card.selectedArea?.name} - ${card.selectedBuilding?.name} - ${card.selectedRoom?.name}'
-                : context.l10n.noRoomSelectedYet,
-            style: TextStyle(
-                fontSize: 15,
-                color: isDark ? Colors.white : Colors.black87,
-                fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            context.l10n.electricityBalance,
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.white54 : Colors.black54,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (card.balanceError != null && card.balanceInfo == null)
-            InkWell(
-              onTap: onRefreshBalance,
-              child: Row(
-                children: [
-                  Text(
-                    context.l10n.fetchFailedClickRetry,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.red.shade400,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.refresh, size: 13, color: Colors.red.shade400),
-                ],
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Icon(
+                Icons.bolt_outlined,
+                size: 18,
+                color: context.appColors.textMuted,
               ),
-            )
-          else
-            Text(
-              card.balanceInfo != null
-                  ? context.l10n.amountYuan(card.balanceInfo!.balance)
-                  : (card.isLoadingBalance
-                      ? context.l10n.checkingPaymentStatus
-                      : context.l10n.amountYuan('0.00')),
-              style: TextStyle(
-                fontSize: 15,
-                color: isDark ? Colors.white : Colors.black87,
-                fontWeight: FontWeight.w600,
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: card.balanceError != null && card.balanceInfo == null
+                    ? InkWell(
+                        onTap: onRefreshBalance,
+                        child: Row(
+                          children: [
+                            Text(
+                              context.l10n.fetchFailedClickRetry,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.red.shade400,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.refresh,
+                                size: 13, color: Colors.red.shade400),
+                          ],
+                        ),
+                      )
+                    : Text(
+                        card.balanceInfo != null
+                            ? context.l10n.amountYuan(card.balanceInfo!.balance)
+                            : (card.isLoadingBalance
+                                ? context.l10n.checkingPaymentStatus
+                                : context.l10n.amountYuan('0.00')),
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
               ),
-            ),
+            ],
+          ),
           const SizedBox(height: 16),
           _buildRoomSelectionBox(
             context,

@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../services/campus_card_service.dart';
 import '../providers/campus_card_cache_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/l10n_extension.dart';
 import 'campus_card_payment_sheet.dart';
@@ -194,26 +195,34 @@ class _CampusCardRechargeScreenState extends ConsumerState<CampusCardRechargeScr
                   // Flat Header
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     decoration: BoxDecoration(
                       color: isDark ? primaryColor.withValues(alpha: 0.1) : primaryColor.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: isDark ? primaryColor.withValues(alpha: 0.2) : primaryColor.withValues(alpha: 0.2)),
+                      borderRadius: AppRadius.card,
+                      border: Border.all(color: primaryColor.withValues(alpha: 0.2)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Text(
-                              context.l10n.currentRechargeCard,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark ? Colors.white54 : Colors.black54,
-                                fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Text(
+                                _info != null
+                                    ? '${_info!.name} (${_info!.idserial})'
+                                    : '---',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: AppSpacing.sm),
                             InkWell(
                               onTap: _isRefreshing ? null : () => _loadInfo(isSilent: true, forceRefresh: true),
                               borderRadius: BorderRadius.circular(12),
@@ -228,19 +237,19 @@ class _CampusCardRechargeScreenState extends ConsumerState<CampusCardRechargeScr
                                         height: 11,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 1.5,
-                                          color: isDark ? Colors.white70 : Colors.black54,
+                                          color: context.appColors.textMuted,
                                         ),
                                       )
                                     else
                                       Icon(
                                         Icons.refresh,
                                         size: 13,
-                                        color: isDark ? Colors.white54 : Colors.black54,
+                                        color: context.appColors.textMuted,
                                       ),
                                     const SizedBox(width: 3),
                                     Text(
                                       _isRefreshing ? context.l10n.refreshing : context.l10n.refreshBalance,
-                                      style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : Colors.black54),
+                                      style: TextStyle(fontSize: 11, color: context.appColors.textMuted),
                                     ),
                                   ],
                                 ),
@@ -248,36 +257,26 @@ class _CampusCardRechargeScreenState extends ConsumerState<CampusCardRechargeScr
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _info != null
-                              ? '${_info!.name} (${_info!.idserial})'
-                              : '---',
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          context.l10n.campusCardBalance,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? Colors.white54 : Colors.black54,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _info != null
-                              ? context.l10n.amountYuan(_info!.balance)
-                              : (_isRefreshing ? context.l10n.checkingPaymentStatus : context.l10n.amountYuan('0.00')),
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        const SizedBox(height: AppSpacing.md),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.credit_card_outlined,
+                              size: 18,
+                              color: context.appColors.textMuted,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              _info != null
+                                  ? context.l10n.amountYuan(_info!.balance)
+                                  : (_isRefreshing ? context.l10n.checkingPaymentStatus : context.l10n.amountYuan('0.00')),
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
