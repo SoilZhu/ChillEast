@@ -3840,4 +3840,118 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get teachingEvalUnsupportedType => '该问卷包含暂未支持的题型，请使用网页版完成';
+
+  @override
+  String get pluginManagerTitle => '插件管理';
+
+  @override
+  String get pluginManagerImport => '导入插件';
+
+  @override
+  String get pluginManagerEmptyTitle => '尚未安装插件';
+
+  @override
+  String get pluginManagerEmptyDesc =>
+      '支持导入 .ceplug 或 .zip 格式的本地插件包，可随时启用、禁用或卸载。';
+
+  @override
+  String pluginManagerInstallSuccess(String name) {
+    return '已安装：$name';
+  }
+
+  @override
+  String pluginManagerInstallFailed(String error) {
+    return '安装失败：$error';
+  }
+
+  @override
+  String get pluginManagerUninstall => '卸载';
+
+  @override
+  String get pluginManagerUninstallTitle => '卸载插件';
+
+  @override
+  String pluginManagerUninstallConfirm(String name) {
+    return '确定卸载「$name」吗？插件文件和本地数据将被删除。';
+  }
+
+  @override
+  String get pluginManagerOpen => '打开';
+
+  @override
+  String pluginManagerScanRules(int count) {
+    return '扫码规则：$count 条';
+  }
+
+  @override
+  String get pluginManagerPermissions => '权限';
+
+  @override
+  String get pluginManagerDomains => '网络白名单';
+
+  @override
+  String get pluginManagerSchemes => '跳转协议';
+
+  @override
+  String get pluginManagerNoPermissions => '无特殊权限';
+
+  @override
+  String get pluginManagerOpenGlobalScan => '扫一扫';
+
+  @override
+  String get pluginExternalLaunchTitle => '外部跳转确认';
+
+  @override
+  String pluginExternalLaunchMessage(String name, String uri) {
+    return '插件「$name」请求打开外部应用或链接：\n$uri';
+  }
+
+  @override
+  String get pluginExternalLaunchAllow => '允许打开';
+
+  @override
+  String get pluginScanChooseTitle => '选择打开方式';
+
+  @override
+  String get pluginScanFallbackTitle => '未匹配到插件';
+
+  @override
+  String get pluginScanCopy => '复制内容';
+
+  @override
+  String get pluginScanCopied => '已复制到剪贴板';
+
+  @override
+  String get pluginScanOpenLink => '打开链接';
+
+  @override
+  String get pluginRuntimeLoadError => '插件入口文件不存在或无法加载';
+
+  @override
+  String get pluginFunctionsGroupTitle => '插件';
+
+  @override
+  String get pluginDiscoverTitle => '发现插件';
+
+  @override
+  String get pluginDiscoverInstall => '安装';
+
+  @override
+  String pluginDiscoverReinstall(String version) {
+    return '重装/更新 ($version)';
+  }
+
+  @override
+  String get pluginDiscoverOpenRepo => '仓库';
+
+  @override
+  String get pluginDiscoverNoRelease => '该仓库暂无可安装的 .ceplug 发行包';
+
+  @override
+  String get pluginDiscoverEmpty => 'GitHub topic:ceplug 下暂无插件仓库';
+
+  @override
+  String pluginDiscoverLoadFailed(String error) {
+    return '拉取插件列表失败：$error';
+  }
 }

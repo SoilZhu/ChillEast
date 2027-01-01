@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/plugins/plugin_manager.dart';
+import '../../../core/plugins/plugin_manifest.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/storage/local_key_value_store.dart';
 import '../models/appearance_catalog.dart';
@@ -46,12 +48,82 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
   static List<FunctionItem> _getDefaultFunctionItems() =>
       AppearanceCatalog.getDefaultFunctionItems();
 
+  static IconData _resolvePluginIcon(String? iconName) {
+    switch (iconName) {
+      case 'local_laundry_service':
+        return Icons.local_laundry_service_outlined;
+      case 'water_drop':
+        return Icons.water_drop_outlined;
+      case 'bolt':
+        return Icons.bolt_outlined;
+      case 'qr_code_scanner':
+        return Icons.qr_code_scanner_rounded;
+      case 'build':
+        return Icons.build_outlined;
+      case 'shopping_bag':
+        return Icons.shopping_bag_outlined;
+      case 'apps':
+        return Icons.apps_rounded;
+      default:
+        return Icons.extension_outlined;
+    }
+  }
+
+  List<FunctionItem> _currentPluginPool() {
+    final pluginEntries = ref.read(pluginFunctionEntriesProvider);
+    return pluginEntries.map((reg) {
+      final fullId =
+          PluginEntry.fullActionId(reg.plugin.manifest.id, reg.entry.id);
+      return FunctionItem(
+        id: fullId,
+        label: reg.entry.title,
+        icon: _resolvePluginIcon(reg.entry.icon),
+        color: const Color(0xFF09C489),
+        isVisible: false,
+      );
+    }).toList(growable: false);
+  }
+
+  List<FunctionItem> _activePool() => [..._masterPool, ..._currentPluginPool()];
+
+  List<FunctionItem> _syncDynamicEntries(
+    List<FunctionItem> current,
+    List<FunctionItem> pluginPool,
+  ) {
+    final byId = {for (final p in pluginPool) p.id: p};
+    final result = <FunctionItem>[];
+    for (final item in current) {
+      if (item.id.startsWith(PluginEntry.idPrefix)) {
+        final active = byId[item.id];
+        if (active != null) {
+          result.add(active.copyWith(isVisible: item.isVisible));
+        }
+      } else {
+        result.add(item);
+      }
+    }
+    for (final p in pluginPool) {
+      if (!result.any((e) => e.id == p.id)) {
+        result.add(p.copyWith(isVisible: false));
+      }
+    }
+    return result;
+  }
+
   bool _isDisposed = false;
 
   @override
   AppearanceState build() {
     _isDisposed = false;
     ref.onDispose(() => _isDisposed = true);
+    ref.listen<List<RegisteredPluginEntry>>(
+      pluginFunctionEntriesProvider,
+      (_, __) {
+        if (!_isDisposed) {
+          Future.microtask(_loadSettings);
+        }
+      },
+    );
     Future.microtask(_loadSettings);
     return AppearanceState(
       homeItems: _getDefaultHomeItems(),
@@ -71,10 +143,12 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     final feedJson = await prefs.getString(_feedItemsKey);
     final widgetJson = await prefs.getString(_widgetItemsKey);
 
-    List<FunctionItem> homeItems = state.homeItems;
+    List<FunctionItem> homeItems =
+        _syncDynamicEntries(state.homeItems, _currentPluginPool());
     List<FunctionItem> funcItems = state.functionItems;
     List<FunctionItem> feedItems = state.feedItems;
-    List<FunctionItem> widgetItems = state.widgetItems;
+    List<FunctionItem> widgetItems =
+        _syncDynamicEntries(state.widgetItems, _currentPluginPool());
 
     if (homeJson != null) {
       try {
@@ -197,10 +271,11 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
 
   List<FunctionItem> _mergeWithMaster(List decoded,
       {required bool isHome, bool isWidget = false}) {
+    final pool = (isHome || isWidget) ? _activePool() : _masterPool;
     List<FunctionItem> items = [];
     for (var data in decoded) {
       final id = data['id'];
-      final template = _masterPool.firstWhere((item) => item.id == id,
+      final template = pool.firstWhere((item) => item.id == id,
           orElse: () => const FunctionItem(
               id: 'unknown',
               label: '未知',
@@ -211,14 +286,17 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
       }
     }
 
-    // 检查是否有 masterPool 中新增的项（不在保存的列表中）
-    // 老用户已保存的首页列表只有 7 项，缺的 8 项会在这里补上并默认隐藏，实现迁移
-    for (var masterItem in _masterPool) {
+    // 检查是否有 pool 中新增的项（不在保存的列表中）
+    // 老用户已保存的首页列表缺项会在这里补上并默认隐藏，实现迁移
+    for (var masterItem in pool) {
       if (!items.any((item) => item.id == masterItem.id)) {
-        // 功能页新增项默认显示，首页/小组件新增项默认隐藏（除非在首页默认显示名单里）
-        final defaultVisible = isHome
-            ? defaultVisibleHomeIds.contains(masterItem.id)
-            : (isWidget ? false : true);
+        // 功能页新增项默认显示，首页/小组件新增项（及插件）默认隐藏
+        final isPlugin = masterItem.id.startsWith(PluginEntry.idPrefix);
+        final defaultVisible = isPlugin
+            ? false
+            : (isHome
+                ? defaultVisibleHomeIds.contains(masterItem.id)
+                : (isWidget ? false : true));
         items.add(masterItem.copyWith(isVisible: defaultVisible));
       }
     }
@@ -312,8 +390,22 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
         .where((e) => e.isVisible)
         .map((e) => e.id)
         .toList();
+    final dynamicMeta = <String, Map<String, dynamic>>{};
+    for (final reg in ref.read(pluginFunctionEntriesProvider)) {
+      final fullId =
+          PluginEntry.fullActionId(reg.plugin.manifest.id, reg.entry.id);
+      dynamicMeta[fullId] = {
+        'label': reg.entry.title,
+        'emoji': PluginEntry.emojiForIcon(reg.entry.icon),
+        'icon': reg.entry.icon ?? 'extension',
+        'color': 0xFF09C489,
+      };
+    }
     try {
-      await HomeWidgetService().saveWidgetQuickIds(visibleWidgetIds);
+      await HomeWidgetService().saveWidgetQuickIds(
+        visibleWidgetIds,
+        dynamicMeta: dynamicMeta,
+      );
     } catch (e) {
       debugPrint('Error syncing widget items to HomeWidgetService: $e');
     }

@@ -11,7 +11,9 @@ import 'scanner_screen.dart';
 
 /// 宿舍热水开阀控制与消费记录页。
 class HotWaterScreen extends ConsumerStatefulWidget {
-  const HotWaterScreen({super.key});
+  final String? initialPoscode;
+
+  const HotWaterScreen({super.key, this.initialPoscode});
 
   @override
   ConsumerState<HotWaterScreen> createState() => _HotWaterScreenState();
@@ -48,6 +50,12 @@ class _HotWaterScreenState extends ConsumerState<HotWaterScreen> {
   }
 
   Future<void> _init() async {
+    final initialCode = widget.initialPoscode?.trim();
+    if (initialCode != null &&
+        RegExp(r'^\d{6}$').hasMatch(initialCode) &&
+        _poscodeController.text.isEmpty) {
+      _poscodeController.text = initialCode;
+    }
     final service = ref.read(hotWaterServiceProvider);
     final saved = await service.loadSavedPoscode();
     final localHistory = await service.loadPoscodeHistory();

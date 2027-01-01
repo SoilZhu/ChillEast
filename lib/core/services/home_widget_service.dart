@@ -140,6 +140,7 @@ class HomeWidgetService {
   /// 判断小组件点击动作是否为受支持的功能跳转。
   static bool isSupportedWidgetAction(String action) {
     return allFunctionIds.contains(action) ||
+        action.startsWith('plugin:') ||
         action == 'ele_recharge_0' ||
         action == 'ele_recharge_1';
   }
@@ -199,17 +200,31 @@ class HomeWidgetService {
   static Map<String, dynamic> buildQuickMap({
     required List<String> ids,
     required String Function(String id) labelOf,
+    Map<String, Map<String, dynamic>> dynamicMeta = const {},
     String title = '',
   }) {
-    final picked = ids.where(allFunctionIds.contains).take(4).toList();
-    final items = picked
-        .map((id) => {
-              'id': id,
-              'label': labelOf(id),
-              'emoji': functionEmoji[id] ?? '🔹',
-              'color': functionColors[id] ?? 0xFF09C489,
-            })
-        .toList();
+    bool isKnown(String id) =>
+        allFunctionIds.contains(id) || dynamicMeta.containsKey(id);
+    final picked = ids.where(isKnown).take(4).toList();
+    final items = picked.map((id) {
+      final meta = dynamicMeta[id];
+      if (meta != null) {
+        return {
+          'id': id,
+          'label': (meta['label'] as String?) ?? labelOf(id),
+          'emoji': (meta['emoji'] as String?) ?? '🧩',
+          'icon': (meta['icon'] as String?) ?? 'extension',
+          'color': (meta['color'] as int?) ?? 0xFF09C489,
+        };
+      }
+      return {
+        'id': id,
+        'label': labelOf(id),
+        'emoji': functionEmoji[id] ?? '🔹',
+        'icon': id,
+        'color': functionColors[id] ?? 0xFF09C489,
+      };
+    }).toList();
     return {'title': title, 'items': items};
   }
 
@@ -235,7 +250,7 @@ class HomeWidgetService {
       if (decoded is! List) return List<String>.from(defaultQuickIds);
       final ids = decoded
           .map((e) => e.toString())
-          .where(allFunctionIds.contains)
+          .where(isSupportedWidgetAction)
           .toList();
       if (ids.isEmpty) return List<String>.from(defaultQuickIds);
       return ids;
@@ -244,10 +259,19 @@ class HomeWidgetService {
     }
   }
 
-  Future<void> saveWidgetQuickIds(List<String> ids) async {
-    final valid = ids.where(allFunctionIds.contains).take(4).toList();
+  Future<void> saveWidgetQuickIds(
+    List<String> ids, {
+    Map<String, Map<String, dynamic>> dynamicMeta = const {},
+  }) async {
+    final valid = ids
+        .where((id) => allFunctionIds.contains(id) || dynamicMeta.containsKey(id) || id.startsWith('plugin:'))
+        .take(4)
+        .toList();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(quickIdsKey, jsonEncode(valid));
+    if (dynamicMeta.isNotEmpty) {
+      await prefs.setString('widget_dynamic_meta_json', jsonEncode(dynamicMeta));
+    }
     await syncWidgets(prefs: prefs);
   }
 
@@ -301,9 +325,24 @@ class HomeWidgetService {
       final l10n = await _resolveLocalizations(sp);
 
       final ids = await getWidgetQuickIds(prefs: sp);
+      final dynamicMeta = <String, Map<String, dynamic>>{};
+      try {
+        final rawMeta = sp.getString('widget_dynamic_meta_json');
+        if (rawMeta != null && rawMeta.isNotEmpty) {
+          final decoded = jsonDecode(rawMeta);
+          if (decoded is Map) {
+            decoded.forEach((key, value) {
+              if (key is String && value is Map) {
+                dynamicMeta[key] = Map<String, dynamic>.from(value);
+              }
+            });
+          }
+        }
+      } catch (_) {}
       final quick = buildQuickMap(
         ids: ids,
         labelOf: (id) => functionLabel(l10n, id),
+        dynamicMeta: dynamicMeta,
         title: l10n.quickActions,
       );
       await sp.setString(quickJsonKey, jsonEncode(quick));

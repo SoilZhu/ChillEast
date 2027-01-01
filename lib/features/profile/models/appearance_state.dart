@@ -100,7 +100,7 @@ class FunctionGroup {
 const List<FunctionGroup> functionGroups = [
   FunctionGroup(
       titleKey: 'groupPayment',
-      ids: ['payment_code', 'recharge', 'ele_recharge', 'hot_water']),
+      ids: ['payment_code', 'scan', 'recharge', 'ele_recharge', 'hot_water']),
   FunctionGroup(
       titleKey: 'groupStudy',
       ids: [
@@ -159,6 +159,7 @@ String functionGroupTitle(BuildContext context, String titleKey) {
 
 extension FunctionItemLocalization on FunctionItem {
   String getLocalizedTitle(BuildContext context) {
+    if (id.startsWith('plugin:')) return label;
     final l10n = context.l10n;
     switch (id) {
       case 'info_portal':
@@ -175,6 +176,8 @@ extension FunctionItemLocalization on FunctionItem {
         return l10n.funcLeave;
       case 'payment_code':
         return l10n.funcPaymentCode;
+      case 'scan':
+        return l10n.pluginManagerOpenGlobalScan;
       case 'recharge':
         return l10n.funcRecharge;
       case 'library':

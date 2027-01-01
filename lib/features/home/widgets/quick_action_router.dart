@@ -6,6 +6,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/plugins/plugin_manager.dart';
+import '../../../core/plugins/plugin_manifest.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/location_helper.dart';
@@ -37,7 +39,33 @@ Future<void> openFunctionById(
     }
   }
 
+  if (id.startsWith(PluginEntry.idPrefix)) {
+    final parsed = PluginEntry.parseActionId(id);
+    if (parsed == null) return;
+    final installed = ref
+        .read(pluginManagerProvider.notifier)
+        .findById(parsed.pluginId);
+    if (installed == null || !installed.enabled) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.pluginRuntimeLoadError),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      navigate('/plugins');
+      return;
+    }
+    navigate(
+      '/plugin_runtime',
+      extra: {'pluginId': parsed.pluginId},
+    );
+    return;
+  }
+
   switch (id) {
+    case 'scan':
+      navigate('/scanner?dispatch=1');
+      break;
     case 'payment_code':
       requireLogin('/payment_code');
       break;
