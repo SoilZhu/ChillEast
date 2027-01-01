@@ -39,7 +39,7 @@ class AppearanceCatalog {
     const FunctionItem(
         id: 'payment_code',
         label: '付款码',
-        icon: Icons.qr_code_scanner_outlined,
+        icon: Icons.qr_code_rounded,
         color: AppPalette.groupPayment),
     const FunctionItem(
         id: 'scan',
