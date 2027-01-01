@@ -17,6 +17,7 @@ import '../../../core/plugins/scan_router.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../widgets/plugin_xml_renderer.dart';
+import 'plugin_bridge_script.dart';
 
 /// Sandboxed WebView container that runs a hot-pluggable plugin package and
 /// exposes the controlled `window.chilleast` JS Bridge.
@@ -96,73 +97,13 @@ class _PluginRuntimeScreenState extends ConsumerState<PluginRuntimeScreen> {
   }
 
   String _bridgeBootstrapScript(InstalledPlugin plugin) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final locale = Localizations.localeOf(context).languageCode;
-    final initialContext = jsonEncode({
-      'pluginId': plugin.manifest.id,
-      'pluginVersion': plugin.manifest.version,
-      'appVersion': _appVersion,
-      'isDark': isDark,
-      'locale': locale,
-      'scanPayload': widget.initialScanPayload?.toJson(),
-    });
-
-    return '''
-(function () {
-  if (window.chilleast) return;
-  const invoke = (name, payload) =>
-    window.flutter_inappwebview.callHandler('chilleastBridge', {
-      action: name,
-      payload: payload || {}
-    });
-
-  window.chilleast = {
-    getContext: () => invoke('getContext', $initialContext),
-    storage: {
-      get: (key) => invoke('storage.get', { key: String(key) }),
-      set: (key, value) => invoke('storage.set', { key: String(key), value: String(value) }),
-      remove: (key) => invoke('storage.remove', { key: String(key) }),
-    },
-    http: {
-      request: (options) => invoke('http.request', options || {}),
-    },
-    ble: {
-      isSupported: () => invoke('ble.isSupported', {}),
-      scan: (options) => invoke('ble.scan', options || {}),
-      stopScan: () => invoke('ble.stopScan', {}),
-      connect: (options) => invoke('ble.connect', options || {}),
-      read: (options) => invoke('ble.read', options || {}),
-      write: (options) => invoke('ble.write', options || {}),
-      subscribe: (options) => invoke('ble.subscribe', options || {}),
-      unsubscribe: (options) => invoke('ble.unsubscribe', options || {}),
-      disconnect: (options) => invoke('ble.disconnect', options || {}),
-    },
-    notify: {
-      show: (options) => invoke('notify.show', options || {}),
-      dismiss: (id) => invoke('notify.dismiss', { id: String(id || 'default') }),
-    },
-    render: (xml) => invoke('ui.render', { xml: String(xml || '') }),
-    onEvent: (handler) => { window.__chilleastEventHandler = handler; },
-    scan: () => invoke('scan', {}),
-    externalLaunch: (url) => invoke('externalLaunch', { url: String(url) }),
-    ui: {
-      toast: (message) => invoke('ui.toast', { message: String(message) }),
-      render: (xml) => invoke('ui.render', { xml: String(xml || '') }),
-      showWebOverlay: (title) => invoke('ui.showWebOverlay', { title: String(title || '') }),
-      hideWebOverlay: () => invoke('ui.hideWebOverlay', {}),
-    },
-    close: () => invoke('close', {}),
-  };
-
-  window.__chilleastEmitEvent = function (evt) {
-    if (typeof window.__chilleastEventHandler === 'function') {
-      window.__chilleastEventHandler(evt);
-    }
-  };
-
-  window.dispatchEvent(new CustomEvent('chilleast-ready'));
-})();
-''';
+    return buildPluginBridgeBootstrapScript(
+      plugin: plugin,
+      appVersion: _appVersion,
+      isDark: Theme.of(context).brightness == Brightness.dark,
+      locale: Localizations.localeOf(context).languageCode,
+      initialScanPayload: widget.initialScanPayload,
+    );
   }
 
   Future<dynamic> _handleBridgeCall(

@@ -5,6 +5,7 @@ import '../../../core/plugins/plugin_manager.dart';
 import '../../../core/plugins/plugin_manifest.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/storage/local_key_value_store.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../models/appearance_catalog.dart';
 import '../models/appearance_state.dart';
 import 'profile_hooks.dart';
@@ -78,7 +79,7 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
         id: fullId,
         label: reg.entry.title,
         icon: _resolvePluginIcon(reg.entry.icon),
-        color: const Color(0xFF09C489),
+        color: AppPalette.groupLife,
         isVisible: false,
       );
     }).toList(growable: false);
