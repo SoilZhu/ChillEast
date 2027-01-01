@@ -136,7 +136,7 @@ class ComboWidgetProvider : AppWidgetProvider() {
                     val item = quick.items.getOrNull(i)
                     if (item != null) {
                         views.setViewVisibility(cellIds[i], View.VISIBLE)
-                        views.setImageViewResource(iconIds[i], QuickWidgetProvider.iconResFor(item.id))
+                        views.setImageViewResource(iconIds[i], QuickWidgetProvider.iconResFor(item.id, item.icon))
                         views.setInt(iconIds[i], "setColorFilter", item.color)
                         views.setTextViewText(labelIds[i], item.label)
                         views.setOnClickPendingIntent(

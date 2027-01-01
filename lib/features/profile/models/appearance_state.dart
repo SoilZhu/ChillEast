@@ -159,6 +159,7 @@ String functionGroupTitle(BuildContext context, String titleKey) {
 
 extension FunctionItemLocalization on FunctionItem {
   String getLocalizedTitle(BuildContext context) {
+    if (id.startsWith('plugin:')) return label;
     final l10n = context.l10n;
     switch (id) {
       case 'info_portal':

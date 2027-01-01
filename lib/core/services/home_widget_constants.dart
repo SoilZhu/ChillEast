@@ -13,6 +13,7 @@ abstract final class HomeWidgetConstants {
   /// 所有可选功能 id（与外观设置共用同一套 id）。
   static const List<String> allFunctionIds = [
     'payment_code',
+    'scan',
     'recharge',
     'ele_recharge',
     'hot_water',
@@ -48,6 +49,7 @@ abstract final class HomeWidgetConstants {
   /// 按钮 emoji（保留给「日程 + 快捷」长条组件使用；2x2 快捷组件已改用与 App 一致的矢量图标）。
   static const Map<String, String> functionEmoji = {
     'payment_code': '💳',
+    'scan': '📷',
     'recharge': '👛',
     'ele_recharge': '⚡',
     'hot_water': '💧',
@@ -84,6 +86,7 @@ abstract final class HomeWidgetConstants {
   static const Map<String, int> functionColors = {
     // groupPayment (Payment Blue)
     'payment_code': 0xFF1677FF,
+    'scan': 0xFF1677FF,
     'recharge': 0xFF1677FF,
     'ele_recharge': 0xFF1677FF,
     'hot_water': 0xFF1677FF,
@@ -175,6 +178,8 @@ abstract final class HomeWidgetConstants {
         return l10n.funcLeave;
       case 'payment_code':
         return l10n.funcPaymentCode;
+      case 'scan':
+        return l10n.pluginManagerOpenGlobalScan;
       case 'recharge':
         return l10n.funcRecharge;
       case 'library':

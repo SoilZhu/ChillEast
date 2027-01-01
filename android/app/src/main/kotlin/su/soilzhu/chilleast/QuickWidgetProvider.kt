@@ -25,13 +25,14 @@ class QuickWidgetProvider : AppWidgetProvider() {
         private const val TAG = "QuickWidget"
         private const val REQ_BASE = 9100
 
-        /// 功能 id → 与 App 内 Material 图标一致的矢量图。
-        fun iconResFor(id: String): Int {
+        /// 功能 id / icon key → 与 App 内 Material 图标一致的矢量图。
+        fun iconResFor(id: String, icon: String = ""): Int {
             return when (id) {
                 "sunshine" -> R.drawable.widget_ic_sunshine
                 "questionnaire" -> R.drawable.widget_ic_questionnaire
                 "leave" -> R.drawable.widget_ic_leave
                 "payment_code" -> R.drawable.widget_ic_payment_code
+                "scan" -> R.drawable.widget_ic_payment_code
                 "recharge" -> R.drawable.widget_ic_recharge
                 "library" -> R.drawable.widget_ic_library
                 "empty_classroom" -> R.drawable.widget_ic_empty_classroom
@@ -59,7 +60,15 @@ class QuickWidgetProvider : AppWidgetProvider() {
                 "dormitory" -> R.drawable.widget_ic_dormitory
                 "semester_report" -> R.drawable.widget_ic_semester_report
                 "campus_notice" -> R.drawable.widget_ic_campus_notice
-                else -> R.drawable.widget_ic_payment_code
+                else -> when (icon) {
+                    "water_drop", "local_laundry_service" -> R.drawable.widget_ic_hot_water
+                    "bolt" -> R.drawable.widget_ic_ele_recharge
+                    "build" -> R.drawable.widget_ic_repairs
+                    "qr_code_scanner" -> R.drawable.widget_ic_payment_code
+                    "shopping_bag" -> R.drawable.widget_ic_recharge
+                    "apps" -> R.drawable.widget_ic_library
+                    else -> R.drawable.widget_ic_campus_card
+                }
             }
         }
 
@@ -135,7 +144,7 @@ class QuickWidgetProvider : AppWidgetProvider() {
                     val item = data.items.getOrNull(i)
                     if (item != null) {
                         views.setViewVisibility(cellIds[i], View.VISIBLE)
-                        views.setImageViewResource(iconIds[i], iconResFor(item.id))
+                        views.setImageViewResource(iconIds[i], iconResFor(item.id, item.icon))
                         views.setInt(iconIds[i], "setColorFilter", item.color)
                         views.setTextViewText(labelIds[i], item.label)
                         views.setOnClickPendingIntent(
