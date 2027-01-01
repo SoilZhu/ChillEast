@@ -155,7 +155,8 @@ class AppRouteRegistry {
         final initialSlot = (params?['initialSlot'] as int?) ?? 0;
         return ElectricityRechargeScreen(initialSlot: initialSlot);
       case 'hot_water':
-        return const HotWaterScreen();
+        final poscode = params?['poscode'] as String?;
+        return HotWaterScreen(initialPoscode: poscode);
       case 'transactions':
         return const TransactionHistoryScreen();
       case 'dormitory':

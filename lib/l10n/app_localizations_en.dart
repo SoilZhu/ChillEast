@@ -3834,4 +3834,94 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get teachingEvalUnsupportedType =>
       'This questionnaire contains unsupported question types. Please use the web version.';
+
+  @override
+  String get pluginManagerTitle => 'Plugins';
+
+  @override
+  String get pluginManagerImport => 'Import';
+
+  @override
+  String get pluginManagerEmptyTitle => 'No plugins installed';
+
+  @override
+  String get pluginManagerEmptyDesc =>
+      'Import a local .ceplug or .zip plugin package. Enable, disable, or uninstall anytime.';
+
+  @override
+  String pluginManagerInstallSuccess(String name) {
+    return 'Installed: $name';
+  }
+
+  @override
+  String pluginManagerInstallFailed(String error) {
+    return 'Install failed: $error';
+  }
+
+  @override
+  String get pluginManagerUninstall => 'Uninstall';
+
+  @override
+  String get pluginManagerUninstallTitle => 'Uninstall Plugin';
+
+  @override
+  String pluginManagerUninstallConfirm(String name) {
+    return 'Uninstall \"$name\"? Its files and local data will be removed.';
+  }
+
+  @override
+  String get pluginManagerOpen => 'Open';
+
+  @override
+  String pluginManagerScanRules(int count) {
+    return 'Scan rules: $count';
+  }
+
+  @override
+  String get pluginManagerPermissions => 'Permissions';
+
+  @override
+  String get pluginManagerDomains => 'Allowed domains';
+
+  @override
+  String get pluginManagerSchemes => 'Allowed schemes';
+
+  @override
+  String get pluginManagerNoPermissions => 'No special permissions';
+
+  @override
+  String get pluginManagerOpenGlobalScan => 'Global Scan';
+
+  @override
+  String get pluginExternalLaunchTitle => 'External Launch Request';
+
+  @override
+  String pluginExternalLaunchMessage(String name, String uri) {
+    return 'Plugin \"$name\" wants to open an external app or link:\n$uri';
+  }
+
+  @override
+  String get pluginExternalLaunchAllow => 'Open';
+
+  @override
+  String get pluginScanChooseTitle => 'Choose handler';
+
+  @override
+  String get pluginScanFallbackTitle => 'No matching plugin';
+
+  @override
+  String get pluginScanCopy => 'Copy';
+
+  @override
+  String get pluginScanCopied => 'Copied to clipboard';
+
+  @override
+  String get pluginScanOpenLink => 'Open Link';
+
+  @override
+  String get pluginRuntimeLoadError =>
+      'Plugin entry file is missing or cannot be loaded';
+
+  @override
+  String get pluginFunctionsGroupTitle => 'Installed Plugins';
 }

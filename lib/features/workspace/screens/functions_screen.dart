@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/plugins/plugin_manager.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
@@ -234,7 +235,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       groupOffsets.add(runningOffset);
       runningOffset += group.items.length;
     }
-
+    final pluginEntries = ref.watch(pluginFunctionEntriesProvider);
     return SingleChildScrollView(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -246,6 +247,41 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 240,
+                mainAxisSpacing: AppSpacing.xs,
+                crossAxisSpacing: AppSpacing.sm,
+                mainAxisExtent: 56,
+              ),
+              children: [
+                _buildFunctionGridCard(
+                  context,
+                  title: context.l10n.pluginManagerOpenGlobalScan,
+                  icon: Icons.qr_code_scanner_rounded,
+                  color: Theme.of(context).colorScheme.primary,
+                  isSelected: false,
+                  onTap: () => _navigateToRoute(
+                    '/scanner?dispatch=1',
+                    id: 'global_scan',
+                  ),
+                ),
+                _buildFunctionGridCard(
+                  context,
+                  title: context.l10n.pluginManagerTitle,
+                  icon: Icons.extension_outlined,
+                  color: Theme.of(context).colorScheme.secondary,
+                  isSelected: false,
+                  onTap: () => _navigateToRoute(
+                    '/plugins',
+                    id: 'plugins',
+                  ),
+                ),
+              ],
+            ),
+            if (visibleGroups.isNotEmpty) const SizedBox(height: AppSpacing.xxl),
             for (int gi = 0; gi < visibleGroups.length; gi++) ...[
               if (gi > 0) const SizedBox(height: AppSpacing.xxl),
               Padding(
@@ -288,10 +324,73 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
                 },
               ),
             ],
+            if (pluginEntries.isNotEmpty) ...[
+              if (visibleGroups.isNotEmpty) const SizedBox(height: AppSpacing.xxl),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  context.l10n.pluginFunctionsGroupTitle,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: context.appColors.textMuted,
+                  ),
+                ),
+              ),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 240,
+                  mainAxisSpacing: AppSpacing.xs,
+                  crossAxisSpacing: AppSpacing.sm,
+                  mainAxisExtent: 56,
+                ),
+                itemCount: pluginEntries.length,
+                itemBuilder: (context, index) {
+                  final item = pluginEntries[index];
+                  final paletteColor = AppPalette.coursePalette[
+                      (runningOffset + index) % AppPalette.coursePalette.length];
+                  return _buildFunctionGridCard(
+                    context,
+                    title: item.entry.title,
+                    icon: _resolvePluginEntryIcon(item.entry.icon),
+                    color: paletteColor,
+                    isSelected: false,
+                    onTap: () => _navigateToRoute(
+                      '/plugin_runtime',
+                      id: 'plugin:${item.plugin.manifest.id}:${item.entry.id}',
+                      extra: {'pluginId': item.plugin.manifest.id},
+                    ),
+                  );
+                },
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  IconData _resolvePluginEntryIcon(String? iconName) {
+    switch (iconName) {
+      case 'local_laundry_service':
+        return Icons.local_laundry_service_outlined;
+      case 'water_drop':
+        return Icons.water_drop_outlined;
+      case 'bolt':
+        return Icons.bolt_outlined;
+      case 'qr_code_scanner':
+        return Icons.qr_code_scanner_rounded;
+      case 'build':
+        return Icons.build_outlined;
+      case 'shopping_bag':
+        return Icons.shopping_bag_outlined;
+      case 'apps':
+        return Icons.apps_rounded;
+      default:
+        return Icons.extension_outlined;
+    }
   }
 
   Future<void> _handleFunctionTap(
