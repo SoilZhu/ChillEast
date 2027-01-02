@@ -142,13 +142,26 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
 
     final visibleGroups = orderedGroups
         .where((group) => !hiddenGroups.contains(group.titleKey))
-        .map((group) => (
-              titleKey: group.titleKey,
-              items: visibleItems
-                  .where((item) => group.ids.contains(item.id))
-                  .toList(),
-            ))
-        .where((group) => group.items.isNotEmpty)
+        .where((group) => !kIsWeb || group.titleKey != 'groupPlugins')
+        .map((group) {
+          final groupItems = visibleItems
+              .where((item) => group.ids.contains(item.id))
+              .toList();
+          if (group.titleKey == 'groupMiniApps') {
+            final infoPortalIndex =
+                groupItems.indexWhere((item) => item.id == 'info_portal');
+            if (infoPortalIndex != -1 &&
+                infoPortalIndex != groupItems.length - 1) {
+              groupItems.add(groupItems.removeAt(infoPortalIndex));
+            }
+          }
+          return (
+            titleKey: group.titleKey,
+            items: groupItems,
+          );
+        })
+        .where((group) =>
+            group.titleKey == 'groupPlugins' || group.items.isNotEmpty)
         .toList();
 
     final isLargeScreen = _canSplitScreen();
@@ -230,12 +243,6 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     List<({List<WorkspaceFunctionItem> items, String titleKey})> visibleGroups,
     bool isLoggedIn,
   ) {
-    final groupOffsets = <int>[];
-    var runningOffset = 0;
-    for (final group in visibleGroups) {
-      groupOffsets.add(runningOffset);
-      runningOffset += group.items.length;
-    }
     final pluginEntries = ref.watch(pluginFunctionEntriesProvider);
     return SingleChildScrollView(
       child: Padding(
@@ -261,94 +268,80 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
                   ),
                 ),
               ),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 240,
-                  mainAxisSpacing: AppSpacing.xs,
-                  crossAxisSpacing: AppSpacing.sm,
-                  mainAxisExtent: 56,
-                ),
-                itemCount: visibleGroups[gi].items.length,
-                itemBuilder: (context, index) {
-                  final item = visibleGroups[gi].items[index];
-                  final isSelected = _selectedFunctionId == item.id;
-                  final paletteColor = AppPalette.coursePalette[
-                      (groupOffsets[gi] + index) %
-                          AppPalette.coursePalette.length];
-                  return _buildFunctionGridCard(
-                    context,
-                    title: item.getLocalizedTitle(context),
-                    icon: item.icon,
-                    svgAsset: item.svgAsset,
-                    color: paletteColor,
-                    isSelected: isSelected,
-                    onTap: () =>
-                        _handleFunctionTap(context, item.id, isLoggedIn),
-                  );
-                },
-              ),
-            ],
-            if (!kIsWeb) ...[
-              if (visibleGroups.isNotEmpty)
-                const SizedBox(height: AppSpacing.xxl),
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Text(
-                  context.l10n.pluginFunctionsGroupTitle,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: context.appColors.textMuted,
+              if (visibleGroups[gi].titleKey == 'groupPlugins')
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 240,
+                    mainAxisSpacing: AppSpacing.xs,
+                    crossAxisSpacing: AppSpacing.sm,
+                    mainAxisExtent: 56,
                   ),
-                ),
-              ),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 240,
-                  mainAxisSpacing: AppSpacing.xs,
-                  crossAxisSpacing: AppSpacing.sm,
-                  mainAxisExtent: 56,
-                ),
-                itemCount: pluginEntries.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == pluginEntries.length) {
-                    final paletteColor = AppPalette.coursePalette[
-                        (runningOffset + index) %
-                            AppPalette.coursePalette.length];
+                  itemCount: pluginEntries.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == pluginEntries.length) {
+                      final paletteColor =
+                          AppPalette.colorForFunctionId('plugins');
+                      return _buildFunctionGridCard(
+                        context,
+                        title: context.l10n.pluginManagerTitle,
+                        icon: Icons.extension_outlined,
+                        color: paletteColor,
+                        isSelected: false,
+                        onTap: () => _navigateToRoute(
+                          '/plugins',
+                          id: 'plugins',
+                        ),
+                      );
+                    }
+                    final item = pluginEntries[index];
+                    final pluginEntryId =
+                        'plugin:${item.plugin.manifest.id}:${item.entry.id}';
+                    final paletteColor =
+                        AppPalette.colorForFunctionId(pluginEntryId);
                     return _buildFunctionGridCard(
                       context,
-                      title: context.l10n.pluginManagerTitle,
-                      icon: Icons.extension_outlined,
+                      title: item.entry.title,
+                      icon: _resolvePluginEntryIcon(item.entry.icon),
                       color: paletteColor,
                       isSelected: false,
                       onTap: () => _navigateToRoute(
-                        '/plugins',
-                        id: 'plugins',
+                        '/plugin_runtime',
+                        id: pluginEntryId,
+                        extra: {'pluginId': item.plugin.manifest.id},
                       ),
                     );
-                  }
-                  final item = pluginEntries[index];
-                  final paletteColor = AppPalette.coursePalette[
-                      (runningOffset + index) %
-                          AppPalette.coursePalette.length];
-                  return _buildFunctionGridCard(
-                    context,
-                    title: item.entry.title,
-                    icon: _resolvePluginEntryIcon(item.entry.icon),
-                    color: paletteColor,
-                    isSelected: false,
-                    onTap: () => _navigateToRoute(
-                      '/plugin_runtime',
-                      id: 'plugin:${item.plugin.manifest.id}:${item.entry.id}',
-                      extra: {'pluginId': item.plugin.manifest.id},
-                    ),
-                  );
-                },
-              ),
+                  },
+                )
+              else
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 240,
+                    mainAxisSpacing: AppSpacing.xs,
+                    crossAxisSpacing: AppSpacing.sm,
+                    mainAxisExtent: 56,
+                  ),
+                  itemCount: visibleGroups[gi].items.length,
+                  itemBuilder: (context, index) {
+                    final item = visibleGroups[gi].items[index];
+                    final isSelected = _selectedFunctionId == item.id;
+                    final paletteColor =
+                        AppPalette.colorForFunctionId(item.id);
+                    return _buildFunctionGridCard(
+                      context,
+                      title: item.getLocalizedTitle(context),
+                      icon: item.icon,
+                      svgAsset: item.svgAsset,
+                      color: paletteColor,
+                      isSelected: isSelected,
+                      onTap: () =>
+                          _handleFunctionTap(context, item.id, isLoggedIn),
+                    );
+                  },
+                ),
             ],
           ],
         ),
