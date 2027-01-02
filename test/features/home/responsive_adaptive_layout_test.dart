@@ -12,6 +12,7 @@ import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/notice/providers/notice_provider.dart';
 import 'package:ChillEast/features/home/screens/home_screen.dart';
 import 'package:ChillEast/features/home/screens/main_scaffold.dart';
+import 'package:ChillEast/features/home/widgets/main_navigation_chrome.dart';
 import 'package:ChillEast/core/widgets/embedded_detail_pane.dart';
 import 'package:ChillEast/features/exam/screens/exam_screen.dart';
 import 'package:ChillEast/l10n/app_localizations.dart';
@@ -590,5 +591,166 @@ void main() {
       // Drain delayed timers
       await tester.pump(const Duration(seconds: 5));
     });
+
+    testWidgets(
+      'MainScaffold collapses top and bottom bars on scroll down and expands on scroll up on narrow screens',
+      (tester) async {
+        await tester.pumpWidget(
+          buildTestableWidget(
+            tester: tester,
+            child: const MediaQuery(
+              data: MediaQueryData(
+                size: Size(400, 800),
+                padding: EdgeInsets.only(top: 56, bottom: 16),
+              ),
+              child: MainScaffold(),
+            ),
+            width: 400,
+            height: 800,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        final topBarFinder = find.byType(MainGlobalTopBar);
+        final bottomBarFinder = find.byType(TabBar);
+        expect(topBarFinder, findsOneWidget);
+        expect(bottomBarFinder, findsOneWidget);
+
+        final bottomSizeTransition = find.ancestor(
+          of: bottomBarFinder,
+          matching: find.byType(SizeTransition),
+        );
+        // Bottom bar must not absorb top status/caption bar padding (60px bar + 16px bottom inset).
+        expect(tester.getSize(bottomSizeTransition).height, closeTo(76.0, 0.5));
+
+        final topSizeTransition = find.ancestor(
+          of: topBarFinder,
+          matching: find.byType(SizeTransition),
+        );
+        expect(topSizeTransition, findsOneWidget);
+        expect(bottomSizeTransition, findsOneWidget);
+
+        double topFactor() =>
+            tester.widget<SizeTransition>(topSizeTransition).sizeFactor.value;
+        double bottomFactor() => tester
+            .widget<SizeTransition>(bottomSizeTransition)
+            .sizeFactor
+            .value;
+
+        expect(topFactor(), closeTo(1.0, 0.01));
+        expect(bottomFactor(), closeTo(1.0, 0.01));
+
+        final scrollableFinder = find.byType(Scrollable).first;
+        final scrollableContext = tester.element(scrollableFinder);
+
+        final fakeDragDetails = DragUpdateDetails(
+          globalPosition: Offset.zero,
+          sourceTimeStamp: Duration.zero,
+        );
+
+        // Programmatic scroll (e.g. Timetable "scroll to today") has no dragDetails and must NOT collapse bars.
+        ScrollUpdateNotification(
+          metrics: FixedScrollMetrics(
+            minScrollExtent: 0,
+            maxScrollExtent: 500,
+            pixels: 240,
+            viewportDimension: 600,
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1.0,
+          ),
+          context: scrollableContext,
+          scrollDelta: 120,
+        ).dispatch(scrollableContext);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(topFactor(), closeTo(1.0, 0.01));
+        expect(bottomFactor(), closeTo(1.0, 0.01));
+
+        // Small user scroll near the top should NOT collapse the bars.
+        ScrollUpdateNotification(
+          metrics: FixedScrollMetrics(
+            minScrollExtent: 0,
+            maxScrollExtent: 500,
+            pixels: 60,
+            viewportDimension: 600,
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1.0,
+          ),
+          context: scrollableContext,
+          scrollDelta: 40,
+          dragDetails: fakeDragDetails,
+        ).dispatch(scrollableContext);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(topFactor(), closeTo(1.0, 0.01));
+        expect(bottomFactor(), closeTo(1.0, 0.01));
+
+        // Deliberate user scroll down past the top safe zone and threshold collapses both bars.
+        ScrollUpdateNotification(
+          metrics: FixedScrollMetrics(
+            minScrollExtent: 0,
+            maxScrollExtent: 500,
+            pixels: 180,
+            viewportDimension: 600,
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1.0,
+          ),
+          context: scrollableContext,
+          scrollDelta: 90,
+          dragDetails: fakeDragDetails,
+        ).dispatch(scrollableContext);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(topFactor(), closeTo(0.0, 0.01));
+        expect(bottomFactor(), closeTo(0.0, 0.01));
+
+        // Tiny upward jitter should NOT immediately expand the bars.
+        ScrollUpdateNotification(
+          metrics: FixedScrollMetrics(
+            minScrollExtent: 0,
+            maxScrollExtent: 500,
+            pixels: 170,
+            viewportDimension: 600,
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1.0,
+          ),
+          context: scrollableContext,
+          scrollDelta: -10,
+          dragDetails: fakeDragDetails,
+        ).dispatch(scrollableContext);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(topFactor(), closeTo(0.0, 0.01));
+        expect(bottomFactor(), closeTo(0.0, 0.01));
+
+        // Deliberate user scroll up past the expand threshold expands both bars.
+        ScrollUpdateNotification(
+          metrics: FixedScrollMetrics(
+            minScrollExtent: 0,
+            maxScrollExtent: 500,
+            pixels: 120,
+            viewportDimension: 600,
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1.0,
+          ),
+          context: scrollableContext,
+          scrollDelta: -40,
+          dragDetails: fakeDragDetails,
+        ).dispatch(scrollableContext);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(topFactor(), closeTo(1.0, 0.01));
+        expect(bottomFactor(), closeTo(1.0, 0.01));
+
+        // Drain delayed timers
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
   });
 }
