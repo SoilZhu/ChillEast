@@ -6411,6 +6411,12 @@ abstract class AppLocalizations {
   /// **'，存在时间重叠冲突'**
   String get a11yCourseConflict;
 
+  /// No description provided for @courseConflictLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'有冲突'**
+  String get courseConflictLabel;
+
   /// No description provided for @a11ySeatStatusOccupied.
   ///
   /// In zh, this message translates to:

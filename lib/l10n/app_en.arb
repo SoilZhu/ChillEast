@@ -1078,6 +1078,7 @@
   "a11yProfileWithStatus": "Profile, {status}",
   "a11yTapForCourseDetail": "Double tap to view course details and conflicting classes",
   "a11yCourseConflict": ", has schedule conflict",
+  "courseConflictLabel": "Conflict",
   "a11ySeatStatusOccupied": "Occupied",
   "a11ySeatStatusSelected": "Selected, double tap to deselect",
   "a11ySeatStatusAvailable": "Available, double tap to select",

@@ -133,15 +133,16 @@ void main() {
     await tester.pumpWidget(buildTestWidget(courses: [course1, course2]));
     await tester.pumpAndSettle();
 
-    // Conflict layer icon
+    // Conflict layer icon and label
     final iconFinder = find.byIcon(Icons.layers_rounded);
     expect(iconFinder, findsWidgets);
+    expect(find.text('有冲突'), findsWidgets);
 
-    // Verify Positioned widget wrapping the icon has bottom == 0 and right == 0
+    // Verify Positioned widget wrapping the conflict badge has bottom == 0 and right == 0
     final positionedFinder = find.ancestor(
       of: iconFinder.first,
       matching: find.byWidgetPredicate(
-        (w) => w is Positioned && w.child is Icon,
+        (w) => w is Positioned && w.child is Row,
       ),
     );
     final Positioned positioned = tester.widget(positionedFinder.first);

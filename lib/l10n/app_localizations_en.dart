@@ -3483,6 +3483,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yCourseConflict => ', has schedule conflict';
 
   @override
+  String get courseConflictLabel => 'Conflict';
+
+  @override
   String get a11ySeatStatusOccupied => 'Occupied';
 
   @override

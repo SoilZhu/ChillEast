@@ -3371,6 +3371,9 @@ class AppLocalizationsWuu extends AppLocalizations {
   String get a11yCourseConflict => '，存在时间重叠冲突';
 
   @override
+  String get courseConflictLabel => '有冲突';
+
+  @override
   String get a11ySeatStatusOccupied => '已被占用';
 
   @override
