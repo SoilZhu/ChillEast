@@ -6,6 +6,7 @@ import '../../../core/ai/ai_provider.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/state/widget_action_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
+import '../controllers/main_chrome_scroll_controller.dart';
 import '../controllers/main_lifecycle_coordinator.dart';
 import '../providers/home_hooks.dart';
 import '../widgets/ai_assistant_overlay.dart';
@@ -26,22 +27,12 @@ class MainScaffold extends ConsumerStatefulWidget {
 
 class _MainScaffoldState extends ConsumerState<MainScaffold>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  static const double _minScrollOffsetBeforeHide = 120.0;
-  static const double _hideChromeScrollThreshold = 80.0;
-  static const double _showChromeScrollThreshold = 32.0;
-  static const double _minScrollableExtentForChromeCollapse = 160.0;
-  static const double _alwaysShowNearTopOffset = 40.0;
-
   late TabController _tabController;
   late AnimationController _aiAnimController;
-  late AnimationController _chromeAnimController;
-  late Animation<double> _chromeAnimation;
+  late final MainChromeScrollController _chromeScrollController;
   late final MainLifecycleCoordinator _coordinator;
 
   bool _isAiMode = false;
-  bool _chromeVisible = true;
-  bool _isUserScrolling = false;
-  double _scrollDeltaAccumulator = 0.0;
   String? _hitokoto;
 
   @override
@@ -67,17 +58,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
       reverseDuration: const Duration(milliseconds: 220),
     );
 
-    _chromeAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 220),
-      reverseDuration: const Duration(milliseconds: 200),
-      value: 1.0,
-    );
-    _chromeAnimation = CurvedAnimation(
-      parent: _chromeAnimController,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
+    _chromeScrollController = MainChromeScrollController(vsync: this);
 
     _coordinator = MainLifecycleCoordinator(
       ref: ref,
@@ -100,82 +81,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     final shellIndex = widget.navigationShell?.currentIndex;
     if (shellIndex != null && _tabController.index != shellIndex) {
       _tabController.animateTo(shellIndex);
-      _setChromeVisible(true);
+      _chromeScrollController.setVisible(true);
     }
-  }
-
-  void _setChromeVisible(bool visible) {
-    _scrollDeltaAccumulator = 0.0;
-    if (_chromeVisible == visible) return;
-    _chromeVisible = visible;
-    if (visible) {
-      _chromeAnimController.forward();
-    } else {
-      _chromeAnimController.reverse();
-    }
-  }
-
-  bool _handleContentScrollNotification(
-    ScrollNotification notification, {
-    required bool isTabletOrLandscape,
-  }) {
-    if (isTabletOrLandscape || notification.metrics.axis != Axis.vertical) {
-      return false;
-    }
-    if (notification is ScrollStartNotification) {
-      if (notification.dragDetails != null) {
-        _isUserScrolling = true;
-      }
-      return false;
-    }
-    if (notification is UserScrollNotification) {
-      if (notification.direction.index != 0) {
-        _isUserScrolling = true;
-      }
-      return false;
-    }
-    if (notification is ScrollEndNotification) {
-      _isUserScrolling = false;
-      _scrollDeltaAccumulator = 0.0;
-      return false;
-    }
-    if (notification is! ScrollUpdateNotification) {
-      return false;
-    }
-
-    if (notification.dragDetails != null) {
-      _isUserScrolling = true;
-    }
-
-    final metrics = notification.metrics;
-    if (metrics.pixels <= _alwaysShowNearTopOffset) {
-      _setChromeVisible(true);
-      return false;
-    }
-    if (!_isUserScrolling) {
-      return false;
-    }
-    if (metrics.maxScrollExtent < _minScrollableExtentForChromeCollapse ||
-        metrics.pixels > metrics.maxScrollExtent) {
-      return false;
-    }
-
-    final delta = notification.scrollDelta ?? 0.0;
-    if (delta == 0.0) return false;
-
-    if ((delta > 0 && _scrollDeltaAccumulator < 0) ||
-        (delta < 0 && _scrollDeltaAccumulator > 0)) {
-      _scrollDeltaAccumulator = 0.0;
-    }
-    _scrollDeltaAccumulator += delta;
-
-    if (_scrollDeltaAccumulator >= _hideChromeScrollThreshold &&
-        metrics.pixels >= _minScrollOffsetBeforeHide) {
-      _setChromeVisible(false);
-    } else if (_scrollDeltaAccumulator <= -_showChromeScrollThreshold) {
-      _setChromeVisible(true);
-    }
-    return false;
   }
 
   void _enterAiMode() {
@@ -216,7 +123,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     _coordinator.dispose();
     _tabController.dispose();
     _aiAnimController.dispose();
-    _chromeAnimController.dispose();
+    _chromeScrollController.dispose();
     super.dispose();
   }
 
@@ -244,7 +151,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     if (_tabController.index != index) {
       _tabController.animateTo(index);
     }
-    _setChromeVisible(true);
+    _chromeScrollController.setVisible(true);
   }
 
   // 根据登录状态动态生成页面列表
@@ -353,7 +260,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                               ),
                             SizeTransition(
                               axisAlignment: 1.0,
-                              sizeFactor: _chromeAnimation,
+                              sizeFactor: _chromeScrollController.animation,
                               child: MediaQuery.removePadding(
                                 context: context,
                                 removeTop: true,
@@ -376,7 +283,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                               removeTop: true,
                               child: NotificationListener<ScrollNotification>(
                                 onNotification: (notification) =>
-                                    _handleContentScrollNotification(
+                                    _chromeScrollController
+                                        .handleScrollNotification(
                                   notification,
                                   isTabletOrLandscape: isTabletOrLandscape,
                                 ),
@@ -436,7 +344,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                           if (!isTabletOrLandscape)
                             SizeTransition(
                               axisAlignment: -1.0,
-                              sizeFactor: _chromeAnimation,
+                              sizeFactor: _chromeScrollController.animation,
                               child: _buildBottomNavBar(context, authState),
                             ),
                         ],

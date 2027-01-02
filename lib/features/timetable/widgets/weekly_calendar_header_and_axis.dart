@@ -456,7 +456,10 @@ class WeeklyCourseBlock extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimary
+                                .withValues(alpha: 0.9),
                             fontSize: 9,
                             fontWeight: FontWeight.w600,
                             height: 1.0,
@@ -464,10 +467,13 @@ class WeeklyCourseBlock extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 2),
-                      const Icon(
+                      Icon(
                         Icons.layers_rounded,
                         size: 10,
-                        color: Colors.white70,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onPrimary
+                            .withValues(alpha: 0.7),
                       ),
                     ],
                   ),
