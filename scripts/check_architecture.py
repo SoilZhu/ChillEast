@@ -5,6 +5,7 @@ Reports:
   1. Non-l10n Dart files under lib/ exceeding 500 lines and 800 lines.
   2. Reverse imports from lib/core/ into lib/features/ (per file and total).
   3. Cross-feature imports between lib/features/<A>/ and lib/features/<B>/.
+  4. Orphaned Dart files under lib/ unreachable from lib/main.dart.
 
 Modes:
   Default:     Print the architecture report and exit 0.
@@ -12,7 +13,7 @@ Modes:
                exits 1 if any metric exceeds the baseline).
   --strict:    Enforce zero-violation targets (0 core->feature imports,
                0 cross-feature imports, 0 non-l10n files > 800 lines,
-               0 non-l10n files > 500 lines).
+               0 non-l10n files > 500 lines, 0 orphaned lib files).
 """
 
 from __future__ import annotations
@@ -33,12 +34,31 @@ DEFAULT_BASELINE: dict[str, int] = {
     "core_to_feature_imports": 0,
     "core_to_feature_files": 0,
     "cross_feature_imports": 0,
+    "orphaned_lib_files": 0,
 }
+
+REACHABILITY_ENTRYPOINTS: tuple[str, ...] = ("lib/main.dart",)
+ORPHANED_LIB_PREFIX_ALLOWLIST: tuple[str, ...] = ("lib/l10n/",)
+ORPHANED_LIB_ALLOWLIST: frozenset[str] = frozenset(
+    {
+        # Intentional UI showcase page used by golden and UI traversal tests.
+        "lib/core/widgets/design_gallery_page.dart",
+        # Barrel export used by MCP unit tests.
+        "lib/core/mcp/mcp.dart",
+        # Flutter exception-mapping wrapper used by auth unit tests.
+        "lib/features/auth/services/cims_login.dart",
+    }
+)
 
 DIRECTIVE_RE = re.compile(
     r"""^\s*(?:import|export)\s+['"]([^'"]+)['"]""",
     re.MULTILINE,
 )
+REACHABILITY_DIRECTIVE_RE = re.compile(
+    r"""^\s*(?:import|export|part(?!\s+of\b))\s+([^;]+);""",
+    re.MULTILINE | re.DOTALL,
+)
+STRING_URI_RE = re.compile(r"""['"]([^'"]+)['"]""")
 BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 PUBSPEC_NAME_RE = re.compile(r"^\s*name:\s*([A-Za-z0-9_]+)\s*$", re.MULTILINE)
@@ -77,6 +97,44 @@ def resolve_dart_target(
     return resolved
 
 
+def extract_reachability_uris(clean_source: str) -> list[str]:
+    """Extract all URIs from import, export, and part directives (including conditional imports)."""
+    uris: list[str] = []
+    for match in REACHABILITY_DIRECTIVE_RE.finditer(clean_source):
+        uris.extend(STRING_URI_RE.findall(match.group(1)))
+    return uris
+
+
+def is_orphan_allowlisted(rel_posix: str) -> bool:
+    if rel_posix in ORPHANED_LIB_ALLOWLIST:
+        return True
+    return any(rel_posix.startswith(prefix) for prefix in ORPHANED_LIB_PREFIX_ALLOWLIST)
+
+
+def find_orphaned_lib_files(
+    graph: dict[str, list[str]],
+    all_lib_files: set[str],
+) -> list[str]:
+    """Return sorted lib/ Dart files unreachable from REACHABILITY_ENTRYPOINTS."""
+    reachable: set[str] = set()
+    queue: list[str] = [ep for ep in REACHABILITY_ENTRYPOINTS if ep in all_lib_files]
+
+    while queue:
+        current = queue.pop()
+        if current in reachable:
+            continue
+        reachable.add(current)
+        for target in graph.get(current, ()):
+            if target in all_lib_files and target not in reachable:
+                queue.append(target)
+
+    return sorted(
+        file_path
+        for file_path in all_lib_files
+        if file_path not in reachable and not is_orphan_allowlisted(file_path)
+    )
+
+
 def collect_metrics(repo_root: Path) -> dict[str, Any]:
     lib_dir = repo_root / "lib"
     package_name = read_package_name(repo_root)
@@ -87,9 +145,12 @@ def collect_metrics(repo_root: Path) -> dict[str, Any]:
     files_over_800: list[dict[str, Any]] = []
     core_to_feature: dict[str, list[str]] = {}
     cross_feature: list[dict[str, str]] = []
+    dependency_graph: dict[str, list[str]] = {}
+    all_lib_files: set[str] = set()
 
     for abs_path in dart_files:
         rel_posix = abs_path.relative_to(repo_root).as_posix()
+        all_lib_files.add(rel_posix)
         content = abs_path.read_text(encoding="utf-8", errors="replace")
 
         # 1. File size check (exclude lib/l10n/)
@@ -100,9 +161,15 @@ def collect_metrics(repo_root: Path) -> dict[str, Any]:
             if line_count > 800:
                 files_over_800.append({"file": rel_posix, "lines": line_count})
 
-        # Parse import/export directives
+        # Parse import/export/part directives
         clean_source = strip_comments(content)
         uris = DIRECTIVE_RE.findall(clean_source)
+        reachability_targets: list[str] = []
+        for uri in extract_reachability_uris(clean_source):
+            target = resolve_dart_target(rel_posix, uri, package_name)
+            if target and target.startswith("lib/"):
+                reachability_targets.append(target)
+        dependency_graph[rel_posix] = reachability_targets
 
         # 2. lib/core/ -> lib/features/ reverse imports
         if rel_posix.startswith("lib/core/"):
@@ -150,12 +217,15 @@ def collect_metrics(repo_root: Path) -> dict[str, Any]:
     for item in cross_feature:
         cross_pairs[f"{item['source_feature']} -> {item['target_feature']}"] += 1
 
+    orphaned_lib_files = find_orphaned_lib_files(dependency_graph, all_lib_files)
+
     summary = {
         "files_over_500": len(files_over_500),
         "files_over_800": len(files_over_800),
         "core_to_feature_imports": sum(item["count"] for item in core_sorted),
         "core_to_feature_files": len(core_sorted),
         "cross_feature_imports": len(cross_feature),
+        "orphaned_lib_files": len(orphaned_lib_files),
     }
 
     return {
@@ -165,6 +235,7 @@ def collect_metrics(repo_root: Path) -> dict[str, Any]:
         "core_to_feature": core_sorted,
         "cross_feature": cross_feature,
         "cross_feature_pairs": dict(sorted(cross_pairs.items())),
+        "orphaned_lib_files": orphaned_lib_files,
     }
 
 
@@ -179,6 +250,7 @@ def print_report(report: dict[str, Any]) -> None:
         f"{summary['core_to_feature_files']} files"
     )
     print(f"Cross-feature imports           : {summary['cross_feature_imports']}")
+    print(f"Orphaned lib/ Dart files        : {summary['orphaned_lib_files']}")
 
     print("\n--- Non-l10n Dart Files > 800 Lines ---")
     if not report["files_over_800"]:
@@ -213,6 +285,13 @@ def print_report(report: dict[str, Any]) -> None:
                 f"  [{item['source_feature']} -> {item['target_feature']}] "
                 f"{item['file']} -> {item['target']}"
             )
+
+    print("\n--- Orphaned lib/ Dart Files ---")
+    if not report["orphaned_lib_files"]:
+        print("  (none)")
+    else:
+        for file_path in report["orphaned_lib_files"]:
+            print(f"  {file_path}")
 
 
 def check_thresholds(
@@ -295,6 +374,7 @@ def main(argv: list[str] | None = None) -> int:
             "files_over_800": 0,
             "core_to_feature_imports": 0,
             "cross_feature_imports": 0,
+            "orphaned_lib_files": 0,
         }
         failures.extend(check_thresholds(report["summary"], strict_limits, "Strict"))
 
