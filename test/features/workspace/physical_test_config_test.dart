@@ -1,6 +1,7 @@
 import 'package:ChillEast/core/constants/app_constants.dart';
 import 'package:ChillEast/core/mcp/tools/open_page_tool.dart';
 import 'package:ChillEast/app/router/app_navigator.dart';
+import 'package:ChillEast/core/theme/app_tokens.dart';
 import 'package:ChillEast/core/services/home_widget_service.dart';
 import 'package:ChillEast/features/profile/models/appearance_state.dart';
 import 'package:ChillEast/features/profile/providers/appearance_provider.dart';
@@ -45,8 +46,10 @@ void main() {
         () {
       expect(HomeWidgetService.allFunctionIds, contains('physical_test'));
       expect(HomeWidgetService.functionEmoji['physical_test'], equals('🏃'));
-      expect(HomeWidgetService.functionColors['physical_test'],
-          equals(0xFFFFA000));
+      expect(
+        HomeWidgetService.functionColors['physical_test'],
+        equals(AppPalette.colorForFunctionId('physical_test').toARGB32()),
+      );
     });
   });
 

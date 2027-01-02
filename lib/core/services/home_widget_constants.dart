@@ -1,4 +1,5 @@
 import '../../l10n/app_localizations.dart';
+import '../theme/app_tokens.dart';
 
 /// 桌面小组件共用的静态配置与本地化映射表。
 abstract final class HomeWidgetConstants {
@@ -82,46 +83,10 @@ abstract final class HomeWidgetConstants {
     'campus_notice': '📢',
   };
 
-  /// 功能配色（与外观设置 _masterPool 一致，原生侧为矢量图标着色，按板块统一配色）。
-  static const Map<String, int> functionColors = {
-    // groupPayment (Payment Blue)
-    'payment_code': 0xFF1677FF,
-    'scan': 0xFF1677FF,
-    'recharge': 0xFF1677FF,
-    'ele_recharge': 0xFF1677FF,
-    'hot_water': 0xFF1677FF,
-    // groupStudy (Lime 700)
-    'library': 0xFFAFB42B,
-    'empty_classroom': 0xFFAFB42B,
-    'score': 0xFFAFB42B,
-    'exam': 0xFFAFB42B,
-    'jwxt': 0xFFAFB42B,
-    'email_apply': 0xFFAFB42B,
-    'borrowing_records': 0xFFAFB42B,
-    'teaching_eval': 0xFFAFB42B,
-    // groupLife (Brand Primary)
-    'repairs': 0xFF09C489,
-    'leave': 0xFF09C489,
-    'questionnaire': 0xFF09C489,
-    'sunshine': 0xFF09C489,
-    'dormitory': 0xFF09C489,
-    'semester_report': 0xFF09C489,
-    'campus_notice': 0xFF09C489,
-    'ehall': 0xFF09C489,
-    // groupTravel (Teal 700)
-    'bus': 0xFF00796B,
-    'cs_bus': 0xFF00796B,
-    'campus_bus_route': 0xFF00796B,
-    // groupTools (Pink 700)
-    'vpn': 0xFFC2185B,
-    'deepseek': 0xFFC2185B,
-    // groupMiniApps (Amber 700)
-    'xgxt': 0xFFFFA000,
-    'gym': 0xFFFFA000,
-    'campus_card': 0xFFFFA000,
-    'keychain': 0xFFFFA000,
-    'physical_test': 0xFFFFA000,
-    'info_portal': 0xFFFFA000,
+  /// 功能配色（与首页快捷功能、功能页、外观排序页共用 AppPalette.functionColorMap）。
+  static final Map<String, int> functionColors = {
+    for (final entry in AppPalette.functionColorMap.entries)
+      entry.key: entry.value.toARGB32(),
   };
 
   /// 课程配色（与应用内 CourseColorUtils 同一色板，保证小组件与课表日程页同色）。

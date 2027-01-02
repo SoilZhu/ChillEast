@@ -286,8 +286,7 @@ class _HomeQuickActionsSectionState
         if (index < items.length) {
           final item = items[index];
           final isSelected = widget.selectedActionId == item.id;
-          final paletteColor = AppPalette.coursePalette[
-              (colorOffset + index) % AppPalette.coursePalette.length];
+          final paletteColor = AppPalette.colorForFunctionId(item.id);
           return HomeQuickActionCard(
             icon: item.icon,
             svgAsset: item.svgAsset,
