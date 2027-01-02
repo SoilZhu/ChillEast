@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:chilleast_core/chilleast_core.dart';
-import 'package:ChillEast/features/sunshine/models/sunshine_models.dart';
 import 'package:ChillEast/features/sunshine/services/sunshine_service.dart';
 import 'package:dio/dio.dart';
 import 'package:fast_gbk/fast_gbk.dart';

@@ -1,7 +1,5 @@
 import 'package:chilleast_core/chilleast_core.dart';
 
-export 'package:chilleast_core/chilleast_core.dart' show ExamDetailInfo;
-
 /// 考试日程服务（委托给 `chilleast_core` 的 [ExamGateway] 与 [ExamParser]）。
 class ExamService {
   final ExamGateway? _gatewayCache;

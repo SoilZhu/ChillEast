@@ -1,4 +1,4 @@
-import '../../../features/questionnaire/models/questionnaire_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/questionnaire/services/questionnaire_service.dart';
 import '../../../core/mcp/models/mcp_tool.dart';
 

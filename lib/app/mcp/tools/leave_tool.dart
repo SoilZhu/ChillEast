@@ -1,4 +1,4 @@
-import '../../../features/leave/models/leave_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import '../../../features/leave/services/leave_service.dart';
 import '../../../core/mcp/models/mcp_tool.dart';
 

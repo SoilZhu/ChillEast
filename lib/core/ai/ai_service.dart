@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';

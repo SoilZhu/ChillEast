@@ -358,7 +358,7 @@ extension _CloudBackupSyncOps on CloudBackupManager {
   }
 
   Future<void> _pruneDualTracks(
-    CloudiskSession session, {
+    core.CloudiskSession session, {
     required String keepModernResid,
     String? keepLegacyResid,
     int keepCount = CloudBackupManager.defaultKeepCount,

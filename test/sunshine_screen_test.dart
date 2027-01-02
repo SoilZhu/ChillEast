@@ -1,4 +1,4 @@
-import 'package:ChillEast/features/sunshine/models/sunshine_models.dart';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/sunshine/screens/sunshine_form_screen.dart';
 import 'package:ChillEast/features/sunshine/screens/sunshine_screen.dart';
 import 'package:ChillEast/features/sunshine/services/sunshine_service.dart';

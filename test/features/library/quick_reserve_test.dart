@@ -1,6 +1,6 @@
 import 'dart:convert';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:crypto/crypto.dart';
-import 'package:ChillEast/features/library/models/library_models.dart';
 import 'package:ChillEast/features/library/providers/library_provider.dart';
 import 'package:ChillEast/features/library/screens/library_quick_reserve_screen.dart';
 import 'package:ChillEast/features/library/services/library_service.dart';

@@ -1,6 +1,6 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/l10n_extension.dart';
-import '../models/library_models.dart';
 
 /// 快速预约匹配成功结果卡片
 class QuickReserveMatchedCard extends StatelessWidget {

@@ -1,7 +1,7 @@
 import 'dart:convert';
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/utils/app_logger.dart';
-import '../models/questionnaire_models.dart';
 
 /// 学工问卷列表本地缓存（首页“待完成的问卷”展示用）
 class QuestionnaireStorage {

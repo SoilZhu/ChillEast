@@ -3,12 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ChillEast/app/mcp/tools/library_tool.dart';
 import 'package:ChillEast/app/mcp/tools/sunshine_tool.dart';
-import 'package:ChillEast/features/library/models/library_models.dart';
 import 'package:chilleast_core/chilleast_core.dart';
 import 'package:ChillEast/features/library/services/library_service.dart';
 import 'package:ChillEast/features/library/services/library_book_service.dart';
 import 'package:ChillEast/features/library/utils/library_time_utils.dart';
-import 'package:ChillEast/features/sunshine/models/sunshine_models.dart';
 import 'package:ChillEast/features/sunshine/services/sunshine_service.dart';
 
 class FakeLibraryBookService extends LibraryBookService {
