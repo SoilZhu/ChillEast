@@ -163,8 +163,8 @@ void main() {
       final initialHidden = state.widgetItems.where((e) => !e.isVisible).toList();
       final firstHiddenId = initialHidden.first.id;
 
-      // Drag the 1st visible item (index 0) below the 1st hidden item (index 6)
-      container.read(appearanceProvider.notifier).reorderItems('widget', 0, 6);
+      // Drag the 1st visible item (index 0) below the 1st hidden item (post-removal index 5)
+      container.read(appearanceProvider.notifier).reorderItems('widget', 0, 5);
 
       final updatedState = container.read(appearanceProvider);
       final updatedVisible = updatedState.widgetItems.where((e) => e.isVisible).toList();
@@ -172,6 +172,44 @@ void main() {
       expect(updatedVisible.length, 4);
       expect(updatedVisible.any((e) => e.id == 'payment_code'), isFalse);
       expect(updatedVisible.last.id, firstHiddenId);
+
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      container.dispose();
+    });
+
+    test('reorderFunctionGroups handles downward drags within visible and across header_hidden', () async {
+      final container = ProviderContainer();
+      final notifier = container.read(appearanceProvider.notifier);
+
+      final initialOrder = List<String>.from(
+        container.read(appearanceProvider).functionGroupOrder,
+      );
+      expect(initialOrder.length, greaterThanOrEqualTo(3));
+      final firstGroup = initialOrder[0];
+      final secondGroup = initialOrder[1];
+      final thirdGroup = initialOrder[2];
+      final visibleCount = initialOrder.length;
+
+      // Downward drag within visible section: move index 0 to post-removal index 2
+      notifier.reorderFunctionGroups(0, 2);
+      var state = container.read(appearanceProvider);
+      expect(state.functionGroupOrder[0], secondGroup);
+      expect(state.functionGroupOrder[1], thirdGroup);
+      expect(state.functionGroupOrder[2], firstGroup);
+      expect(state.hiddenFunctionGroups, isEmpty);
+
+      // Downward drag across header_hidden: header shifts to visibleCount - 1 after removal,
+      // so post-removal index visibleCount places the dragged group into hidden.
+      notifier.reorderFunctionGroups(0, visibleCount);
+      state = container.read(appearanceProvider);
+      expect(state.hiddenFunctionGroups, contains(secondGroup));
+      expect(state.functionGroupOrder.last, secondGroup);
+
+      // Upward drag back from hidden (index visibleCount) to top of visible (index 0)
+      notifier.reorderFunctionGroups(visibleCount, 0);
+      state = container.read(appearanceProvider);
+      expect(state.hiddenFunctionGroups, isNot(contains(secondGroup)));
+      expect(state.functionGroupOrder.first, secondGroup);
 
       await Future<void>.delayed(const Duration(milliseconds: 50));
       container.dispose();

@@ -76,35 +76,28 @@ List<FunctionItem>? computeReorderedFunctionItems({
 
   // 1. 修正 oldIndex (UI -> 数据)
   // UI 列表中，HeaderHidden 占据了 visibleCount 这个位置
-  int realOldIndex = oldIndex;
+  final int realOldIndex;
   if (oldIndex > visibleCount) {
     realOldIndex = oldIndex - 1;
   } else if (oldIndex == visibleCount) {
     return null; // 拖动的是标题，忽略
+  } else {
+    realOldIndex = oldIndex;
   }
+  if (realOldIndex < 0 || realOldIndex >= items.length) return null;
 
-  // 2. 修正 newIndex (UI -> 数据)
-  int realNewIndex = newIndex;
-  if (newIndex > visibleCount) {
-    realNewIndex = newIndex - 1;
-  }
-
-  // 处理 ReorderableListView 的 newIndex 偏移特性
-  if (realNewIndex > realOldIndex) realNewIndex -= 1;
+  // 2. 判定新可见性与数据索引 (onReorderItem 传入的 newIndex 已扣除移除项偏移)
+  // 移除可见区内的项后，HeaderHidden 在 UI 列表中的位置会前移一位至 visibleCount - 1
+  final headerIndexAfterRemoval =
+      oldIndex < visibleCount ? visibleCount - 1 : visibleCount;
+  final newVisibility = newIndex <= headerIndexAfterRemoval;
+  final realNewIndex = newVisibility ? newIndex : newIndex - 1;
 
   final movedItem = items.removeAt(realOldIndex);
-
-  // 3. 判定新可见性
-  // 如果 newIndex <= visibleCount，说明被拖到了标题之前（或原位），设为可见
-  // 如果 newIndex > visibleCount，说明被拖到了标题之后，设为隐藏
-  final newVisibility = newIndex <= visibleCount;
   final updatedItem = movedItem.copyWith(isVisible: newVisibility);
 
-  // 4. 插入并重新排序，确保内存中的 list 始终保持 [Visible..., Hidden...]
-  items.insert(
-    realNewIndex > items.length ? items.length : realNewIndex,
-    updatedItem,
-  );
+  // 3. 插入并重新排序，确保内存中的 list 始终保持 [Visible..., Hidden...]
+  items.insert(realNewIndex.clamp(0, items.length), updatedItem);
 
   items.sort((a, b) {
     if (a.isVisible && !b.isVisible) return -1;
@@ -135,14 +128,16 @@ List<FunctionItem>? computeReorderedFunctionItems({
   if (oldIndex == visibleCount) return null; // 拖动的是标题，忽略
 
   final all = [...visible, ...hidden];
-  int realOldIndex = oldIndex > visibleCount ? oldIndex - 1 : oldIndex;
+  final realOldIndex = oldIndex > visibleCount ? oldIndex - 1 : oldIndex;
   if (realOldIndex < 0 || realOldIndex >= all.length) return null;
-  int realNewIndex = newIndex > visibleCount ? newIndex - 1 : newIndex;
-  if (realNewIndex > realOldIndex) realNewIndex -= 1;
+  final headerIndexAfterRemoval =
+      oldIndex < visibleCount ? visibleCount - 1 : visibleCount;
+  final isVisible = newIndex <= headerIndexAfterRemoval;
+  final realNewIndex = isVisible ? newIndex : newIndex - 1;
   final moving = all.removeAt(realOldIndex);
   all.insert(realNewIndex.clamp(0, all.length), moving);
 
-  if (newIndex <= visibleCount) {
+  if (isVisible) {
     hiddenSet.remove(moving);
   } else {
     hiddenSet.add(moving);

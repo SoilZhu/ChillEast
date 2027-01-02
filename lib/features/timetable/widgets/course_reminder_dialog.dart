@@ -475,25 +475,36 @@ class _CourseReminderDialogState extends ConsumerState<CourseReminderDialog> {
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            _buildScopeTile(
-              scope: ReminderScope.onlyThis,
-              title: context.l10n.scopeOnlyThis,
-              subtitle: '第${widget.weekNumber}周 $weekdayStr 本次课',
-            ),
-            _buildScopeTile(
-              scope: ReminderScope.thisWeekday,
-              title: context.l10n.scopeThisWeekday(weekdayStr),
-              subtitle: '全学期所有周在$weekdayStr的课',
-            ),
-            _buildScopeTile(
-              scope: ReminderScope.thisWeek,
-              title: context.l10n.scopeThisWeek(widget.weekNumber),
-              subtitle: '第${widget.weekNumber}周该课程的所有课时',
-            ),
-            _buildScopeTile(
-              scope: ReminderScope.all,
-              title: context.l10n.scopeAll,
-              subtitle: '全学期该课程的所有课时',
+            RadioGroup<ReminderScope>(
+              groupValue: _selectedScope,
+              onChanged: (val) {
+                if (val != null) setState(() => _selectedScope = val);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildScopeTile(
+                    scope: ReminderScope.onlyThis,
+                    title: context.l10n.scopeOnlyThis,
+                    subtitle: '第${widget.weekNumber}周 $weekdayStr 本次课',
+                  ),
+                  _buildScopeTile(
+                    scope: ReminderScope.thisWeekday,
+                    title: context.l10n.scopeThisWeekday(weekdayStr),
+                    subtitle: '全学期所有周在$weekdayStr的课',
+                  ),
+                  _buildScopeTile(
+                    scope: ReminderScope.thisWeek,
+                    title: context.l10n.scopeThisWeek(widget.weekNumber),
+                    subtitle: '第${widget.weekNumber}周该课程的所有课时',
+                  ),
+                  _buildScopeTile(
+                    scope: ReminderScope.all,
+                    title: context.l10n.scopeAll,
+                    subtitle: '全学期该课程的所有课时',
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -552,10 +563,6 @@ class _CourseReminderDialogState extends ConsumerState<CourseReminderDialog> {
           children: [
             Radio<ReminderScope>(
               value: scope,
-              groupValue: _selectedScope,
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedScope = val);
-              },
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             const SizedBox(width: 4),

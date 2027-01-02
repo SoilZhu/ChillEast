@@ -141,7 +141,7 @@ class ButtonReorderScreen extends ConsumerWidget {
                 child: child,
               );
             },
-            onReorder: (oldIndex, newIndex) {
+            onReorderItem: (oldIndex, newIndex) {
               if (isAutoSort) return;
               // 将 UI 层的索引直接传递给 Notifier，由 Notifier 处理 HeaderHidden 的偏移逻辑
               ref.read(appearanceProvider.notifier).reorderItems(listType, oldIndex, newIndex);
@@ -231,7 +231,7 @@ class ButtonReorderScreen extends ConsumerWidget {
                   child: child,
                 );
               },
-              onReorder: (oldIndex, newIndex) {
+              onReorderItem: (oldIndex, newIndex) {
                 ref
                     .read(appearanceProvider.notifier)
                     .reorderFunctionGroups(oldIndex, newIndex);
