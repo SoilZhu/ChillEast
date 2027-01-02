@@ -305,7 +305,13 @@ void main() {
       expect(find.text('跳过'), findsNothing);
       expect(find.text('下一步'), findsOneWidget);
 
-      // Tap 下一步 to advance to Step 8: 大功告成完成页
+      // Tap 下一步 to advance to Step 8: 添加插件
+      await tester.tap(find.text('下一步'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('添加插件'), findsOneWidget);
+
+      // Tap 跳过/下一步 to advance to Step 9: 大功告成完成页
       await tester.tap(find.text('下一步'));
       await tester.pumpAndSettle();
 
@@ -338,11 +344,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Skip steps 1..6 to reach completion directly
+        // Skip steps 1..6 to reach plugins step
         for (var i = 0; i < 6; i++) {
           await tester.tap(find.text('跳过'));
           await tester.pumpAndSettle();
         }
+
+        expect(find.text('添加插件'), findsOneWidget);
+        await tester.tap(find.text('下一步'));
+        await tester.pumpAndSettle();
 
         expect(find.text('添加桌面小组件'), findsNothing);
         expect(find.text('大功告成！'), findsOneWidget);

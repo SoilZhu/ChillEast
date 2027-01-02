@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify detail dialog is shown
-    expect(find.text('教师:'), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline_rounded), findsOneWidget);
     expect(find.text('张老师'), findsOneWidget);
     expect(find.text('修改颜色'), findsOneWidget);
 

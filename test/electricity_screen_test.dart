@@ -128,8 +128,8 @@ void main() {
     await tester.pumpWidget(buildTestWidget(initialSlot: 0));
     await tester.pumpAndSettle();
 
-    // Card 1 is expanded, Card 2 is collapsed
-    expect(find.textContaining('当前充值房间'), findsOneWidget);
+    // Card 1 is expanded (shows delete action icon), Card 2 is collapsed
+    expect(find.byIcon(Icons.delete_outline), findsOneWidget);
     expect(find.textContaining('金岸公寓空调 - 金岸1栋 - 629'), findsWidgets);
 
     // Collapsed Card 2 shows single strip without '>'
@@ -139,8 +139,8 @@ void main() {
     await tester.tap(find.textContaining('东湖校区 - 金岸2栋 - 630'));
     await tester.pumpAndSettle();
 
-    // Now Card 2 is expanded, Card 1 is collapsed
-    expect(find.textContaining('当前充值房间'), findsOneWidget);
+    // Now Card 2 is expanded, Card 1 is collapsed (still exactly one delete icon)
+    expect(find.byIcon(Icons.delete_outline), findsOneWidget);
     expect(find.textContaining('金岸公寓空调 - 金岸1栋 - 629'), findsWidgets);
 
     await tester.pump(const Duration(seconds: 11));
