@@ -12,7 +12,7 @@ class AppLogger {
       lineLength: 80,
       colors: stdout.supportsAnsiEscapes,
       printEmojis: true,
-      printTime: false,
+      dateTimeFormat: DateTimeFormat.none,
     ),
     output: StreamOutput(),
   );
