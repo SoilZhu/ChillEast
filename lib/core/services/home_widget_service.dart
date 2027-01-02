@@ -25,6 +25,7 @@ class HomeWidgetService {
   static const String weekJsonKey = 'widget_week_json';
   static const String quickIdsKey = 'widget_quick_ids';
   static const String quickJsonKey = 'widget_quick_json';
+  static const String quickShowLabelsKey = 'widget_quick_show_labels';
   static const String balanceJsonKey = 'widget_balance_json';
   static const String updatedAtKey = 'widget_updated_at';
 
@@ -56,8 +57,8 @@ class HomeWidgetService {
   static const Map<String, String> functionEmoji =
       HomeWidgetConstants.functionEmoji;
 
-  /// 功能配色（与外观设置 _masterPool 一致，原生侧为矢量图标着色）。
-  static const Map<String, int> functionColors =
+  /// 功能配色（与首页快捷功能、功能页、外观排序页共用 AppPalette.functionColorMap）。
+  static final Map<String, int> functionColors =
       HomeWidgetConstants.functionColors;
 
   /// 课程配色（与应用内 [CourseColorUtils] 同一色板，保证小组件与课表日程页同色）。
@@ -202,6 +203,7 @@ class HomeWidgetService {
     required String Function(String id) labelOf,
     Map<String, Map<String, dynamic>> dynamicMeta = const {},
     String title = '',
+    bool showLabels = false,
   }) {
     bool isKnown(String id) =>
         allFunctionIds.contains(id) || dynamicMeta.containsKey(id);
@@ -225,7 +227,7 @@ class HomeWidgetService {
         'color': functionColors[id] ?? 0xFF09C489,
       };
     }).toList();
-    return {'title': title, 'items': items};
+    return {'title': title, 'items': items, 'showLabels': showLabels};
   }
 
   // ---------- 本地化 ----------
@@ -339,11 +341,13 @@ class HomeWidgetService {
           }
         }
       } catch (_) {}
+      final showLabels = sp.getBool(quickShowLabelsKey) ?? false;
       final quick = buildQuickMap(
         ids: ids,
         labelOf: (id) => functionLabel(l10n, id),
         dynamicMeta: dynamicMeta,
         title: l10n.quickActions,
+        showLabels: showLabels,
       );
       await sp.setString(quickJsonKey, jsonEncode(quick));
 

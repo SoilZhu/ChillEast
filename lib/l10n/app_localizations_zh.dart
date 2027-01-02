@@ -441,6 +441,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgetRefresh => '立即刷新小组件';
 
   @override
+  String get widgetShowLabels => '显示图标文字';
+
+  @override
+  String get widgetShowLabelsSubtitle => '关闭时图标会放大显示';
+
+  @override
   String get loginRequiredTitle => '需要登录以查看内容';
 
   @override

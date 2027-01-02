@@ -144,6 +144,8 @@
   "widgetSaved": "Saved, widgets will refresh automatically",
   "widgetRefreshed": "Widget data refreshed",
   "widgetRefresh": "Refresh widgets now",
+  "widgetShowLabels": "Show icon labels",
+  "widgetShowLabelsSubtitle": "Icons appear larger when hidden",
   "loginRequiredTitle": "Login Required",
   "loginRequiredMessage": "Log in to view your schedule, homework, and grades",
   "noticeTitle": "Notices",

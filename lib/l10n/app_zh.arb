@@ -231,6 +231,8 @@
   "widgetSaved": "已保存，小组件将自动刷新",
   "widgetRefreshed": "小组件数据已刷新",
   "widgetRefresh": "立即刷新小组件",
+  "widgetShowLabels": "显示图标文字",
+  "widgetShowLabelsSubtitle": "关闭时图标会放大显示",
   "loginRequiredTitle": "需要登录以查看内容",
   "loginRequiredMessage": "登录后即可查看您的课表、作业和成绩信息",
   "noticeTitle": "通知公告",

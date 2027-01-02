@@ -983,6 +983,18 @@ abstract class AppLocalizations {
   /// **'立即刷新小组件'**
   String get widgetRefresh;
 
+  /// No description provided for @widgetShowLabels.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示图标文字'**
+  String get widgetShowLabels;
+
+  /// No description provided for @widgetShowLabelsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭时图标会放大显示'**
+  String get widgetShowLabelsSubtitle;
+
   /// No description provided for @loginRequiredTitle.
   ///
   /// In zh, this message translates to:

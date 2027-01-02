@@ -33,6 +33,7 @@ data class QuickItem(
 data class QuickData(
     val title: String,
     val items: List<QuickItem>,
+    val showLabels: Boolean = false,
 )
 
 data class WeekCourse(
@@ -236,6 +237,7 @@ object WidgetData {
             QuickData(
                 title = json.optString("title", ""),
                 items = items,
+                showLabels = json.optBoolean("showLabels", false),
             )
         } catch (e: Exception) {
             null

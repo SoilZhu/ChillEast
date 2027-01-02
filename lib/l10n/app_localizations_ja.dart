@@ -442,6 +442,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get widgetRefresh => 'ウィジェットを今すぐ更新';
 
   @override
+  String get widgetShowLabels => '显示图标文字';
+
+  @override
+  String get widgetShowLabelsSubtitle => '关闭时图标会放大显示';
+
+  @override
   String get loginRequiredTitle => 'ログインが必要です';
 
   @override

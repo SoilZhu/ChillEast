@@ -451,6 +451,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get widgetRefresh => 'Обновить виджеты сейчас';
 
   @override
+  String get widgetShowLabels => '显示图标文字';
+
+  @override
+  String get widgetShowLabelsSubtitle => '关闭时图标会放大显示';
+
+  @override
   String get loginRequiredTitle => 'Требуется вход';
 
   @override

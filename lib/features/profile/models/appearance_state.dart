@@ -58,6 +58,7 @@ class AppearanceState {
   final List<String> functionGroupOrder;
   final List<String> hiddenFunctionGroups;
   final bool feedAutoSort;
+  final bool showQuickWidgetLabels;
 
   const AppearanceState({
     required this.homeItems,
@@ -67,6 +68,7 @@ class AppearanceState {
     required this.functionGroupOrder,
     required this.hiddenFunctionGroups,
     this.feedAutoSort = false,
+    this.showQuickWidgetLabels = false,
   });
 
   AppearanceState copyWith({
@@ -77,6 +79,7 @@ class AppearanceState {
     List<String>? functionGroupOrder,
     List<String>? hiddenFunctionGroups,
     bool? feedAutoSort,
+    bool? showQuickWidgetLabels,
   }) {
     return AppearanceState(
       homeItems: homeItems ?? this.homeItems,
@@ -86,6 +89,8 @@ class AppearanceState {
       functionGroupOrder: functionGroupOrder ?? this.functionGroupOrder,
       hiddenFunctionGroups: hiddenFunctionGroups ?? this.hiddenFunctionGroups,
       feedAutoSort: feedAutoSort ?? this.feedAutoSort,
+      showQuickWidgetLabels:
+          showQuickWidgetLabels ?? this.showQuickWidgetLabels,
     );
   }
 }
@@ -135,6 +140,7 @@ const List<FunctionGroup> functionGroups = [
     'physical_test',
     'info_portal',
   ]),
+  FunctionGroup(titleKey: 'groupPlugins', ids: []),
 ];
 
 String functionGroupTitle(BuildContext context, String titleKey) {
@@ -152,6 +158,8 @@ String functionGroupTitle(BuildContext context, String titleKey) {
       return l10n.groupTools;
     case 'groupMiniApps':
       return l10n.groupMiniApps;
+    case 'groupPlugins':
+      return l10n.pluginFunctionsGroupTitle;
     default:
       return '';
   }

@@ -441,6 +441,12 @@ class AppLocalizationsYue extends AppLocalizations {
   String get widgetRefresh => '即刻刷新小组件';
 
   @override
+  String get widgetShowLabels => '显示图标文字';
+
+  @override
+  String get widgetShowLabelsSubtitle => '关闭时图标会放大显示';
+
+  @override
   String get loginRequiredTitle => '要登入先可以查看内容';
 
   @override

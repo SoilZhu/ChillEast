@@ -35,6 +35,8 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
   static const String _groupOrderKey = 'function_group_order';
   static const String _hiddenGroupsKey = 'hidden_function_groups';
   static const String _feedAutoSortKey = 'feed_auto_sort';
+  static const String _showQuickWidgetLabelsKey =
+      HomeWidgetService.quickShowLabelsKey;
 
   static List<FunctionItem> get _masterPool => AppearanceCatalog.masterPool;
   static List<FunctionItem> get _feedPool => AppearanceCatalog.feedPool;
@@ -203,7 +205,9 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     }
 
     final feedAutoSort = (await prefs.getBool(_feedAutoSortKey)) ?? false;
-    state = state.copyWith(feedAutoSort: feedAutoSort);
+    final showLabels = (await prefs.getBool(_showQuickWidgetLabelsKey)) ?? false;
+    state = state.copyWith(
+        feedAutoSort: feedAutoSort, showQuickWidgetLabels: showLabels);
   }
 
   /// 备份导入后重新从持久化层加载（新功能自动合并追加）。
@@ -480,6 +484,12 @@ class AppearanceNotifier extends Notifier<AppearanceState> {
     await prefs.setBool(_feedAutoSortKey, value);
     if (_isDisposed) return;
     ref.read(profileCloudBackupMarkDirtyProvider)();
+  }
+
+  Future<void> updateShowQuickWidgetLabels(bool value) async {
+    state = state.copyWith(showQuickWidgetLabels: value);
+    await ref.read(localKeyValueStoreProvider).setBool(_showQuickWidgetLabelsKey, value);
+    await HomeWidgetService().syncWidgets();
   }
 
   List<FunctionItem> _normalizeWidgetItems(

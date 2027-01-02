@@ -13,16 +13,10 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <FrameLayout
-            android:layout_width="4dp"
-            android:layout_height="16dp"
-            android:background="#09C489" />
-
         <TextView
             android:id="@+id/widget_agenda_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"

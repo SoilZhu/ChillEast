@@ -452,6 +452,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get widgetRefresh => 'Actualizar widgets ahora';
 
   @override
+  String get widgetShowLabels => '显示图标文字';
+
+  @override
+  String get widgetShowLabelsSubtitle => '关闭时图标会放大显示';
+
+  @override
   String get loginRequiredTitle => 'Inicio de sesión requerido';
 
   @override

@@ -447,6 +447,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetRefresh => 'Refresh widgets now';
 
   @override
+  String get widgetShowLabels => 'Show icon labels';
+
+  @override
+  String get widgetShowLabelsSubtitle => 'Icons appear larger when hidden';
+
+  @override
   String get loginRequiredTitle => 'Login Required';
 
   @override
