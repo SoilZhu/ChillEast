@@ -305,13 +305,13 @@ class ElectricityDormitoryCard extends StatelessWidget {
                               context.l10n.fetchFailedClickRetry,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Colors.red.shade400,
+                                color: context.appColors.danger,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                             const SizedBox(width: 4),
                             Icon(Icons.refresh,
-                                size: 13, color: Colors.red.shade400),
+                                size: 13, color: context.appColors.danger),
                           ],
                         ),
                       )
