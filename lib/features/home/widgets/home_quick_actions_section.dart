@@ -76,8 +76,8 @@ class _HomeQuickActionsSectionState
     final remaining = visibleItems.skip(5).toList();
     const perPage = 6;
     final pageCount = 1 + (remaining.length / perPage).ceil();
-    // 3 行固定高度，避免末页高度跳变：3*44 + 2*10
-    const gridHeight = 3 * 44.0 + 2 * 10.0;
+    // 3 行固定高度，避免末页高度跳变：3*54 + 2*4
+    const gridHeight = 3 * 54.0 + 2 * 4.0;
 
     // visibleItems 变化（如设置页增删）时，修正越界的页码
     if (_quickPageIndex >= pageCount) {
@@ -116,6 +116,7 @@ class _HomeQuickActionsSectionState
                           context,
                           items: firstPageItems,
                           showMore: true,
+                          colorOffset: 0,
                           isDark: isDark,
                           isLoggedIn: isLoggedIn,
                         );
@@ -127,6 +128,7 @@ class _HomeQuickActionsSectionState
                           context,
                           items: remaining.sublist(start, end),
                           showMore: false,
+                          colorOffset: firstPageItems.length + start,
                           isDark: isDark,
                           isLoggedIn: isLoggedIn,
                         );
@@ -266,6 +268,7 @@ class _HomeQuickActionsSectionState
     BuildContext context, {
     required List<HomeQuickActionItem> items,
     required bool showMore,
+    int colorOffset = 0,
     required bool isDark,
     required bool isLoggedIn,
   }) {
@@ -274,20 +277,21 @@ class _HomeQuickActionsSectionState
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        mainAxisExtent: 44,
+        mainAxisSpacing: AppSpacing.xs,
+        crossAxisSpacing: AppSpacing.sm,
+        mainAxisExtent: 54,
       ),
       itemCount: items.length + (showMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index < items.length) {
           final item = items[index];
           final isSelected = widget.selectedActionId == item.id;
+          final paletteColor = AppPalette.colorForFunctionId(item.id);
           return HomeQuickActionCard(
             icon: item.icon,
             svgAsset: item.svgAsset,
             label: item.getLocalizedTitle(context),
-            iconColor: item.color,
+            iconColor: paletteColor,
             isSelected: isSelected,
             isDark: isDark,
             onTap: () => openFunctionById(
@@ -334,73 +338,70 @@ class HomeQuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const activeColor = Color(0xFF09C489);
+    final activeColor = context.appColors.brandPrimary;
 
     return Semantics(
       button: true,
       label: label,
       selected: isSelected,
-      child: Container(
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark
-                  ? activeColor.withValues(alpha: 0.15)
-                  : activeColor.withValues(alpha: 0.08))
-              : (isDark ? const Color(0xFF1E1E1E) : Colors.white),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected
-                ? activeColor
-                : (isDark
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : const Color(0xFFE0E0E0)),
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                children: [
-                  ExcludeSemantics(
+      child: Material(
+        color: isSelected
+            ? activeColor.withValues(alpha: isDark ? 0.16 : 0.08)
+            : Colors.transparent,
+        borderRadius: AppRadius.card,
+        child: InkWell(
+          borderRadius: AppRadius.card,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: iconColor.withValues(alpha: isDark ? 0.2 : 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
                     child: svgAsset != null
                         ? SvgPicture.asset(
                             svgAsset!,
-                            width: 18,
-                            height: 18,
+                            width: 20,
+                            height: 20,
                             colorFilter:
                                 ColorFilter.mode(iconColor, BlendMode.srcIn),
                           )
                         : Icon(
                             icon,
                             color: iconColor,
-                            size: 18,
+                            size: 20,
                           ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w400,
-                          color: isSelected
-                              ? activeColor
-                              : (isDark ? Colors.white : Colors.black87),
-                        ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w500,
+                        color: isSelected
+                            ? activeColor
+                            : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

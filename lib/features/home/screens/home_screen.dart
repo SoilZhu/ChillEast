@@ -121,7 +121,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         );
 
     var bannerInserted = false;
+    var balanceInserted = false;
     for (final sectionId in orderedSectionIds) {
+      if (sectionId == 'feed_electricity' ||
+          sectionId == 'feed_campus_card' ||
+          sectionId == 'feed_balance') {
+        if (!balanceInserted && HomeBalanceSection.hasContent(ref)) {
+          builtWidgets.add(
+            HomeBalanceSection(
+              selectedActionId: _selectedActionId,
+              onNavigate: (routePath, {extra, id}) =>
+                  _safeNavigate(context, routePath, extra: extra, id: id),
+            ),
+          );
+          balanceInserted = true;
+        }
+        continue;
+      }
       final section = _buildFeedSection(sectionId, context);
       if (section != null) {
         builtWidgets.add(section);

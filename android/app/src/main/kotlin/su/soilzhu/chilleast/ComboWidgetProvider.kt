@@ -4,7 +4,9 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 
@@ -94,12 +96,24 @@ class ComboWidgetProvider : AppWidgetProvider() {
             views.setEmptyView(R.id.widget_combo_agenda_list, R.id.widget_combo_agenda_empty)
             views.setPendingIntentTemplate(R.id.widget_combo_agenda_list, agendaClick)
 
-            // 右侧快捷 2x2（与快捷功能同图标同配色）
+            // 右侧快捷 2x2（与快捷功能同圆形底衬图标同配色，默认不显示文字）
             val cellIds = intArrayOf(
                 R.id.widget_combo_cell_0,
                 R.id.widget_combo_cell_1,
                 R.id.widget_combo_cell_2,
                 R.id.widget_combo_cell_3,
+            )
+            val circleIds = intArrayOf(
+                R.id.widget_combo_circle_0,
+                R.id.widget_combo_circle_1,
+                R.id.widget_combo_circle_2,
+                R.id.widget_combo_circle_3,
+            )
+            val iconBgIds = intArrayOf(
+                R.id.widget_combo_icon_bg_0,
+                R.id.widget_combo_icon_bg_1,
+                R.id.widget_combo_icon_bg_2,
+                R.id.widget_combo_icon_bg_3,
             )
             val iconIds = intArrayOf(
                 R.id.widget_combo_icon_0,
@@ -113,21 +127,33 @@ class ComboWidgetProvider : AppWidgetProvider() {
                 R.id.widget_combo_label_2,
                 R.id.widget_combo_label_3,
             )
+            val showLabels = quick?.showLabels ?: false
+            val circleSizeDp = if (showLabels) 38f else 46f
+            val iconSizeDp = if (showLabels) 20f else 26f
             val fallbackIds = listOf("payment_code", "library", "repairs", "empty_classroom")
             val fallbackLabels = listOf("付款码", "图书馆", "报修平台", "空教室")
             val fallbackColors = listOf(
-                0xFF00C853.toInt(),
-                0xFF795548.toInt(),
-                0xFF607D8B.toInt(),
-                0xFF9C27B0.toInt(),
+                0xFF303F9F.toInt(),
+                0xFFFFA000.toInt(),
+                0xFF0288D1.toInt(),
+                0xFF7B1FA2.toInt(),
             )
             for (i in cellIds.indices) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    views.setViewLayoutWidth(circleIds[i], circleSizeDp, TypedValue.COMPLEX_UNIT_DIP)
+                    views.setViewLayoutHeight(circleIds[i], circleSizeDp, TypedValue.COMPLEX_UNIT_DIP)
+                    views.setViewLayoutWidth(iconIds[i], iconSizeDp, TypedValue.COMPLEX_UNIT_DIP)
+                    views.setViewLayoutHeight(iconIds[i], iconSizeDp, TypedValue.COMPLEX_UNIT_DIP)
+                }
                 if (quick == null || quick.items.isEmpty()) {
                     val action = fallbackIds[i]
+                    val color = fallbackColors[i]
                     views.setViewVisibility(cellIds[i], View.VISIBLE)
+                    views.setInt(iconBgIds[i], "setColorFilter", (color and 0x00FFFFFF) or 0x1F000000)
                     views.setImageViewResource(iconIds[i], QuickWidgetProvider.iconResFor(action))
-                    views.setInt(iconIds[i], "setColorFilter", fallbackColors[i])
+                    views.setInt(iconIds[i], "setColorFilter", color)
                     views.setTextViewText(labelIds[i], fallbackLabels[i])
+                    views.setViewVisibility(labelIds[i], if (showLabels) View.VISIBLE else View.GONE)
                     views.setOnClickPendingIntent(
                         cellIds[i],
                         WidgetIntents.launchIntent(context, action, -1, REQ_BASE + i),
@@ -136,9 +162,11 @@ class ComboWidgetProvider : AppWidgetProvider() {
                     val item = quick.items.getOrNull(i)
                     if (item != null) {
                         views.setViewVisibility(cellIds[i], View.VISIBLE)
-                        views.setImageViewResource(iconIds[i], QuickWidgetProvider.iconResFor(item.id))
+                        views.setInt(iconBgIds[i], "setColorFilter", (item.color and 0x00FFFFFF) or 0x1F000000)
+                        views.setImageViewResource(iconIds[i], QuickWidgetProvider.iconResFor(item.id, item.icon))
                         views.setInt(iconIds[i], "setColorFilter", item.color)
                         views.setTextViewText(labelIds[i], item.label)
+                        views.setViewVisibility(labelIds[i], if (showLabels) View.VISIBLE else View.GONE)
                         views.setOnClickPendingIntent(
                             cellIds[i],
                             WidgetIntents.launchIntent(context, item.id, -1, REQ_BASE + i),

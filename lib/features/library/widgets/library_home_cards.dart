@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../models/library_models.dart';
 
@@ -274,7 +275,9 @@ class LibraryHistoryReservationItem extends StatelessWidget {
     final timeFormat = DateFormat('HH:mm');
     final startTimeStr = timeFormat.format(item.startTime);
     final endTimeStr = timeFormat.format(item.endTime);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final metaColor = context.appColors.textMuted;
+    final roomLocation =
+        item.fullRoomName.replaceFirst(RegExp(r'^图书馆\s*[·•]\s*'), '');
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -290,25 +293,53 @@ class LibraryHistoryReservationItem extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF222222),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  item.fullRoomName,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.meeting_room_outlined,
+                      size: 14,
+                      color: metaColor,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        roomLocation,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${item.today}  $startTimeStr - $endTimeStr',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isDark ? Colors.white38 : Colors.grey[600],
-                  ),
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_outlined,
+                      size: 14,
+                      color: metaColor,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        '${item.today}  $startTimeStr - $endTimeStr',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: metaColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

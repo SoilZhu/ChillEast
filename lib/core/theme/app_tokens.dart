@@ -134,6 +134,93 @@ abstract final class AppPalette {
   static const Color deepseek = Color(0xFFE53935);
   static const Color keychain = Color(0xFF1976D2);
   static const Color neutralSlate = Color(0xFF607D8B);
+
+  /// Material 700 palette matching the timetable's `CourseColorUtils.defaultPaletteOrder`.
+  static const List<Color> coursePalette = [
+    Color(0xFF303F9F), // Indigo 700
+    Color(0xFFE64A19), // Deep Orange 700
+    Color(0xFF00796B), // Teal 700
+    Color(0xFFC2185B), // Pink 700
+    Color(0xFF1976D2), // Blue 700
+    Color(0xFFFFA000), // Amber 700
+    Color(0xFF7B1FA2), // Purple 700
+    Color(0xFF388E3C), // Green 700
+    Color(0xFFD32F2F), // Red 700
+    Color(0xFF0097A7), // Cyan 700
+    Color(0xFFF57C00), // Orange 700
+    Color(0xFF512DA8), // Deep Purple 700
+    Color(0xFF689F38), // Light Green 700
+    Color(0xFF0288D1), // Light Blue 700
+    Color(0xFF5D4037), // Brown 700
+    Color(0xFFAFB42B), // Lime 700
+    Color(0xFF455A64), // Blue Grey 700
+    Color(0xFFFBC02D), // Yellow 700
+    Color(0xFF616161), // Grey 700
+  ];
+
+  /// Canonical ordered list of built-in function IDs used to assign stable
+  /// per-function colors across Home quick actions, Functions page, Appearance
+  /// reorder screen, and Android/iOS home widgets.
+  static const List<String> _orderedFunctionIds = [
+    // groupPayment
+    'payment_code',
+    'scan',
+    'recharge',
+    'ele_recharge',
+    'hot_water',
+    // groupStudy
+    'library',
+    'empty_classroom',
+    'score',
+    'exam',
+    'jwxt',
+    'email_apply',
+    'borrowing_records',
+    'teaching_eval',
+    // groupLife
+    'repairs',
+    'leave',
+    'questionnaire',
+    'sunshine',
+    'dormitory',
+    'semester_report',
+    'campus_notice',
+    'ehall',
+    // groupTravel
+    'bus',
+    'cs_bus',
+    'campus_bus_route',
+    // groupTools
+    'vpn',
+    'deepseek',
+    // groupMiniApps
+    'xgxt',
+    'gym',
+    'campus_card',
+    'keychain',
+    'physical_test',
+    'info_portal',
+    // groupPlugins
+    'plugins',
+  ];
+
+  /// Stable `id -> Color` lookup table built from [coursePalette].
+  static final Map<String, Color> functionColorMap = {
+    for (int i = 0; i < _orderedFunctionIds.length; i++)
+      _orderedFunctionIds[i]: coursePalette[i % coursePalette.length],
+  };
+
+  /// Returns a stable color for [id] (same color on every surface).
+  /// Falls back to a deterministic hash into [coursePalette] for plugin entries.
+  static Color colorForFunctionId(String id) {
+    final mapped = functionColorMap[id];
+    if (mapped != null) return mapped;
+    var hash = 0;
+    for (final codeUnit in id.codeUnits) {
+      hash = (hash * 31 + codeUnit) & 0x7fffffff;
+    }
+    return coursePalette[hash % coursePalette.length];
+  }
 }
 
 /// Convenience accessor for [AppSemanticColors] from [BuildContext].

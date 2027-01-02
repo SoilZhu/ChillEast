@@ -429,36 +429,40 @@ class _NoticeListScreenState extends ConsumerState<NoticeListScreen> with Automa
 
   Widget _buildLoadMoreIndicator(NoticeState noticeState) {
     final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Center(
-        child: noticeState.isLoadingMore
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(context.l10n.loadingMore, style: TextStyle(color: mutedColor)),
-                ],
-              )
-            : noticeState.hasMore
-                ? TextButton(
-                    onPressed: () {
-                      _autoLoadCount = 0;
-                      ref.read(noticeProvider.notifier).loadMore();
-                    },
-                    child: Text(context.l10n.loadMore),
-                  )
-                : Text(
-                    context.l10n.noMoreNotices,
-                    style: TextStyle(color: mutedColor),
-                  ),
-      ),
-    );
+    if (noticeState.isLoadingMore) {
+      return Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                context.l10n.loadingMore,
+                style: TextStyle(color: mutedColor),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (!noticeState.hasMore) {
+      return Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Center(
+          child: Text(
+            context.l10n.noMoreNotices,
+            style: TextStyle(color: mutedColor),
+          ),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
   
   Widget _buildSenderGroupCard(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/plugins/scan_router.dart';
 import '../../core/state/auth_state.dart';
 import '../../core/utils/l10n_extension.dart';
 import '../../core/utils/route_utils.dart';
@@ -23,6 +24,9 @@ import '../../features/notice/screens/notice_detail_screen.dart';
 import '../../features/notice/screens/notice_list_screen.dart';
 import '../../features/notice/screens/notice_sender_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
+import '../../features/plugins/screens/plugin_discover_screen.dart';
+import '../../features/plugins/screens/plugin_manager_screen.dart';
+import '../../features/plugins/screens/plugin_runtime_screen.dart';
 import '../../features/profile/widgets/legal_document_view.dart';
 import '../../features/questionnaire/models/questionnaire_models.dart';
 import '../../features/questionnaire/screens/questionnaire_detail_screen.dart';
@@ -297,10 +301,46 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/scanner',
         name: 'scanner',
         parentNavigatorKey: AppNavigator.navigatorKey,
-        pageBuilder: (context, state) => buildSlideHorizontalPage<String>(
+        pageBuilder: (context, state) {
+          final dispatchMode = state.uri.queryParameters['dispatch'] == '1';
+          return buildSlideHorizontalPage<String>(
+            key: state.pageKey,
+            child: ScannerScreen(dispatchMode: dispatchMode),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/plugins',
+        name: 'plugins',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideHorizontalPage(
           key: state.pageKey,
-          child: const ScannerScreen(),
+          child: const PluginManagerScreen(),
         ),
+      ),
+      GoRoute(
+        path: '/plugin_discover',
+        name: 'plugin_discover',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) => buildSlideHorizontalPage(
+          key: state.pageKey,
+          child: const PluginDiscoverScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/plugin_runtime',
+        name: 'plugin_runtime',
+        parentNavigatorKey: AppNavigator.navigatorKey,
+        pageBuilder: (context, state) {
+          final args = state.extra as Map<String, dynamic>? ?? const {};
+          return buildSlideHorizontalPage(
+            key: state.pageKey,
+            child: PluginRuntimeScreen(
+              pluginId: args['pluginId'] as String? ?? '',
+              initialScanPayload: args['scanPayload'] as ScanPayload?,
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/notice_sender',

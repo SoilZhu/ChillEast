@@ -74,6 +74,39 @@ class WeekWidgetProvider : AppWidgetProvider() {
             ),
         )
 
+        private val BG_IDS = arrayOf(
+            intArrayOf(
+                R.id.widget_week_bg_0_0, R.id.widget_week_bg_0_1, R.id.widget_week_bg_0_2,
+                R.id.widget_week_bg_0_3, R.id.widget_week_bg_0_4, R.id.widget_week_bg_0_5,
+                R.id.widget_week_bg_0_6,
+            ),
+            intArrayOf(
+                R.id.widget_week_bg_1_0, R.id.widget_week_bg_1_1, R.id.widget_week_bg_1_2,
+                R.id.widget_week_bg_1_3, R.id.widget_week_bg_1_4, R.id.widget_week_bg_1_5,
+                R.id.widget_week_bg_1_6,
+            ),
+            intArrayOf(
+                R.id.widget_week_bg_2_0, R.id.widget_week_bg_2_1, R.id.widget_week_bg_2_2,
+                R.id.widget_week_bg_2_3, R.id.widget_week_bg_2_4, R.id.widget_week_bg_2_5,
+                R.id.widget_week_bg_2_6,
+            ),
+            intArrayOf(
+                R.id.widget_week_bg_3_0, R.id.widget_week_bg_3_1, R.id.widget_week_bg_3_2,
+                R.id.widget_week_bg_3_3, R.id.widget_week_bg_3_4, R.id.widget_week_bg_3_5,
+                R.id.widget_week_bg_3_6,
+            ),
+            intArrayOf(
+                R.id.widget_week_bg_4_0, R.id.widget_week_bg_4_1, R.id.widget_week_bg_4_2,
+                R.id.widget_week_bg_4_3, R.id.widget_week_bg_4_4, R.id.widget_week_bg_4_5,
+                R.id.widget_week_bg_4_6,
+            ),
+            intArrayOf(
+                R.id.widget_week_bg_5_0, R.id.widget_week_bg_5_1, R.id.widget_week_bg_5_2,
+                R.id.widget_week_bg_5_3, R.id.widget_week_bg_5_4, R.id.widget_week_bg_5_5,
+                R.id.widget_week_bg_5_6,
+            ),
+        )
+
         private val DAY_LABELS = arrayOf("一", "二", "三", "四", "五", "六", "日")
 
         fun updateAll(context: Context) {
@@ -143,7 +176,7 @@ class WeekWidgetProvider : AppWidgetProvider() {
             for (r in CELL_IDS.indices) {
                 for (c in CELL_IDS[r].indices) {
                     views.setTextViewText(CELL_IDS[r][c], "")
-                    views.setInt(CELL_IDS[r][c], "setBackgroundColor", 0x00000000)
+                    views.setViewVisibility(BG_IDS[r][c], View.INVISIBLE)
                 }
             }
 
@@ -163,24 +196,39 @@ class WeekWidgetProvider : AppWidgetProvider() {
             }
             views.setTextViewText(R.id.widget_week_badge, data.weekBadge)
 
+            // 先按格子收集课程，避免重叠课程静默覆盖并标识“有冲突”
+            val cellEntries = Array(6) { Array(7) { mutableListOf<Pair<WeekCourse, Boolean>>() } }
             for (course in data.courses) {
                 val col = course.dayOfWeek - 1
                 if (col !in 0..6) continue
                 val startRow = ((course.startPeriod - 1) / 2).coerceIn(0, 5)
                 val endRow = ((course.endPeriod - 1) / 2).coerceIn(startRow, 5)
-                val cellText = if (course.room.isNotEmpty()) {
-                    "${course.name}\n@${course.room}"
-                } else {
-                    course.name
-                }
                 for (row in startRow..endRow) {
+                    cellEntries[row][col].add(course to (row == startRow))
+                }
+            }
+
+            for (row in 0..5) {
+                for (col in 0..6) {
+                    val entries = cellEntries[row][col]
+                    if (entries.isEmpty()) continue
+                    val (course, isStart) = entries.first()
+                    val hasConflict = entries.size > 1
                     val cellId = CELL_IDS[row][col]
-                    views.setInt(cellId, "setBackgroundColor", course.color)
+                    val bgId = BG_IDS[row][col]
+                    views.setViewVisibility(bgId, View.VISIBLE)
+                    views.setInt(bgId, "setColorFilter", course.color)
                     views.setTextColor(cellId, 0xFFFFFFFF.toInt())
-                    views.setTextViewText(
-                        cellId,
-                        if (row == startRow) cellText else course.name,
-                    )
+                    val text = buildString {
+                        append(course.name)
+                        if (isStart && course.room.isNotEmpty()) {
+                            append("\n@${course.room}")
+                        }
+                        if (hasConflict) {
+                            append("\n有冲突")
+                        }
+                    }
+                    views.setTextViewText(cellId, text)
                 }
             }
             return views

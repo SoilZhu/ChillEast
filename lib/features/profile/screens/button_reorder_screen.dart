@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/services/home_widget_service.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../widgets/widget_show_labels_tile.dart';
 import '../../../core/widgets/brand_switch.dart';
 import '../providers/appearance_provider.dart';
 import '../models/appearance_state.dart';
@@ -77,6 +79,7 @@ class ButtonReorderScreen extends ConsumerWidget {
         children: [
           if (listType == 'feed')
             _buildAutoSortTile(context, ref, appearance, isDark),
+          if (listType == 'widget') const WidgetShowLabelsTile(),
           Expanded(
             child: _buildSortSection(
               context,
@@ -258,7 +261,8 @@ class ButtonReorderScreen extends ConsumerWidget {
     );
   }
 
-  ({IconData icon, Color color}) _groupVisual(String titleKey) {
+  ({IconData icon, Color color}) _groupVisual(
+      BuildContext context, String titleKey) {
     return switch (titleKey) {
       'groupPayment' =>
         (icon: Icons.payments_outlined, color: Colors.orange),
@@ -270,6 +274,10 @@ class ButtonReorderScreen extends ConsumerWidget {
         (icon: Icons.directions_bus_outlined, color: const Color(0xFF2196F3)),
       'groupTools' =>
         (icon: Icons.build_outlined, color: const Color(0xFF607D8B)),
+      'groupPlugins' => (
+          icon: Icons.extension_outlined,
+          color: Theme.of(context).colorScheme.primary,
+        ),
       _ => (icon: Icons.apps_outlined, color: const Color(0xFF09C489)),
     };
   }
@@ -279,7 +287,7 @@ class ButtonReorderScreen extends ConsumerWidget {
     String titleKey, {
     required bool isDark,
   }) {
-    final visual = _groupVisual(titleKey);
+    final visual = _groupVisual(context, titleKey);
     return Container(
       key: ValueKey(titleKey),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -377,7 +385,8 @@ class ButtonReorderScreen extends ConsumerWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: item.color.withValues(alpha: 0.1),
+              color: AppPalette.colorForFunctionId(item.id)
+                  .withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -386,10 +395,16 @@ class ButtonReorderScreen extends ConsumerWidget {
                       item.svgAsset!,
                       width: 22,
                       height: 22,
-                      colorFilter:
-                          ColorFilter.mode(item.color, BlendMode.srcIn),
+                      colorFilter: ColorFilter.mode(
+                        AppPalette.colorForFunctionId(item.id),
+                        BlendMode.srcIn,
+                      ),
                     )
-                  : Icon(item.icon, color: item.color, size: 22),
+                  : Icon(
+                      item.icon,
+                      color: AppPalette.colorForFunctionId(item.id),
+                      size: 22,
+                    ),
             ),
           ),
           const SizedBox(width: 16),

@@ -8,7 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/plugins/plugin_manager.dart';
 import '../../../core/state/auth_state.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
 import '../../../core/utils/location_helper.dart';
 import '../../../core/widgets/embedded_detail_pane.dart';
@@ -111,6 +113,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
       'keychain',
       'physical_test',
       'info_portal',
+      'plugins',
     };
     final currentAcademicWeek =
         ref.watch(currentAcademicWeekFutureProvider).valueOrNull;
@@ -139,13 +142,26 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
 
     final visibleGroups = orderedGroups
         .where((group) => !hiddenGroups.contains(group.titleKey))
-        .map((group) => (
-              titleKey: group.titleKey,
-              items: visibleItems
-                  .where((item) => group.ids.contains(item.id))
-                  .toList(),
-            ))
-        .where((group) => group.items.isNotEmpty)
+        .where((group) => !kIsWeb || group.titleKey != 'groupPlugins')
+        .map((group) {
+          final groupItems = visibleItems
+              .where((item) => group.ids.contains(item.id))
+              .toList();
+          if (group.titleKey == 'groupMiniApps') {
+            final infoPortalIndex =
+                groupItems.indexWhere((item) => item.id == 'info_portal');
+            if (infoPortalIndex != -1 &&
+                infoPortalIndex != groupItems.length - 1) {
+              groupItems.add(groupItems.removeAt(infoPortalIndex));
+            }
+          }
+          return (
+            titleKey: group.titleKey,
+            items: groupItems,
+          );
+        })
+        .where((group) =>
+            group.titleKey == 'groupPlugins' || group.items.isNotEmpty)
         .toList();
 
     final isLargeScreen = _canSplitScreen();
@@ -227,57 +243,131 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     List<({List<WorkspaceFunctionItem> items, String titleKey})> visibleGroups,
     bool isLoggedIn,
   ) {
+    final pluginEntries = ref.watch(pluginFunctionEntriesProvider);
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          AppSpacing.xl,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (int gi = 0; gi < visibleGroups.length; gi++) ...[
-              if (gi > 0) const SizedBox(height: 20),
+              if (gi > 0) const SizedBox(height: AppSpacing.xxl),
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: Text(
                   config.resolveGroupTitle(context, visibleGroups[gi].titleKey),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white70
-                        : Colors.grey[700],
+                    color: context.appColors.textMuted,
                   ),
                 ),
               ),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 240,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  mainAxisExtent: 52,
+              if (visibleGroups[gi].titleKey == 'groupPlugins')
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 240,
+                    mainAxisSpacing: AppSpacing.xs,
+                    crossAxisSpacing: AppSpacing.sm,
+                    mainAxisExtent: 56,
+                  ),
+                  itemCount: pluginEntries.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == pluginEntries.length) {
+                      final paletteColor =
+                          AppPalette.colorForFunctionId('plugins');
+                      return _buildFunctionGridCard(
+                        context,
+                        title: context.l10n.pluginManagerTitle,
+                        icon: Icons.extension_outlined,
+                        color: paletteColor,
+                        isSelected: false,
+                        onTap: () => _navigateToRoute(
+                          '/plugins',
+                          id: 'plugins',
+                        ),
+                      );
+                    }
+                    final item = pluginEntries[index];
+                    final pluginEntryId =
+                        'plugin:${item.plugin.manifest.id}:${item.entry.id}';
+                    final paletteColor =
+                        AppPalette.colorForFunctionId(pluginEntryId);
+                    return _buildFunctionGridCard(
+                      context,
+                      title: item.entry.title,
+                      icon: _resolvePluginEntryIcon(item.entry.icon),
+                      color: paletteColor,
+                      isSelected: false,
+                      onTap: () => _navigateToRoute(
+                        '/plugin_runtime',
+                        id: pluginEntryId,
+                        extra: {'pluginId': item.plugin.manifest.id},
+                      ),
+                    );
+                  },
+                )
+              else
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 240,
+                    mainAxisSpacing: AppSpacing.xs,
+                    crossAxisSpacing: AppSpacing.sm,
+                    mainAxisExtent: 56,
+                  ),
+                  itemCount: visibleGroups[gi].items.length,
+                  itemBuilder: (context, index) {
+                    final item = visibleGroups[gi].items[index];
+                    final isSelected = _selectedFunctionId == item.id;
+                    final paletteColor =
+                        AppPalette.colorForFunctionId(item.id);
+                    return _buildFunctionGridCard(
+                      context,
+                      title: item.getLocalizedTitle(context),
+                      icon: item.icon,
+                      svgAsset: item.svgAsset,
+                      color: paletteColor,
+                      isSelected: isSelected,
+                      onTap: () =>
+                          _handleFunctionTap(context, item.id, isLoggedIn),
+                    );
+                  },
                 ),
-                itemCount: visibleGroups[gi].items.length,
-                itemBuilder: (context, index) {
-                  final item = visibleGroups[gi].items[index];
-                  final isSelected = _selectedFunctionId == item.id;
-                  return _buildFunctionGridCard(
-                    context,
-                    title: item.getLocalizedTitle(context),
-                    icon: item.icon,
-                    svgAsset: item.svgAsset,
-                    color: item.color,
-                    isSelected: isSelected,
-                    onTap: () =>
-                        _handleFunctionTap(context, item.id, isLoggedIn),
-                  );
-                },
-              ),
             ],
           ],
         ),
       ),
     );
+  }
+
+  IconData _resolvePluginEntryIcon(String? iconName) {
+    switch (iconName) {
+      case 'local_laundry_service':
+        return Icons.local_laundry_service_outlined;
+      case 'water_drop':
+        return Icons.water_drop_outlined;
+      case 'bolt':
+        return Icons.bolt_outlined;
+      case 'qr_code_scanner':
+        return Icons.qr_code_scanner_rounded;
+      case 'build':
+        return Icons.build_outlined;
+      case 'shopping_bag':
+        return Icons.shopping_bag_outlined;
+      case 'apps':
+        return Icons.apps_rounded;
+      default:
+        return Icons.extension_outlined;
+    }
   }
 
   Future<void> _handleFunctionTap(
@@ -290,6 +380,9 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
         isLoggedIn
             ? _navigateToRoute('/payment_code', id: id)
             : _showLoginDialog();
+        break;
+      case 'scan':
+        _navigateToRoute('/scanner?dispatch=1', id: id);
         break;
       case 'recharge':
         if (kIsWeb) {
@@ -579,7 +672,7 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     }
   }
 
-  /// 构建网格样式的功能项（与首页快捷功能同款）
+  /// 构建无边框 + 浅色圆形图标徽章的功能项
   Widget _buildFunctionGridCard(
     BuildContext context, {
     required String title,
@@ -590,61 +683,56 @@ class _FunctionsScreenState extends ConsumerState<FunctionsScreen> {
     required VoidCallback onTap,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const activeColor = Color(0xFF09C489);
+    final activeColor = context.appColors.brandPrimary;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isSelected
-            ? (isDark
-                ? activeColor.withValues(alpha: 0.15)
-                : activeColor.withValues(alpha: 0.08))
-            : (isDark ? const Color(0xFF1E1E1E) : Colors.white),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isSelected
-              ? activeColor
-              : (isDark
-                  ? Colors.white.withValues(alpha: 0.12)
-                  : const Color(0xFFE0E0E0)),
-          width: isSelected ? 1.5 : 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              children: [
-                if (svgAsset != null)
-                  SvgPicture.asset(
-                    svgAsset,
-                    width: 18,
-                    height: 18,
-                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                  )
-                else
-                  Icon(icon, color: color, size: 18),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w400,
-                      color: isSelected
-                          ? activeColor
-                          : (isDark ? Colors.white : Colors.black87),
-                    ),
+    return Material(
+      color: isSelected
+          ? activeColor.withValues(alpha: isDark ? 0.16 : 0.08)
+          : Colors.transparent,
+      borderRadius: AppRadius.card,
+      child: InkWell(
+        borderRadius: AppRadius.card,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: isDark ? 0.2 : 0.12),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: svgAsset != null
+                    ? SvgPicture.asset(
+                        svgAsset,
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                      )
+                    : Icon(icon, color: color, size: 20),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected
+                        ? activeColor
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

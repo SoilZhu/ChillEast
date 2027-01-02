@@ -442,13 +442,40 @@ class WeeklyCourseBlock extends StatelessWidget {
                   ),
                 ),
               if (hasConflict)
-                const Positioned(
+                Positioned(
                   bottom: 0,
+                  left: 0,
                   right: 0,
-                  child: Icon(
-                    Icons.layers_rounded,
-                    size: 10,
-                    color: Colors.white70,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          context.l10n.courseConflictLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimary
+                                .withValues(alpha: 0.9),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                            height: 1.0,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.layers_rounded,
+                        size: 10,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onPrimary
+                            .withValues(alpha: 0.7),
+                      ),
+                    ],
                   ),
                 ),
             ],

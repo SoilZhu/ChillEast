@@ -1,4 +1,5 @@
 import 'package:ChillEast/core/constants/app_constants.dart';
+import 'package:ChillEast/core/theme/app_tokens.dart';
 import 'package:ChillEast/core/services/home_widget_service.dart';
 import 'package:ChillEast/features/profile/models/appearance_state.dart';
 import 'package:ChillEast/features/profile/providers/appearance_provider.dart';
@@ -30,7 +31,10 @@ void main() {
 
     test('HomeWidgetService includes ehall emoji and color mapping', () {
       expect(HomeWidgetService.functionEmoji['ehall'], equals('🏛️'));
-      expect(HomeWidgetService.functionColors['ehall'], equals(0xFF09C489));
+      expect(
+        HomeWidgetService.functionColors['ehall'],
+        equals(AppPalette.colorForFunctionId('ehall').toARGB32()),
+      );
       expect(HomeWidgetService.allFunctionIds, contains('ehall'));
     });
   });

@@ -6,6 +6,7 @@ import '../../../core/ai/ai_provider.dart';
 import '../../../core/state/auth_state.dart';
 import '../../../core/state/widget_action_provider.dart';
 import '../../../core/utils/l10n_extension.dart';
+import '../controllers/main_chrome_scroll_controller.dart';
 import '../controllers/main_lifecycle_coordinator.dart';
 import '../providers/home_hooks.dart';
 import '../widgets/ai_assistant_overlay.dart';
@@ -28,6 +29,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
   late AnimationController _aiAnimController;
+  late final MainChromeScrollController _chromeScrollController;
   late final MainLifecycleCoordinator _coordinator;
 
   bool _isAiMode = false;
@@ -56,6 +58,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
       reverseDuration: const Duration(milliseconds: 220),
     );
 
+    _chromeScrollController = MainChromeScrollController(vsync: this);
+
     _coordinator = MainLifecycleCoordinator(
       ref: ref,
       getContext: () => context,
@@ -77,6 +81,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     final shellIndex = widget.navigationShell?.currentIndex;
     if (shellIndex != null && _tabController.index != shellIndex) {
       _tabController.animateTo(shellIndex);
+      _chromeScrollController.setVisible(true);
     }
   }
 
@@ -118,6 +123,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     _coordinator.dispose();
     _tabController.dispose();
     _aiAnimController.dispose();
+    _chromeScrollController.dispose();
     super.dispose();
   }
 
@@ -145,6 +151,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
     if (_tabController.index != index) {
       _tabController.animateTo(index);
     }
+    _chromeScrollController.setVisible(true);
   }
 
   // 根据登录状态动态生成页面列表
@@ -222,16 +229,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
               final isTabletOrLandscape = size.width >= 600 ||
                   (orientation == Orientation.landscape && size.width >= 500);
 
+              final topPadding = MediaQuery.paddingOf(context).top;
               return Scaffold(
                 resizeToAvoidBottomInset: false,
-                appBar: isTabletOrLandscape
-                    ? null
-                    : MainGlobalTopBar(
-                        authState: authState,
-                        isHomeTab: currentIndex == 0,
-                        hitokoto: _hitokoto,
-                        onEnterAiMode: _enterAiMode,
-                      ),
                 drawer: _buildDrawer(context),
                 body: Row(
                   children: [
@@ -247,74 +247,111 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
                       child: Column(
                         children: [
                           if (isTabletOrLandscape)
-                            SizedBox(
-                              height: MediaQuery.paddingOf(context).top > 0
-                                  ? MediaQuery.paddingOf(context).top
-                                  : 4.0,
+                            SizedBox(height: topPadding > 0 ? topPadding : 4.0)
+                          else ...[
+                            if (topPadding > 0)
+                              ColoredBox(
+                                color:
+                                    Theme.of(context).scaffoldBackgroundColor,
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  height: topPadding,
+                                ),
+                              ),
+                            SizeTransition(
+                              axisAlignment: 1.0,
+                              sizeFactor: _chromeScrollController.animation,
+                              child: MediaQuery.removePadding(
+                                context: context,
+                                removeTop: true,
+                                child: ColoredBox(
+                                  color:
+                                      Theme.of(context).scaffoldBackgroundColor,
+                                  child: MainGlobalTopBar(
+                                    authState: authState,
+                                    isHomeTab: currentIndex == 0,
+                                    hitokoto: _hitokoto,
+                                    onEnterAiMode: _enterAiMode,
+                                  ),
+                                ),
+                              ),
                             ),
+                          ],
                           Expanded(
                             child: MediaQuery.removePadding(
                               context: context,
                               removeTop: true,
-                              child: Container(
-                                color:
-                                    Theme.of(context).scaffoldBackgroundColor,
-                                child: widget.navigationShell ??
-                                    AnimatedBuilder(
-                                      animation: _tabController,
-                                      builder: (context, _) {
-                                        return AnimatedSwitcher(
-                                          duration:
-                                              const Duration(milliseconds: 300),
-                                          layoutBuilder:
-                                              (currentChild, previousChildren) {
-                                            return Stack(
-                                              fit: StackFit.expand,
-                                              alignment: Alignment.topCenter,
-                                              children: [
-                                                ...previousChildren,
-                                                if (currentChild != null)
-                                                  currentChild,
-                                              ],
-                                            );
-                                          },
-                                          transitionBuilder: (Widget child,
-                                              Animation<double> animation) {
-                                            return FadeTransition(
-                                              opacity: animation,
-                                              child: SlideTransition(
-                                                position: Tween<Offset>(
-                                                  begin: const Offset(
-                                                      0.0, 0.05), // 从下方稍微偏移
-                                                  end: Offset.zero,
-                                                ).animate(CurvedAnimation(
-                                                  parent: animation,
-                                                  curve: Curves.easeOutCubic,
-                                                )),
-                                                child: child,
-                                              ),
-                                            );
-                                          },
-                                          child: KeyedSubtree(
-                                            key: ValueKey<int>(
-                                                _tabController.index),
-                                            child: _getPages(authState.status)[
-                                                _tabController.index],
-                                          ),
-                                        );
-                                      },
-                                    ),
+                              child: NotificationListener<ScrollNotification>(
+                                onNotification: (notification) =>
+                                    _chromeScrollController
+                                        .handleScrollNotification(
+                                  notification,
+                                  isTabletOrLandscape: isTabletOrLandscape,
+                                ),
+                                child: Container(
+                                  color:
+                                      Theme.of(context).scaffoldBackgroundColor,
+                                  child: widget.navigationShell ??
+                                      AnimatedBuilder(
+                                        animation: _tabController,
+                                        builder: (context, _) {
+                                          return AnimatedSwitcher(
+                                            duration: const Duration(
+                                                milliseconds: 300),
+                                            layoutBuilder: (currentChild,
+                                                previousChildren) {
+                                              return Stack(
+                                                fit: StackFit.expand,
+                                                alignment: Alignment.topCenter,
+                                                children: [
+                                                  ...previousChildren,
+                                                  if (currentChild != null)
+                                                    currentChild,
+                                                ],
+                                              );
+                                            },
+                                            transitionBuilder: (Widget child,
+                                                Animation<double> animation) {
+                                              return FadeTransition(
+                                                opacity: animation,
+                                                child: SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(
+                                                        0.0, 0.05), // 从下方稍微偏移
+                                                    end: Offset.zero,
+                                                  ).animate(CurvedAnimation(
+                                                    parent: animation,
+                                                    curve: Curves.easeOutCubic,
+                                                  )),
+                                                  child: child,
+                                                ),
+                                              );
+                                            },
+                                            child: KeyedSubtree(
+                                              key: ValueKey<int>(
+                                                  _tabController.index),
+                                              child: _getPages(
+                                                      authState.status)[
+                                                  _tabController.index],
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                ),
                               ),
                             ),
                           ),
+                          if (!isTabletOrLandscape)
+                            SizeTransition(
+                              axisAlignment: -1.0,
+                              sizeFactor: _chromeScrollController.animation,
+                              child: _buildBottomNavBar(context, authState),
+                            ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                bottomNavigationBar: isTabletOrLandscape
-                    ? null
-                    : _buildBottomNavBar(context, authState),
               );
             },
           ),
@@ -362,6 +399,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold>
       color: Theme.of(context).bottomNavigationBarTheme.backgroundColor,
       elevation: 8,
       child: SafeArea(
+        top: false,
         child: Container(
           height: 60,
           decoration: BoxDecoration(

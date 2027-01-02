@@ -5,9 +5,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/ai/ai_provider.dart';
 import '../../../core/ai/models/ai_attachment.dart';
-import '../../../core/platform/local_file_image.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/l10n_extension.dart';
+import 'ai_draft_attachment_chip.dart';
 import 'ai_response_card.dart';
 
 /// Full-screen AI assistant overlay with animated backdrop, response card /
@@ -444,92 +443,11 @@ class _AiAssistantOverlayState extends ConsumerState<AiAssistantOverlay> {
   }
 
   Widget _buildDraftAttachmentChip(AiAttachment att, bool isDark) {
-    final docIcon = att.kind == AiAttachmentKind.xlsx
-        ? Icons.table_chart_outlined
-        : Icons.description_outlined;
-    final colors = context.appColors;
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-    final docColor = att.kind == AiAttachmentKind.xlsx
-        ? colors.success
-        : colors.info;
-
-    return Container(
-      height: 40,
-      constraints: const BoxConstraints(maxWidth: 190),
-      padding: const EdgeInsets.only(left: 4, right: 6),
-      decoration: BoxDecoration(
-        color: colors.surfaceSubtle,
-        borderRadius: AppRadius.card,
-        border: Border.all(
-          color: colors.brandPrimary.withValues(alpha: 0.4),
-          width: 1.0,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (att.isImage && localFileExistsSync(att.path))
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: buildLocalFileImage(
-                att.path,
-                width: 32,
-                height: 32,
-                fit: BoxFit.cover,
-              ),
-            )
-          else
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: docColor.withValues(alpha: isDark ? 0.25 : 0.12),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Icon(docIcon, size: 18, color: docColor),
-            ),
-          if (!att.isImage) ...[
-            const SizedBox(width: 6),
-            Flexible(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    att.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: onSurface,
-                    ),
-                  ),
-                  if (att.formattedSize.isNotEmpty)
-                    Text(
-                      att.formattedSize,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: colors.textMuted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(width: 4),
-          GestureDetector(
-            onTap: () => ref
-                .read(aiAssistantProvider.notifier)
-                .removeDraftAttachment(att.id),
-            behavior: HitTestBehavior.opaque,
-            child: Icon(
-              Icons.close_rounded,
-              size: 16,
-              color: colors.textMuted,
-            ),
-          ),
-        ],
-      ),
+    return AiDraftAttachmentChip(
+      attachment: att,
+      isDark: isDark,
+      onRemove: () =>
+          ref.read(aiAssistantProvider.notifier).removeDraftAttachment(att.id),
     );
   }
 }

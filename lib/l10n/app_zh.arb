@@ -231,6 +231,8 @@
   "widgetSaved": "已保存，小组件将自动刷新",
   "widgetRefreshed": "小组件数据已刷新",
   "widgetRefresh": "立即刷新小组件",
+  "widgetShowLabels": "显示图标文字",
+  "widgetShowLabelsSubtitle": "关闭时图标会放大显示",
   "loginRequiredTitle": "需要登录以查看内容",
   "loginRequiredMessage": "登录后即可查看您的课表、作业和成绩信息",
   "noticeTitle": "通知公告",
@@ -1993,6 +1995,7 @@
   },
   "a11yTapForCourseDetail": "双击查看课程详情与排课冲突",
   "a11yCourseConflict": "，存在时间重叠冲突",
+  "courseConflictLabel": "有冲突",
   "a11ySeatStatusOccupied": "已被占用",
   "a11ySeatStatusSelected": "已选中，双击取消选择",
   "a11ySeatStatusAvailable": "空闲可用，双击选择",
@@ -2175,5 +2178,90 @@
     }
   },
   "teachingEvalSubmittedAllDone": "提交成功，可评课程已全部完成",
-  "teachingEvalUnsupportedType": "该问卷包含暂未支持的题型，请使用网页版完成"
+  "teachingEvalUnsupportedType": "该问卷包含暂未支持的题型，请使用网页版完成",
+  "pluginManagerTitle": "插件管理",
+  "pluginManagerImport": "导入插件",
+  "pluginManagerEmptyTitle": "尚未安装插件",
+  "pluginManagerEmptyDesc": "支持导入 .ceplug 或 .zip 格式的本地插件包，可随时启用、禁用或卸载。",
+  "pluginManagerInstallSuccess": "已安装：{name}",
+  "@pluginManagerInstallSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginManagerInstallFailed": "安装失败：{error}",
+  "@pluginManagerInstallFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginManagerUninstall": "卸载",
+  "pluginManagerUninstallTitle": "卸载插件",
+  "pluginManagerUninstallConfirm": "确定卸载「{name}」吗？插件文件和本地数据将被删除。",
+  "@pluginManagerUninstallConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginManagerOpen": "打开",
+  "pluginManagerScanRules": "扫码规则：{count} 条",
+  "@pluginManagerScanRules": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pluginManagerPermissions": "权限",
+  "pluginManagerDomains": "网络白名单",
+  "pluginManagerSchemes": "跳转协议",
+  "pluginManagerNoPermissions": "无特殊权限",
+  "pluginManagerOpenGlobalScan": "扫一扫",
+  "pluginExternalLaunchTitle": "外部跳转确认",
+  "pluginExternalLaunchMessage": "插件「{name}」请求打开外部应用或链接：\n{uri}",
+  "@pluginExternalLaunchMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "uri": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginExternalLaunchAllow": "允许打开",
+  "pluginScanChooseTitle": "选择打开方式",
+  "pluginScanFallbackTitle": "未匹配到插件",
+  "pluginScanCopy": "复制内容",
+  "pluginScanCopied": "已复制到剪贴板",
+  "pluginScanOpenLink": "打开链接",
+  "pluginRuntimeLoadError": "插件入口文件不存在或无法加载",
+  "pluginFunctionsGroupTitle": "插件",
+  "pluginDiscoverTitle": "发现插件",
+  "pluginDiscoverInstall": "安装",
+  "pluginDiscoverReinstall": "重装/更新 ({version})",
+  "@pluginDiscoverReinstall": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "pluginDiscoverOpenRepo": "仓库",
+  "pluginDiscoverNoRelease": "该仓库暂无可安装的 .ceplug 发行包",
+  "pluginDiscoverEmpty": "GitHub topic:ceplug 下暂无插件仓库",
+  "pluginDiscoverLoadFailed": "拉取插件列表失败：{error}",
+  "@pluginDiscoverLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

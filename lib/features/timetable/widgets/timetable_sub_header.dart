@@ -154,28 +154,64 @@ class TimetableSubHeader extends StatelessWidget {
                 );
               },
             ),
-          IconButton(
-            icon: Icon(Icons.tune_rounded, size: 22, color: iconColor),
-            onPressed: onModifyRules,
-            tooltip: context.l10n.adjustTimetable,
-          ),
           if (hasLocalTimetable)
             IconButton(
               icon: Icon(Icons.today_rounded, size: 22, color: iconColor),
               onPressed: onToday,
               tooltip: context.l10n.backToToday,
             ),
-          IconButton(
-            icon: Icon(Icons.download_rounded, size: 22, color: iconColor),
-            onPressed: isLoading ? null : onManualRefresh,
-            tooltip: context.l10n.refreshTimetable,
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert_rounded, size: 22, color: iconColor),
+            tooltip: context.l10n.more,
+            onSelected: (value) {
+              switch (value) {
+                case 'adjust':
+                  onModifyRules();
+                case 'refresh':
+                  if (!isLoading) onManualRefresh();
+                case 'share':
+                  onShare();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                value: 'adjust',
+                child: Row(
+                  children: [
+                    Icon(Icons.tune_rounded, size: 20, color: iconColor),
+                    const SizedBox(width: 12),
+                    Text(context.l10n.adjustTimetable),
+                  ],
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'refresh',
+                enabled: !isLoading,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.download_rounded,
+                      size: 20,
+                      color: isLoading ? iconColor.withValues(alpha: 0.4) : iconColor,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(context.l10n.refreshTimetable),
+                  ],
+                ),
+              ),
+              if (hasLocalTimetable)
+                PopupMenuItem<String>(
+                  value: 'share',
+                  child: Row(
+                    children: [
+                      Icon(Icons.share_rounded, size: 20, color: iconColor),
+                      const SizedBox(width: 12),
+                      Text(context.l10n.shareTimetable),
+                    ],
+                  ),
+                ),
+            ],
           ),
-          if (hasLocalTimetable)
-            IconButton(
-              icon: Icon(Icons.share_rounded, size: 20, color: iconColor),
-              onPressed: onShare,
-              tooltip: context.l10n.shareTimetable,
-            ),
           const SizedBox(width: 8),
         ],
       ),

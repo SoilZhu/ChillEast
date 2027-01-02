@@ -1,5 +1,65 @@
 part of 'appearance_provider.dart';
 
+IconData _resolvePluginIcon(String? iconName) {
+  switch (iconName) {
+    case 'local_laundry_service':
+      return Icons.local_laundry_service_outlined;
+    case 'water_drop':
+      return Icons.water_drop_outlined;
+    case 'bolt':
+      return Icons.bolt_outlined;
+    case 'qr_code_scanner':
+      return Icons.qr_code_scanner_rounded;
+    case 'build':
+      return Icons.build_outlined;
+    case 'shopping_bag':
+      return Icons.shopping_bag_outlined;
+    case 'apps':
+      return Icons.apps_rounded;
+    default:
+      return Icons.extension_outlined;
+  }
+}
+
+/// 保持小组件显示区始终为 4 个：多余挤入隐藏区顶部，不足从隐藏区顶部补齐。
+List<FunctionItem> _normalizeWidgetItemsHelper(
+  List<FunctionItem> items, {
+  String? newestVisibleId,
+}) {
+  final visible = items.where((e) => e.isVisible).toList();
+  final hidden = items.where((e) => !e.isVisible).toList();
+  while (visible.length > 4) {
+    final int squeezeIndex = (newestVisibleId != null &&
+            visible.last.id == newestVisibleId &&
+            visible.length > 1)
+        ? visible.length - 2
+        : visible.length - 1;
+    final squeezed =
+        visible.removeAt(squeezeIndex).copyWith(isVisible: false);
+    hidden.insert(0, squeezed);
+  }
+  while (visible.length < 4 && hidden.isNotEmpty) {
+    final promoted = hidden.removeAt(0).copyWith(isVisible: true);
+    visible.add(promoted);
+  }
+  return [...visible, ...hidden];
+}
+
+List<FunctionItem> _buildPluginPoolHelper(Ref ref) {
+  final pluginEntries = ref.read(pluginFunctionEntriesProvider);
+  return pluginEntries.map((reg) {
+    final fullId =
+        PluginEntry.fullActionId(reg.plugin.manifest.id, reg.entry.id);
+    return FunctionItem(
+      id: fullId,
+      label: reg.entry.title,
+      icon: _resolvePluginIcon(reg.entry.icon),
+      color: AppPalette.groupLife,
+      isVisible: false,
+    );
+  }).toList(growable: false);
+}
+
 /// Pure reorder computation helper for home/feed/widget/function item lists.
 List<FunctionItem>? computeReorderedFunctionItems({
   required List<FunctionItem> sourceItems,

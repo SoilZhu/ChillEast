@@ -983,6 +983,18 @@ abstract class AppLocalizations {
   /// **'立即刷新小组件'**
   String get widgetRefresh;
 
+  /// No description provided for @widgetShowLabels.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示图标文字'**
+  String get widgetShowLabels;
+
+  /// No description provided for @widgetShowLabelsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭时图标会放大显示'**
+  String get widgetShowLabelsSubtitle;
+
   /// No description provided for @loginRequiredTitle.
   ///
   /// In zh, this message translates to:
@@ -6411,6 +6423,12 @@ abstract class AppLocalizations {
   /// **'，存在时间重叠冲突'**
   String get a11yCourseConflict;
 
+  /// No description provided for @courseConflictLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'有冲突'**
+  String get courseConflictLabel;
+
   /// No description provided for @a11ySeatStatusOccupied.
   ///
   /// In zh, this message translates to:
@@ -7058,6 +7076,204 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'该问卷包含暂未支持的题型，请使用网页版完成'**
   String get teachingEvalUnsupportedType;
+
+  /// No description provided for @pluginManagerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件管理'**
+  String get pluginManagerTitle;
+
+  /// No description provided for @pluginManagerImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入插件'**
+  String get pluginManagerImport;
+
+  /// No description provided for @pluginManagerEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未安装插件'**
+  String get pluginManagerEmptyTitle;
+
+  /// No description provided for @pluginManagerEmptyDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持导入 .ceplug 或 .zip 格式的本地插件包，可随时启用、禁用或卸载。'**
+  String get pluginManagerEmptyDesc;
+
+  /// No description provided for @pluginManagerInstallSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'已安装：{name}'**
+  String pluginManagerInstallSuccess(String name);
+
+  /// No description provided for @pluginManagerInstallFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装失败：{error}'**
+  String pluginManagerInstallFailed(String error);
+
+  /// No description provided for @pluginManagerUninstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载'**
+  String get pluginManagerUninstall;
+
+  /// No description provided for @pluginManagerUninstallTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载插件'**
+  String get pluginManagerUninstallTitle;
+
+  /// No description provided for @pluginManagerUninstallConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定卸载「{name}」吗？插件文件和本地数据将被删除。'**
+  String pluginManagerUninstallConfirm(String name);
+
+  /// No description provided for @pluginManagerOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开'**
+  String get pluginManagerOpen;
+
+  /// No description provided for @pluginManagerScanRules.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫码规则：{count} 条'**
+  String pluginManagerScanRules(int count);
+
+  /// No description provided for @pluginManagerPermissions.
+  ///
+  /// In zh, this message translates to:
+  /// **'权限'**
+  String get pluginManagerPermissions;
+
+  /// No description provided for @pluginManagerDomains.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络白名单'**
+  String get pluginManagerDomains;
+
+  /// No description provided for @pluginManagerSchemes.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳转协议'**
+  String get pluginManagerSchemes;
+
+  /// No description provided for @pluginManagerNoPermissions.
+  ///
+  /// In zh, this message translates to:
+  /// **'无特殊权限'**
+  String get pluginManagerNoPermissions;
+
+  /// No description provided for @pluginManagerOpenGlobalScan.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫一扫'**
+  String get pluginManagerOpenGlobalScan;
+
+  /// No description provided for @pluginExternalLaunchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'外部跳转确认'**
+  String get pluginExternalLaunchTitle;
+
+  /// No description provided for @pluginExternalLaunchMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件「{name}」请求打开外部应用或链接：\n{uri}'**
+  String pluginExternalLaunchMessage(String name, String uri);
+
+  /// No description provided for @pluginExternalLaunchAllow.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许打开'**
+  String get pluginExternalLaunchAllow;
+
+  /// No description provided for @pluginScanChooseTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择打开方式'**
+  String get pluginScanChooseTitle;
+
+  /// No description provided for @pluginScanFallbackTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'未匹配到插件'**
+  String get pluginScanFallbackTitle;
+
+  /// No description provided for @pluginScanCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制内容'**
+  String get pluginScanCopy;
+
+  /// No description provided for @pluginScanCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制到剪贴板'**
+  String get pluginScanCopied;
+
+  /// No description provided for @pluginScanOpenLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开链接'**
+  String get pluginScanOpenLink;
+
+  /// No description provided for @pluginRuntimeLoadError.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件入口文件不存在或无法加载'**
+  String get pluginRuntimeLoadError;
+
+  /// No description provided for @pluginFunctionsGroupTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件'**
+  String get pluginFunctionsGroupTitle;
+
+  /// No description provided for @pluginDiscoverTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现插件'**
+  String get pluginDiscoverTitle;
+
+  /// No description provided for @pluginDiscoverInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装'**
+  String get pluginDiscoverInstall;
+
+  /// No description provided for @pluginDiscoverReinstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'重装/更新 ({version})'**
+  String pluginDiscoverReinstall(String version);
+
+  /// No description provided for @pluginDiscoverOpenRepo.
+  ///
+  /// In zh, this message translates to:
+  /// **'仓库'**
+  String get pluginDiscoverOpenRepo;
+
+  /// No description provided for @pluginDiscoverNoRelease.
+  ///
+  /// In zh, this message translates to:
+  /// **'该仓库暂无可安装的 .ceplug 发行包'**
+  String get pluginDiscoverNoRelease;
+
+  /// No description provided for @pluginDiscoverEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub topic:ceplug 下暂无插件仓库'**
+  String get pluginDiscoverEmpty;
+
+  /// No description provided for @pluginDiscoverLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'拉取插件列表失败：{error}'**
+  String pluginDiscoverLoadFailed(String error);
 }
 
 class _AppLocalizationsDelegate

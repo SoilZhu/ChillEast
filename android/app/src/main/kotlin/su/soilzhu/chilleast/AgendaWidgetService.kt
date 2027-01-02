@@ -58,11 +58,11 @@ private class AgendaViewsFactory(
                 row.setViewVisibility(R.id.widget_agenda_row_room, View.GONE)
             }
             if (item.kind == "exam") {
-                // 对齐课表日程页/首页的考试卡片：浅红底 + 深色字 + 红色竖条
+                // 对齐课表日程页/首页的考试卡片：圆角浅红底 + 深色字 + 红色竖条
                 val night = isNightMode()
                 row.setInt(
-                    R.id.widget_agenda_row_root,
-                    "setBackgroundColor",
+                    R.id.widget_agenda_row_bg,
+                    "setColorFilter",
                     if (night) EXAM_BG_DARK else EXAM_BG_LIGHT,
                 )
                 row.setTextColor(
@@ -80,11 +80,11 @@ private class AgendaViewsFactory(
                 row.setViewVisibility(R.id.widget_agenda_row_bar, View.VISIBLE)
                 row.setInt(R.id.widget_agenda_row_bar, "setBackgroundColor", item.color)
             } else if (item.kind == "homework") {
-                // 对齐课表日程页的作业卡片：浅黄底 + 深色字 + 橙色竖条（呼应页内橙色图标）
+                // 对齐课表日程页的作业卡片：圆角浅黄底 + 深色字 + 橙色竖条（呼应页内橙色图标）
                 val night = isNightMode()
                 row.setInt(
-                    R.id.widget_agenda_row_root,
-                    "setBackgroundColor",
+                    R.id.widget_agenda_row_bg,
+                    "setColorFilter",
                     if (night) HW_BG_DARK else HW_BG_LIGHT,
                 )
                 row.setTextColor(
@@ -102,8 +102,8 @@ private class AgendaViewsFactory(
                 row.setViewVisibility(R.id.widget_agenda_row_bar, View.VISIBLE)
                 row.setInt(R.id.widget_agenda_row_bar, "setBackgroundColor", item.color)
             } else {
-                // 对齐课表日程页的课程卡片：满底色课程色 + 白字（深浅模式同色）
-                row.setInt(R.id.widget_agenda_row_root, "setBackgroundColor", item.color)
+                // 对齐课表日程页的课程卡片：圆角满底色课程色 + 白字（深浅模式同色）
+                row.setInt(R.id.widget_agenda_row_bg, "setColorFilter", item.color)
                 row.setTextColor(R.id.widget_agenda_row_title, 0xFFFFFFFF.toInt())
                 row.setTextColor(R.id.widget_agenda_row_room, 0xFFFFFFFF.toInt())
                 row.setTextColor(R.id.widget_agenda_row_sub, 0xFFFFFFFF.toInt())

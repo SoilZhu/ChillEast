@@ -258,6 +258,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           _buildSettingItem(
             context,
+            icon: Icons.extension_outlined,
+            title: l10n.pluginManagerTitle,
+            isSelected: false,
+            isLargeScreen: isLargeScreen,
+            onTap: () => AppNavigator.push(context, '/plugins'),
+          ),
+          _buildSettingItem(
+            context,
             icon: Icons.sync_rounded,
             title: l10n.dataSyncSettings,
             isSelected: isLargeScreen && _selectedSettingKey == 'data_sync_settings',

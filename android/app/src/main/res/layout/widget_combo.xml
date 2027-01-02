@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 日程 + 快捷 4x2：左 2 格为日程（标题 + 可滑动列表），右 2 格为快捷 2x2（大图标 + 功能名）。 -->
+<!-- 日程 + 快捷 4x2：左 2 格为日程（标题 + 可滑动圆角卡片列表），右 2 格为快捷 2x2（圆形底衬图标，默认无文字）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -22,16 +22,10 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <FrameLayout
-                android:layout_width="4dp"
-                android:layout_height="16dp"
-                android:background="#09C489" />
-
             <TextView
                 android:id="@+id/widget_combo_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
@@ -103,12 +97,26 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/widget_combo_icon_0"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:contentDescription="@string/widget_quick_label"
-                    android:src="@drawable/widget_ic_payment_code" />
+                <FrameLayout
+                    android:id="@+id/widget_combo_circle_0"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp">
+
+                    <ImageView
+                        android:id="@+id/widget_combo_icon_bg_0"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:src="@drawable/widget_icon_circle" />
+
+                    <ImageView
+                        android:id="@+id/widget_combo_icon_0"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/widget_quick_label"
+                        android:src="@drawable/widget_ic_payment_code" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/widget_combo_label_0"
@@ -120,7 +128,8 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_title"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout
@@ -131,12 +140,26 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/widget_combo_icon_1"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:contentDescription="@string/widget_quick_label"
-                    android:src="@drawable/widget_ic_library" />
+                <FrameLayout
+                    android:id="@+id/widget_combo_circle_1"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp">
+
+                    <ImageView
+                        android:id="@+id/widget_combo_icon_bg_1"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:src="@drawable/widget_icon_circle" />
+
+                    <ImageView
+                        android:id="@+id/widget_combo_icon_1"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/widget_quick_label"
+                        android:src="@drawable/widget_ic_library" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/widget_combo_label_1"
@@ -148,7 +171,8 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_title"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
@@ -168,12 +192,26 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/widget_combo_icon_2"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:contentDescription="@string/widget_quick_label"
-                    android:src="@drawable/widget_ic_repairs" />
+                <FrameLayout
+                    android:id="@+id/widget_combo_circle_2"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp">
+
+                    <ImageView
+                        android:id="@+id/widget_combo_icon_bg_2"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:src="@drawable/widget_icon_circle" />
+
+                    <ImageView
+                        android:id="@+id/widget_combo_icon_2"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/widget_quick_label"
+                        android:src="@drawable/widget_ic_repairs" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/widget_combo_label_2"
@@ -185,7 +223,8 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_title"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout
@@ -196,12 +235,26 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/widget_combo_icon_3"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:contentDescription="@string/widget_quick_label"
-                    android:src="@drawable/widget_ic_empty_classroom" />
+                <FrameLayout
+                    android:id="@+id/widget_combo_circle_3"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp">
+
+                    <ImageView
+                        android:id="@+id/widget_combo_icon_bg_3"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:src="@drawable/widget_icon_circle" />
+
+                    <ImageView
+                        android:id="@+id/widget_combo_icon_3"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/widget_quick_label"
+                        android:src="@drawable/widget_ic_empty_classroom" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/widget_combo_label_3"
@@ -213,7 +266,8 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_title"
-                    android:textSize="11sp" />
+                    android:textSize="11sp"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

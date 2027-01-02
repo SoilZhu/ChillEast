@@ -27,11 +27,13 @@ data class QuickItem(
     val label: String,
     val emoji: String,
     val color: Int,
+    val icon: String = "",
 )
 
 data class QuickData(
     val title: String,
     val items: List<QuickItem>,
+    val showLabels: Boolean = false,
 )
 
 data class WeekCourse(
@@ -228,12 +230,14 @@ object WidgetData {
                         label = o.optString("label", id),
                         emoji = o.optString("emoji", ""),
                         color = o.optInt("color", 0xFF09C489.toInt()),
+                        icon = o.optString("icon", ""),
                     ),
                 )
             }
             QuickData(
                 title = json.optString("title", ""),
                 items = items,
+                showLabels = json.optBoolean("showLabels", false),
             )
         } catch (e: Exception) {
             null

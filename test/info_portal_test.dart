@@ -1,4 +1,5 @@
 import 'package:ChillEast/core/constants/app_constants.dart';
+import 'package:ChillEast/core/theme/app_tokens.dart';
 import 'package:ChillEast/core/services/home_widget_service.dart';
 import 'package:ChillEast/features/profile/models/appearance_state.dart';
 import 'package:ChillEast/features/profile/providers/appearance_provider.dart';
@@ -30,7 +31,10 @@ void main() {
 
     test('HomeWidgetService includes info_portal emoji, color, and allFunctionIds mapping', () {
       expect(HomeWidgetService.functionEmoji['info_portal'], equals('🌐'));
-      expect(HomeWidgetService.functionColors['info_portal'], equals(0xFFFFA000));
+      expect(
+        HomeWidgetService.functionColors['info_portal'],
+        equals(AppPalette.colorForFunctionId('info_portal').toARGB32()),
+      );
       expect(HomeWidgetService.allFunctionIds, contains('info_portal'));
     });
   });

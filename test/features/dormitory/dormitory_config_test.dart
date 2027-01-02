@@ -1,4 +1,5 @@
 import 'package:ChillEast/core/constants/app_constants.dart';
+import 'package:ChillEast/core/theme/app_tokens.dart';
 import 'package:ChillEast/core/services/home_widget_service.dart';
 import 'package:ChillEast/features/profile/models/appearance_state.dart';
 import 'package:ChillEast/features/profile/providers/appearance_provider.dart';
@@ -37,7 +38,10 @@ void main() {
     test('HomeWidgetService includes dormitory id, emoji and color', () {
       expect(HomeWidgetService.allFunctionIds, contains('dormitory'));
       expect(HomeWidgetService.functionEmoji['dormitory'], equals('🛏️'));
-      expect(HomeWidgetService.functionColors['dormitory'], equals(0xFF09C489));
+      expect(
+        HomeWidgetService.functionColors['dormitory'],
+        equals(AppPalette.colorForFunctionId('dormitory').toARGB32()),
+      );
     });
   });
 }

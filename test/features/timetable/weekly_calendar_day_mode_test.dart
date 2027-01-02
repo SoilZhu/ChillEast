@@ -104,14 +104,14 @@ void main() {
     await tester.tap(find.text('周'));
     await tester.pumpAndSettle();
 
-    // 7-day icon is visible and positioned to the left of tune icon.
+    // 7-day icon is visible and positioned to the left of today icon.
     final sevenDayFinder = find.byIcon(Icons.calendar_view_week_outlined);
-    final tuneFinder = find.byIcon(Icons.tune_rounded);
+    final todayFinder = find.byIcon(Icons.today_rounded);
     expect(sevenDayFinder, findsOneWidget);
-    expect(tuneFinder, findsOneWidget);
+    expect(todayFinder, findsOneWidget);
     expect(
       tester.getCenter(sevenDayFinder).dx,
-      lessThan(tester.getCenter(tuneFinder).dx),
+      lessThan(tester.getCenter(todayFinder).dx),
     );
 
     // Tap to switch to 3-day view.

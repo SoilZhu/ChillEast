@@ -97,55 +97,42 @@ class JwxtScreen extends StatelessWidget {
         surfaceTintColor: theme.scaffoldBackgroundColor,
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.xl,
+      body: ListView(
+        padding: const EdgeInsets.only(
+          top: AppSpacing.xs,
+          bottom: AppSpacing.xl,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (int gi = 0; gi < groups.length; gi++) ...[
-              if (gi > 0) const SizedBox(height: AppSpacing.xl),
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
-                child: Text(
-                  groups[gi].title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.textMuted,
+        children: [
+          for (int gi = 0; gi < groups.length; gi++) ...[
+            if (gi > 0) const SizedBox(height: AppSpacing.lg),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.xs,
+              ),
+              child: Text(
+                groups[gi].title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colors.textMuted,
+                ),
+              ),
+            ),
+            for (final item in groups[gi].items)
+              _JwxtEntryRow(
+                title: item.title,
+                icon: item.icon,
+                color: item.color,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => _JwxtDetailScreen(item: item),
                   ),
                 ),
               ),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 240,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  mainAxisExtent: 52,
-                ),
-                itemCount: groups[gi].items.length,
-                itemBuilder: (context, index) {
-                  final item = groups[gi].items[index];
-                  return _JwxtEntryCard(
-                    title: item.title,
-                    icon: item.icon,
-                    color: item.color,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => _JwxtDetailScreen(item: item),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -177,8 +164,8 @@ class _JwxtEntryItem {
   final bool invalidateTrainingProgram;
 }
 
-class _JwxtEntryCard extends StatelessWidget {
-  const _JwxtEntryCard({
+class _JwxtEntryRow extends StatelessWidget {
+  const _JwxtEntryRow({
     required this.title,
     required this.icon,
     required this.color,
@@ -193,45 +180,38 @@ class _JwxtEntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = context.appColors;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surfaceElevated,
-        borderRadius: AppRadius.card,
-        border: Border.all(
-          color: colors.borderSubtle,
-          width: 1,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
         ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: AppRadius.card,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md + 2,
-              vertical: 10,
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 22),
             ),
-            child: Row(
-              children: [
-                Icon(icon, color: color, size: 18),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

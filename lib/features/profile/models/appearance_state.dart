@@ -58,6 +58,7 @@ class AppearanceState {
   final List<String> functionGroupOrder;
   final List<String> hiddenFunctionGroups;
   final bool feedAutoSort;
+  final bool showQuickWidgetLabels;
 
   const AppearanceState({
     required this.homeItems,
@@ -67,6 +68,7 @@ class AppearanceState {
     required this.functionGroupOrder,
     required this.hiddenFunctionGroups,
     this.feedAutoSort = false,
+    this.showQuickWidgetLabels = false,
   });
 
   AppearanceState copyWith({
@@ -77,6 +79,7 @@ class AppearanceState {
     List<String>? functionGroupOrder,
     List<String>? hiddenFunctionGroups,
     bool? feedAutoSort,
+    bool? showQuickWidgetLabels,
   }) {
     return AppearanceState(
       homeItems: homeItems ?? this.homeItems,
@@ -86,6 +89,8 @@ class AppearanceState {
       functionGroupOrder: functionGroupOrder ?? this.functionGroupOrder,
       hiddenFunctionGroups: hiddenFunctionGroups ?? this.hiddenFunctionGroups,
       feedAutoSort: feedAutoSort ?? this.feedAutoSort,
+      showQuickWidgetLabels:
+          showQuickWidgetLabels ?? this.showQuickWidgetLabels,
     );
   }
 }
@@ -100,7 +105,7 @@ class FunctionGroup {
 const List<FunctionGroup> functionGroups = [
   FunctionGroup(
       titleKey: 'groupPayment',
-      ids: ['payment_code', 'recharge', 'ele_recharge', 'hot_water']),
+      ids: ['payment_code', 'scan', 'recharge', 'ele_recharge', 'hot_water']),
   FunctionGroup(
       titleKey: 'groupStudy',
       ids: [
@@ -135,6 +140,7 @@ const List<FunctionGroup> functionGroups = [
     'physical_test',
     'info_portal',
   ]),
+  FunctionGroup(titleKey: 'groupPlugins', ids: []),
 ];
 
 String functionGroupTitle(BuildContext context, String titleKey) {
@@ -152,6 +158,8 @@ String functionGroupTitle(BuildContext context, String titleKey) {
       return l10n.groupTools;
     case 'groupMiniApps':
       return l10n.groupMiniApps;
+    case 'groupPlugins':
+      return l10n.pluginFunctionsGroupTitle;
     default:
       return '';
   }
@@ -159,6 +167,7 @@ String functionGroupTitle(BuildContext context, String titleKey) {
 
 extension FunctionItemLocalization on FunctionItem {
   String getLocalizedTitle(BuildContext context) {
+    if (id.startsWith('plugin:')) return label;
     final l10n = context.l10n;
     switch (id) {
       case 'info_portal':
@@ -175,6 +184,8 @@ extension FunctionItemLocalization on FunctionItem {
         return l10n.funcLeave;
       case 'payment_code':
         return l10n.funcPaymentCode;
+      case 'scan':
+        return l10n.pluginManagerOpenGlobalScan;
       case 'recharge':
         return l10n.funcRecharge;
       case 'library':
