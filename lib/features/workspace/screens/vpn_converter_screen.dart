@@ -1,12 +1,6 @@
+import 'package:chilleast_core/chilleast_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:convert';
-
-// 使用前缀导入 PointyCastle 以彻底解决命名冲突并确保所有组件可用
-import 'package:pointycastle/api.dart' as pc show KeyParameter, ParametersWithIV;
-import 'package:pointycastle/block/aes.dart' as pc show AESEngine;
-import 'package:pointycastle/block/modes/cfb.dart' as pc show CFBBlockCipher;
-
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/app_logger.dart';
@@ -23,52 +17,13 @@ class VpnConverterScreen extends StatefulWidget {
 class _VpnConverterScreenState extends State<VpnConverterScreen> {
   final TextEditingController _urlController = TextEditingController();
   final _logger = AppLogger.instance;
+  final WebVpnUrlCodec _codec = WebVpnUrlCodec();
   String _convertedUrl = '';
-  
-  // 配置信息
-  final String _keyAndIv = "wwwvpnisthebest!";
-  final String _vpnDomain = "webvpn.hunau.edu.cn";
 
   @override
   void dispose() {
     _urlController.dispose();
     super.dispose();
-  }
-
-  /// AES-CFB-128 加密实现
-  String _encryptVpnHost(String host) {
-    final keyBytes = Uint8List.fromList(utf8.encode(_keyAndIv));
-    final ivBytes = Uint8List.fromList(utf8.encode(_keyAndIv));
-    
-    // 16 字节对齐补齐 (参考 TS 的 textRightAppend)
-    String paddedHost = host;
-    if (host.length % 16 != 0) {
-      paddedHost += '0' * (16 - (host.length % 16));
-    }
-    final plainBytes = Uint8List.fromList(utf8.encode(paddedHost));
-
-    // 使用 CFBBlockCipher (AES 引擎)
-    // 根据 PointyCastle 最新实践，使用 pc.AESEngine()
-    final cipher = pc.CFBBlockCipher(pc.AESEngine(), 16)
-      ..init(true, pc.ParametersWithIV(pc.KeyParameter(keyBytes), ivBytes));
-
-    final encryptedBytes = Uint8List(plainBytes.length);
-    var offset = 0;
-    while (offset < plainBytes.length) {
-      // processBlock 返回处理的字节数
-      offset += cipher.processBlock(plainBytes, offset, encryptedBytes, offset);
-    }
-
-    // 转换为 Hex
-    String ivHex = _toHex(ivBytes);
-    // TS 逻辑：hex(iv) + hex(encrypted).slice(0, host.length * 2)
-    String encryptedHex = _toHex(encryptedBytes).substring(0, host.length * 2);
-
-    return ivHex + encryptedHex;
-  }
-
-  String _toHex(Uint8List bytes) {
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
   /// 转换流程主逻辑
@@ -122,7 +77,7 @@ class _VpnConverterScreenState extends State<VpnConverterScreen> {
       String finalHost = v6.isNotEmpty ? v6 : hostPart;
       
       // 加密 host
-      String encryptedHost = _encryptVpnHost(finalHost);
+      String encryptedHost = _codec.encryptHost(finalHost);
 
       // 拼接路径
       String resultPath = '';
@@ -134,7 +89,7 @@ class _VpnConverterScreenState extends State<VpnConverterScreen> {
 
       if (mounted) {
         setState(() {
-          _convertedUrl = 'https://$_vpnDomain$resultPath';
+          _convertedUrl = 'https://${_codec.vpnHost}$resultPath';
         });
       }
     } catch (e) {
